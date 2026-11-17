@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 259fa9706f1e4973a3cefd360af75165, type: 3}
+  m_Name: EnemyStats_Ranged
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyStatsSO
+  maxHealth: 25
+  moveSpeed: 2
+  roamRadius: 2
+  roamSpeedMultiplier: 0.45
+  roamPause: 0.8
+  detectionRadius: 7
+  deaggroRadius: 0
+  alertBroadcastRadius: 8
+  attackRange: 6
+  attackDamage: 6
+  attackCooldown: 1.8
+  mass: 0.85
+  knockbackResistance: 0.1

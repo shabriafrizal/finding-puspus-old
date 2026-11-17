@@ -1,0 +1,189 @@
+using System;
+using UnityEngine;
+
+public enum ChargeTier { None, Low, Medium, High }
+
+/// <summary>
+/// Hold the attack button (LMB) to charge a shot, release to fire toward the
+/// mouse cursor. Longer holds climb three tiers: stronger and faster bullets,
+/// but the player is slowed more while holding and kicked back harder by
+/// recoil. Damage and speed are read from PlayerStats so upgrades apply
+/// immediately.
+/// </summary>
+[RequireComponent(typeof(PlayerStats))]
+[RequireComponent(typeof(PlayerTopDownMovement))]
+[RequireComponent(typeof(PlayerInputReader))]
+public class PlayerChargeShooter : MonoBehaviour
+{
+    public event Action<ChargeTier, float> OnChargeProgress; // tier, 0..1 progress
+
+    [Header("References")]
+    [SerializeField] private Transform firePoint;
+    [SerializeField] private Projectile projectilePrefab;
+
+    [Header("Audio")]
+    [SerializeField] private AudioClip fireSFX;
+
+    [Header("Multi Shot")]
+    [SerializeField] private float multiShotSpread = 12f; // Total fan angle in degrees.
+
+    [Header("Charge Tier Hold Times (Seconds)")]
+    [SerializeField] private float mediumTierTime = 0.5f;
+    [SerializeField] private float highTierTime = 1.2f;
+
+    [Header("Tier Multipliers (Low / Medium / High)")]
+    [SerializeField] private float[] damageMultipliers = { 1.0f, 1.5f, 2.5f };
+    [SerializeField] private float[] bulletSpeedMultipliers = { 1.0f, 1.3f, 1.8f };
+    [SerializeField] private float[] playerMoveSpeedMultipliers = { 1.0f, 0.7f, 0.4f }; // High = slowest player.
+
+    [Header("Shot Recoil (Low / Medium / High)")]
+    [Tooltip("How far the player is pushed backward per shot, in world units.")]
+    [SerializeField] private float[] knockbackDistances = { 0.25f, 0.55f, 1.0f };
+    [Tooltip("Time the backward push takes to fade out, in seconds.")]
+    [SerializeField] private float knockbackDuration = 0.12f;
+
+    [Header("Enemy Knockback (Low / Medium / High)")]
+    [Tooltip("World units each hit pushes the enemy away, per charge tier. " +
+             "Light shots barely nudge; heavy shots shove enemies off their feet.")]
+    [SerializeField] private float[] enemyKnockbackDistances = { 0.25f, 0.7f, 1.4f };
+    [Tooltip("Seconds the enemy push takes to fade out. Shorter reads as a snappier impact.")]
+    [Min(0.01f)]
+    [SerializeField] private float enemyKnockbackDuration = 0.14f;
+
+    private PlayerStats stats;
+    private PlayerTopDownMovement movement;
+    private PlayerInputReader input;
+    private float holdTimer;
+    private bool isCharging;
+    private ChargeTier currentTier = ChargeTier.None;
+
+    public ChargeTier CurrentTier => currentTier;
+    public bool IsCharging => isCharging;
+    public float ChargeProgress => highTierTime > 0f ? Mathf.Clamp01(holdTimer / highTierTime) : 0f;
+
+    private void Awake()
+    {
+        stats = GetComponent<PlayerStats>();
+        movement = GetComponent<PlayerTopDownMovement>();
+        input = GetComponent<PlayerInputReader>();
+    }
+
+    private void Update()
+    {
+        if (Time.timeScale == 0f || stats.IsDead)
+            return;
+
+        // Start holding the attack button.
+        if (input.AttackPressed)
+        {
+            isCharging = true;
+            holdTimer = 0f;
+            UpdateTier(ChargeTier.Low);
+        }
+
+        // Holding the attack button.
+        if (isCharging && input.AttackHeld)
+        {
+            holdTimer += Time.deltaTime;
+
+            if (holdTimer >= highTierTime && currentTier != ChargeTier.High)
+                UpdateTier(ChargeTier.High);
+            else if (holdTimer >= mediumTierTime && holdTimer < highTierTime && currentTier != ChargeTier.Medium)
+                UpdateTier(ChargeTier.Medium);
+
+            OnChargeProgress?.Invoke(currentTier, ChargeProgress);
+        }
+
+        // Release to fire.
+        if (isCharging && input.AttackReleased)
+        {
+            FireProjectile(currentTier);
+            ResetCharge();
+        }
+        else if (isCharging && !input.AttackHeld)
+        {
+            // Focus was lost mid-charge; release the shot instead of leaving
+            // the player permanently slowed.
+            FireProjectile(currentTier);
+            ResetCharge();
+        }
+    }
+
+    private void OnDisable()
+    {
+        if (isCharging)
+            ResetCharge();
+    }
+
+    private void UpdateTier(ChargeTier newTier)
+    {
+        currentTier = newTier;
+        int tierIndex = Mathf.Clamp((int)newTier - 1, 0, 2);
+
+        float moveMultiplier = GetTierValue(playerMoveSpeedMultipliers, tierIndex, 1f);
+        movement.SetChargeSpeedMultiplier(moveMultiplier);
+    }
+
+    private void FireProjectile(ChargeTier tier)
+    {
+        if (projectilePrefab == null || firePoint == null)
+            return;
+
+        int tierIndex = Mathf.Clamp((int)tier - 1, 0, 2);
+
+        float baseDamage = stats.GetAttackDamage() * GetTierValue(damageMultipliers, tierIndex, 1f);
+        float finalBulletSpeed = stats.GetBulletSpeed() * GetTierValue(bulletSpeedMultipliers, tierIndex, 1f);
+        float bulletScale = (1f + tierIndex * 0.3f) * stats.GetBulletSize(); // Medium/High bullets are visually larger.
+
+        int bulletCount = Mathf.Max(1, stats.MultiShotCount);
+        for (int i = 0; i < bulletCount; i++)
+        {
+            float t = bulletCount > 1 ? i / (float)(bulletCount - 1) : 0.5f;
+            float angle = Mathf.Lerp(-multiShotSpread * 0.5f, multiShotSpread * 0.5f, t);
+
+            float finalDamage = baseDamage;
+            bool isCritical = UnityEngine.Random.value < stats.GetCritChance();
+            if (isCritical)
+                finalDamage *= stats.GetCritDamage();
+
+            Quaternion rotation = firePoint.rotation * Quaternion.Euler(0f, 0f, angle);
+            Projectile bullet = Instantiate(projectilePrefab, firePoint.position, rotation);
+            bullet.Initialize(
+                finalDamage,
+                finalBulletSpeed,
+                bulletScale,
+                isCritical,
+                GetTierValue(enemyKnockbackDistances, tierIndex, 0f),
+                enemyKnockbackDuration);
+        }
+
+        // Kick the player backward once per shot (not per bullet). Stronger
+        // tiers shove harder along the recoil direction, opposite the aim.
+        float knockbackDistance = GetTierValue(knockbackDistances, tierIndex, 0f);
+        if (knockbackDistance > 0f && movement != null)
+            movement.ApplyKnockback(-movement.AimDirection, knockbackDistance, knockbackDuration);
+
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.PlaySFX(fireSFX);
+    }
+
+    private static float GetTierValue(float[] values, int index, float fallback)
+    {
+        if (values == null || values.Length == 0)
+            return fallback;
+
+        return values[Mathf.Clamp(index, 0, values.Length - 1)];
+    }
+
+    private void ResetCharge()
+    {
+        isCharging = false;
+        holdTimer = 0f;
+        currentTier = ChargeTier.None;
+
+        if (movement != null)
+            movement.SetChargeSpeedMultiplier(1f); // Restore 100% move speed.
+
+        OnChargeProgress?.Invoke(ChargeTier.None, 0f);
+    }
+}

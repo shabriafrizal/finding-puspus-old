@@ -1,0 +1,135 @@
+# 10 — Project Structure
+
+## Directory map
+
+```text
+finding-puspus/
+├── Assets/
+│   ├── Art/                         PlaceholderSquare.png (1×1 m white sprite)
+│   ├── Audio/                       GameMixer.mixer (Master / BGM / SFX + exposed volumes)
+│   ├── Editor/                      Editor-only tooling (Assembly-CSharp-Editor)
+│   │   ├── JamStarterKitSetup.cs      Setup Project menu + JamAutoSetup ([InitializeOnLoad])
+│   │   ├── JamDemoSceneBuilder.cs     Legacy platformer scene generator
+│   │   ├── RoguelikeDemoBuilder.cs    Level_01 / roguelike prefab & upgrade builder
+│   │   ├── SkillSystemSetup.cs        Install Skill System menu
+│   │   ├── EnemyAISetup.cs            Install Enemy AI + level layer setup
+│   │   ├── AimCameraSetup.cs          Install Aim Camera (Cinemachine follow rig)
+│   │   ├── LevelSceneOrganizer.cs     Organize Level Scene menu
+│   │   └── JamSetupUtils.cs           Shared folder/scene/UI/serialization helpers
+│   ├── Prefabs/
+│   │   ├── Enemies/                   EnemyBase + Melee/Ranged/Tanker + EnemyProjectile
+│   │   ├── Player/RoguelikePlayer.prefab   Active top-down rig (Player layer)
+│   │   └── Projectiles/Projectile.prefab   Charged bullet
+│   ├── ProjectSettings/             Owned by the Coffee UIEffect package (hard-coded path)
+│   ├── Resources/
+│   │   ├── [SYSTEMS].prefab         Persistent managers — MUST stay in Resources
+│   │   └── Skills/                  SkillData assets (created by Install Skill System)
+│   ├── Scenes/
+│   │   ├── MainMenu.unity           Build index 0
+│   │   └── Level_01.unity           Build index 1 — the roguelike arena
+│   ├── ScriptableObjects/
+│   │   ├── Enemies/                 EnemyStats_{Melee,Ranged,Tanker}.asset
+│   │   └── Upgrades/
+│   │       ├── Stats/               Upgrade_{MaxHealth, AttackDamage, MoveSpeed, …}.asset
+│   │       └── Active/              Upgrade_{Dash, BubbleShield, MultiShot}.asset
+│   ├── Scripts/                     Runtime code (Assembly-CSharp, global namespace)
+│   │   ├── Core/        GameState · Singleton · JamBootstrapper · GameManager · SceneLoader · AudioManager · OptionsManager
+│   │   ├── Stats/       StatType · StatBlock
+│   │   ├── Combat/      IDamageable (+IDamageableWithInfo) · DamageInfo (+DamageMode)
+│   │   ├── Enemies/     EnemyState · EnemyStatsSO · EnemyBase · EnemyMelee · EnemyTanker · EnemyRanged · EnemyProjectile · EnemyAlertUI
+│   │   ├── Player/      PlayerInputReader · PlayerStats · PlayerTopDownMovement · PlayerChargeShooter (+ChargeTier) · Projectile · AimCameraTarget · PlayerMovement* · PlayerHealth*
+│   │   ├── Skills/      SkillType+SkillDefinition · SkillData · SkillMath · SkillLibrary · SkillSlotController (+SkillSlotState) · SkillBinding
+│   │   ├── Upgrades/    UpgradeData (+UpgradeCategory) · StatUpgradeDefinition · UpgradeLibrary
+│   │   ├── Demo/        TrainingDummy · StageController · LevelBootstrap · DamageOnTouch* · GoalZone* · DemoDebugButtons*
+│   │   └── UI/          SceneUIManager · GameFlowUI · OptionsUI · PlayerStatsUI · PlayerHealthUI* · StatsDebugUI · ChargeBarUI · StageUpgradeUI · UpgradeCardUI · SkillBarUI · SkillSlotPickerUI · SkillUIUtility · FloatingDamageTextSystem · FloatingDamageText (+DamageTextStyle) · EnemyHealthBarUI
+│   ├── Settings/
+│   │   ├── Rendering/   UniversalRP.asset (active), Renderer2D.asset, DefaultVolumeProfile.asset, URP GlobalSettings
+│   │   ├── Input/       InputSystem_Actions.inputactions
+│   │   └── Scenes/      URP2DSceneTemplate.unity
+│   └── TextMesh Pro/                TMP essentials (fonts, sprites, settings)
+├── Docs/                            This documentation
+├── Packages/manifest.json           Package dependencies
+├── ProjectSettings/                 Unity project settings
+└── .opencode/skills/update-docs/    Doc-maintenance skill for AI agents
+```
+
+\* = legacy platformer-demo components; compiled and functional, unused by Level_01.
+
+## Hard-coded paths (do not move)
+
+| Path | Owned by | Why |
+| --- | --- | --- |
+| `Assets/Resources/[SYSTEMS].prefab` | `JamBootstrapper` | Loaded by name at boot |
+| `Assets/Resources/Skills/` | `SkillLibrary` | Scanned via `Resources.LoadAll<SkillData>("Skills")` |
+| `Assets/ProjectSettings/` | Coffee UIEffect package | Preset path is hard-coded in the package |
+| `Assets/Scenes/MainMenu.unity`, `Level_01.unity` | Builders / `GameFlowUI` | Scene names are constants in `JamStarterKitSetup`, `RoguelikeDemoBuilder`, `GameFlowUI` |
+| `Assets/Art/PlaceholderSquare.png` | `JamSetupUtils.PlaceholderSpritePath` | Recreated when missing |
+
+## Scenes
+
+| Scene | Build index | Purpose |
+| --- | --- | --- |
+| `MainMenu` | 0 | Start / Quit via `GameFlowUI` |
+| `Level_01` | 1 | Roguelike arena: player + 3 dummies + full UI. Direct-playable via `LevelBootstrap` |
+
+Level_01 Hierarchy is grouped by responsibility (Environment / Gameplay / Cameras /
+UI Canvas / EventSystem) — see the tree in [01 — Overview](01-overview.md) and the root
+README. Restore it with **Tools > Organize Level Scene**.
+
+## Prefabs
+
+| Prefab | Contents |
+| --- | --- |
+| `Resources/[SYSTEMS].prefab` | GameManager · SceneLoader (+fade canvas) · AudioManager · OptionsManager — `DontDestroyOnLoad` |
+| `Prefabs/Player/RoguelikePlayer.prefab` | Rigidbody2D + CircleCollider2D + input/stats/movement/shooter(/skills) + AimPivot(Gun, FirePoint) — `Player` layer |
+| `Prefabs/Projectiles/Projectile.prefab` | Rigidbody2D (gravity 0) + trigger Collider2D + `Projectile` |
+| `Prefabs/Enemies/EnemyBase.prefab` | Enemy `Rigidbody2D` + `CircleCollider2D` + Visual + AlertUI world-space canvas |
+| `Prefabs/Enemies/EnemyMelee.prefab` | Prefab Variant + `EnemyMelee` + Melee stats |
+| `Prefabs/Enemies/EnemyRanged.prefab` | Prefab Variant + `EnemyRanged`, FirePoint, projectile + Ranged stats |
+| `Prefabs/Enemies/EnemyTanker.prefab` | Prefab Variant + `EnemyTanker`, slam tuning + Tanker stats |
+| `Prefabs/Enemies/EnemyProjectile.prefab` | Rigidbody2D (gravity 0) + trigger Collider2D + `EnemyProjectile` |
+
+The enemy assets are generated by **Tools > Roguelike Kit > Install Enemy AI**
+(`EnemyAISetup`) — see [12 — Enemy AI](12-enemy-ai.md).
+
+## ScriptableObject assets
+
+- `ScriptableObjects/Upgrades/Stats/` — one `Upgrade_*.asset` stat card per supported
+  stat (values from `StatUpgradeDefinition`; the builder creates missing cards and
+  re-syncs existing ones).
+- `ScriptableObjects/Upgrades/Active/` — three skill cards pointing at SkillData.
+- `Resources/Skills/Skill_{Dash, BubbleShield, MultiShot}.asset` — tunable skill values
+  (max level, cooldown, duration, effect). Runtime fallbacks exist when absent.
+- `ScriptableObjects/Enemies/` — `EnemyStats_Melee`, `EnemyStats_Ranged` and
+  `EnemyStats_Tanker` for the AI kit (values in [12 — Enemy AI](12-enemy-ai.md#2-stat-assets-already-included)).
+  The installer creates missing assets and leaves existing tuning untouched.
+
+## Packages (`Packages/manifest.json`)
+
+| Package | Version |
+| --- | --- |
+| com.unity.render-pipelines.universal | 17.6.0 |
+| com.unity.inputsystem | 1.20.0 |
+| com.unity.ugui | 2.6.0 (TextMeshPro included) |
+| 2D tooling | animation 16.0.0 · aseprite 6.0.0 · psdimporter 15.0.0 · sprite 1.0.0 · spriteshape 16.0.0 · tilemap 1.0.0 · tilemap.extras 9.0.0 · tooling 4.0.0 |
+| com.unity.timeline | 6.6.0 |
+| com.unity.visualscripting | 1.9.12 |
+| com.unity.test-framework | 1.8.0 (no tests currently in the project) |
+| com.coffee.ui-effect | git: `github.com/mob-sakai/UIEffect.git?path=Packages/src` |
+| IDE / collaboration | rider 3.0.38 · visualstudio 2.0.26 · collab-proxy 2.13.6 |
+
+## Project settings of note
+
+- **Active Input Handling** = Input System Package (new Input System only).
+- **Graphics** = URP (`UniversalRP.asset` with the 2D renderer).
+- **Enter Play Mode Options** = enabled **without Domain Reload** — hence the
+  `SubsystemRegistration` reset hooks in every manager and static-event class.
+- **Editor version** = 6000.6.0f1.
+
+## Build & run
+
+- Play in-editor from either scene (see [01 — Overview](01-overview.md#quick-start)).
+- Standalone: **File > Build Profiles** (or Build Settings) — both scenes are listed and
+  enabled; `MainMenu` is the entry scene.
+- There is no command-line test suite; verification was done through automated
+  standalone-player runs (results in the root README).

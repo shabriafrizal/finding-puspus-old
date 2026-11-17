@@ -1,0 +1,260 @@
+# Documentation Changelog
+
+Every update to `Docs/` is recorded here, newest first. Maintained by the
+`update-docs` skill (`.opencode/skills/update-docs`) whenever code under `Assets/`
+changes.
+
+Format per entry:
+
+```text
+## YYYY-MM-DD — <short title>
+**Code changes:** <files or "n/a">
+**Docs updated:** <files>
+**Summary:** <what changed and why>
+```
+
+---
+
+## 2026-11-17 — Skill bar HUD authored in the scene
+
+**Code changes:** `Assets/Scripts/UI/SkillBarUI.cs` (removed `EnsureFor` runtime creation,
+`Initialize`, `BuildIfNeeded` and the layout constants; `Awake` now binds the scene's
+`Slot_1..3` children by name), `Assets/Scripts/Skills/SkillSlotController.cs` (removed the
+`Start` call to `EnsureFor`).
+**Docs updated:** `Docs/09-api-reference.md`, `Docs/06-upgrades-and-skills.md`,
+`Docs/07-ui-systems.md`, `Docs/02-architecture.md`, `Docs/11-extending-the-game.md`,
+`AGENTS.md`.
+**Summary:** The three-icon skill bar is now a scene object (`SkillBar` under `HUD` in
+`Level_01`) instead of a runtime-built strip. `SkillBarUI` resolves `skillSlots` at `Awake`
+and binds its `Icon`, `Glyph`, `Cooldown`, `Key`, `Name` and `Status` children, so the
+runtime creation path and the `EnsureFor` self-healing example were removed from the docs.
+
+---
+
+## 2026-11-15 — Physics-driven enemy movement and knockback
+
+**Code changes:** `Assets/Scripts/Enemies/EnemyBase.cs` (acceleration-limited `AddForce`
+steering with `moveAcceleration=60` / `stopAcceleration=90`, `linearDamping` momentum bleed,
+impulse knockback with `ForceMode2D.Impulse`, `StopMoving` now clears steering only,
+mass applied in `Awake`); `Assets/Scripts/Enemies/EnemyStatsSO.cs` (`mass` 1, clamped
+≥ 0.05); `Assets/Editor/EnemyAISetup.cs` and the three `EnemyStats_*.asset` files
+(melee mass 1, ranged 0.85, tanker 2.5).
+**Docs updated:** `Docs/09-api-reference.md`, `Docs/12-enemy-ai.md`,
+`Docs/04-gameplay-player.md`, `Docs/01-overview.md`.
+**Summary:** Replaced the manual knockback velocity layer with real physics momentum.
+Enemies now steer through acceleration-limited forces, so impulses and enemy-vs-enemy
+collisions are preserved instead of being overwritten every `FixedUpdate`. Knockback adds
+a `ForceMode2D.Impulse` and lets the engine's `linearDamping` bleed it off during the
+stagger, with mass and resistance deciding how far each archetype travels. Stops remain
+crisp through the higher `stopAcceleration`; docs and sample stat assets were updated.
+
+---
+
+## 2026-11-15 — Aim-driven Cinemachine camera follow target
+
+**Code changes:** `Assets/Scripts/Player/AimCameraTarget.cs` (new: screen-space cursor
+look-ahead, dead zone, world-unit clamp, `SmoothDamp`, pause/snap handling);
+`Assets/Editor/AimCameraSetup.cs` (new: `Tools/Roguelike Kit/Install Aim Camera`,
+idempotent `CinemachineBrain` + `CinemachineCamera` + `CinemachinePositionComposer` rig
+installer).
+**Docs updated:** `Docs/09-api-reference.md`, `Docs/04-gameplay-player.md`,
+`Docs/08-editor-tooling.md`, `Docs/10-project-structure.md`, root `README.md`.
+**Summary:** Added an Enter-the-Gungeon-style camera target: the player stays near the
+centre of the screen while the camera leads a bounded, smoothed distance toward the mouse
+cursor. The lead is measured from the cursor's screen-space offset rather than a
+world-space midpoint, so the camera cannot chase the cursor position it is itself moving.
+The editor installer wires the Cinemachine rig on demand and preserves tuned values on
+re-runs.
+
+---
+
+## 2026-11-15 — Damage commits aggro beyond detection range
+
+**Code changes:** `Assets/Scripts/Enemies/EnemyBase.cs` (`aggroLeashBuffer`,
+`CurrentDeaggroRadius`, `ExtendChaseLeash`, damage/alert leash pinning, `TakeDamage`
+target resolution); `Assets/Scripts/Enemies/EnemyRanged.cs` (de-aggro uses the runtime
+leash). No new fields on `EnemyStatsSO`; existing stat assets keep working.
+**Docs updated:** `Docs/09-api-reference.md`, `Docs/12-enemy-ai.md`,
+`Docs/05-combat-and-enemies.md`.
+**Summary:** Fixed enemies that were shot from outside their detection radius flashing the
+"!" and immediately returning to roaming. Taking damage now resolves the player, extends
+the chase leash to `hitDistance + aggroLeashBuffer` (default 4) and enters `Standby`, so
+`Attack` chases from any distance the enemy was hit from. Neighbour alerts pin the same
+leash, the override is cleared on `Idle`, and a player who outruns the new leash can still
+break aggro. Documented the runtime leash and added a snipe regression check.
+
+---
+
+## 2026-11-15 — Three-state enemy AI, one-shot alert indicator and variable knockback
+
+**Code changes:** `Assets/Scripts/Enemies/EnemyBase.cs` (new `Idle/Standby/Attack/Dead`
+FSM, idle roaming around the spawn point, indicator-gated standby hold, chase-and-attack
+state, de-aggro, linear knockback layer, `ApplyKnockback`,
+`OnAlertIndicatorShown`/`SetAlertIndicatorDuration`, roam gizmo);
+`Assets/Scripts/Enemies/EnemyStatsSO.cs` (`roamRadius`, `roamSpeedMultiplier`, `roamPause`,
+`deaggroRadius`, `knockbackResistance`); `Assets/Scripts/Enemies/EnemyRanged.cs` and
+`EnemyTanker.cs` (renamed `UpdateAttack` hooks, no state bouncing on range/LOS loss);
+`Assets/Scripts/Enemies/EnemyAlertUI.cs` (one-shot `Standby` show, pop-completion callback,
+pop-duration reporting, `hideWhenAttacking`); `Assets/Scripts/Combat/DamageInfo.cs`
+(optional knockback payload); `Assets/Scripts/Player/Projectile.cs` (tier knockback,
+velocity-based impact direction, extra `Initialize` overload);
+`Assets/Scripts/Player/PlayerChargeShooter.cs` (`enemyKnockbackDistances`,
+`enemyKnockbackDuration`); `Assets/Editor/EnemyAISetup.cs` (new stat fields on generated
+assets); the three `EnemyStats_*.asset` files (roam + knockback tuning).
+**Docs updated:** `Docs/09-api-reference.md`, `Docs/05-combat-and-enemies.md`,
+`Docs/12-enemy-ai.md`, `Docs/04-gameplay-player.md`, `Docs/01-overview.md`,
+`Docs/11-extending-the-game.md`, root `README.md`.
+**Summary:** Refactored the enemy brain into the requested strict three-state machine and
+made the "!" a single edge-triggered event per alert. Idle now roams inside a spawn-centred
+radius, Standby stops/turns and waits for the indicator's real pop duration before
+committing, and Attack owns both chasing and striking so range/LOS changes can never replay
+the icon. Added an optional knockback payload to `DamageInfo` so charge tiers push enemies
+by different distances, with per-archetype resistance and a hit-stun window that denies
+attacks. Updated every doc table, diagram, sample value and test checklist to match.
+
+---
+
+## 2026-11-15 — Enemy health bars for every EnemyBase archetype
+
+**Code changes:** `Assets/Scripts/UI/EnemyHealthBarUI.cs` (EnemyBase binding, factory
+overload, HealthChanged/Died subscriptions); `Assets/Scripts/Enemies/EnemyBase.cs`
+(`showHealthBar`, automatic bar creation in `Awake`);
+`Assets/Editor/RoguelikeDemoBuilder.cs` (menu now also covers `EnemyBase` scene objects).
+**Docs updated:** `Docs/09-api-reference.md`, `Docs/05-combat-and-enemies.md`,
+`Docs/12-enemy-ai.md`, `Docs/08-editor-tooling.md`, `Docs/02-architecture.md`,
+`Docs/07-ui-systems.md`, `Docs/11-extending-the-game.md`, root `README.md`.
+**Summary:** Generalized the dummy health bar so every enemy archetype gets the same
+floating bar automatically on spawn. `EnemyHealthBarUI` now supports both `TrainingDummy`
+and `EnemyBase` targets, subscribing to `HealthChanged`/`Died` for the latter, and the
+editor menu adds serialized bars for either target. Verified the full lifecycle (hidden
+start, damage fill/text, 3.5 s fade, death hide, no duplicate bars) on Melee, Ranged and
+Tanker players while keeping the dummy regression path intact.
+
+---
+
+## 2026-11-15 — Enemy AI prefabs, stat assets and installer
+
+**Code changes:** new `Assets/Editor/EnemyAISetup.cs` (`Install`, `ConfigureLevelLayers`);
+`JamSetupUtils.SetIntField`; new `Assets/Prefabs/Enemies/` (base, Melee/Ranged/Tanker
+variants, projectile) and `Assets/ScriptableObjects/Enemies/` (3 `EnemyStatsSO` assets);
+`ProjectSettings/TagManager.asset` gained Player/Enemy/Obstacle at 8/9/10;
+`RoguelikePlayer.prefab` is on Player; Level_01 walls are on Obstacle.
+**Docs updated:** `Docs/08-editor-tooling.md`, `Docs/09-api-reference.md`,
+`Docs/10-project-structure.md`, `Docs/12-enemy-ai.md`, `Docs/01-overview.md`,
+`Docs/05-combat-and-enemies.md`, root `README.md`,
+`.opencode/skills/update-docs/references/doc-map.md`.
+**Summary:** Turned the documented enemy setup into authored project content. A new menu
+installs the layers, three stat assets and five prefabs (real variants, wired masks, fire
+point and alert canvas) without overwriting existing tuning; a second menu re-applies
+Player/Obstacle layers to Level_01. The player prefab and walls were moved to the new
+layers so ranged LOS and projectile masks work out of the box.
+
+---
+
+## 2026-11-15 — 2D Melee / Ranged / Tanker enemy AI kit
+
+**Code changes:** new `Assets/Scripts/Enemies/` (`EnemyStatsSO`, `EnemyBase` + `EnemyState`,
+`EnemyMelee`, `EnemyTanker`, `EnemyRanged`, `EnemyProjectile`, `EnemyAlertUI`);
+`PlayerStats` now implements `IDamageable` (`IsAlive => !IsDead`).
+**Docs updated:** new `Docs/12-enemy-ai.md`; `Docs/README.md`, `Docs/01-overview.md`,
+`Docs/04-gameplay-player.md`, `Docs/05-combat-and-enemies.md`, `Docs/09-api-reference.md`,
+`Docs/10-project-structure.md`, `Docs/11-extending-the-game.md`, root `README.md`,
+`.opencode/skills/update-docs/references/doc-map.md`.
+**Summary:** Added a modular enemy brain with an enum FSM, ScriptableObject tuning, a
+one-shot non-alloc alert broadcast (no re-broadcast loops), shared `IDamageable`/crit
+damage, three archetypes, a lifetime projectile and an event-driven world-space `!` UI.
+The requested 3D NavMesh design was adapted to the project's agreed 2D top-down scope:
+`Rigidbody2D` + `CircleCast2D` steering and `Physics2D` queries replace `NavMeshAgent` and
+3D physics; the enemy bullet is `EnemyProjectile` because `Projectile` is already the
+player's gun. Docs include the layer/physics matrix, sample stat values, base prefab +
+variant assembly, test checklist and troubleshooting.
+
+---
+
+## 2026-11-14 — Mouse buttons and wheel can trigger skills
+
+**Code changes:** new `Assets/Scripts/Skills/SkillBinding.cs` (`SkillBinding` + `SkillBindingKind`
++ `SkillMouseButton`, `WasPressedThisFrame`); `SkillSlotController` stores `SkillBinding[]`
+(`GetSlotBinding` / `SetSlotBinding` / `IndexOfBinding`); `SkillUIUtility` gained
+`BindingLabel` / `ReadBindingInput` / `BindingInputResult`; `SkillBarUI`, `OptionsUI` and
+`SkillSlotPickerUI` display and capture mouse/wheel bindings.
+**Docs updated:** `Docs/09-api-reference.md`, `Docs/06-upgrades-and-skills.md`,
+`Docs/07-ui-systems.md`, `Docs/01-overview.md`, `Docs/10-project-structure.md`, `README.md`.
+**Summary:** Skill slots can now be bound to right / middle / extra mouse buttons or wheel
+up/down in addition to keyboard keys. Left click stays reserved for shooting. The HUD badge
+shows `RMB`, `MMB`, `M4`/`M5`, `W↑`/`W↓`; the reticle-free bind flow and duplicate-swap rule
+are unchanged.
+
+## 2026-11-14 — Skill UI disappeared with the faded intro
+
+**Code changes:** `Assets/Scripts/UI/SkillUIUtility.cs` (`GetOrCreateCanvas` now prefers the
+overlay canvas that owns `HUD`, else the lowest `sortingOrder`, instead of the first overlay
+canvas it finds).
+**Docs updated:** `Docs/09-api-reference.md`, `Docs/07-ui-systems.md`.
+**Summary:** `[SYSTEMS]` is instantiated before the scene loads and carries a full-screen
+fade canvas (`sortingOrder 1000`) whose `CanvasGroup` fades from 1 to 0. The old canvas lookup
+could pick that fade canvas, so the runtime skill bar (and the picker) were parented to it and
+became invisible as the intro fade finished. Canvas selection now skips the fade overlay.
+
+## 2026-11-14 — Multi Shot bullets no longer destroy each other
+
+**Code changes:** `Assets/Scripts/Player/Projectile.cs` (`OnTriggerEnter2D` also ignores
+other `Projectile` colliders).
+**Docs updated:** `04-gameplay-player.md`, `05-combat-and-enemies.md`, `README.md`,
+this changelog.
+**Summary:** Multi Shot spawns every bullet on the same fire point. Because the projectile
+trigger destroyed itself on *any* hit, the overlapping bullets killed each other on the
+first physics step and appeared to vanish. Projectiles now ignore each other.
+
+## 2026-11-14 — Restored missing skill and upgrade ScriptableObjects
+
+**Code changes:** n/a (asset-only). Added `Assets/Resources/Skills/Skill_{Dash, BubbleShield,
+MultiShot}.asset`, `Assets/ScriptableObjects/Upgrades/Active/Upgrade_BubbleShield.asset`,
+and `Stats/Upgrade_{BulletSpeed, BulletSize, CritDamage}.asset`; re-pointed the existing
+`Upgrade_Dash` / `Upgrade_MultiShot` assets at their `SkillData` assets and fixed their
+serialized `category` to `Active`.
+**Docs updated:** `10-project-structure.md`, this changelog.
+**Summary:** The skill data and several upgrade cards were only available through the
+runtime fallbacks. They now exist as real assets in the documented folders
+(`Resources/Skills` for `SkillData`, `ScriptableObjects/Upgrades` for cards), so the
+values are editable in the Inspector.
+
+## 2026-11-14 — Compact skill icons + keybinds in Options
+
+**Code changes:** `Assets/Scripts/UI/SkillBarUI.cs` (rebuilt as three 150×150 bottom-center
+icons with name/level/status text above and a cooldown fill; removed the KEYBINDS button and
+click-to-rebind slots), `Assets/Scripts/UI/OptionsUI.cs` (runtime **SKILL KEYBINDS** rows with
+key listening, `Esc` cancel, and pause-input lock).
+**Docs updated:** `Docs/09-api-reference.md`, `Docs/06-upgrades-and-skills.md`,
+`Docs/07-ui-systems.md`, `Docs/01-overview.md`, `Docs/02-architecture.md`,
+`Docs/03-core-systems.md`, `README.md`.
+**Summary:** The skill HUD now reads as three compact icons at bottom center instead of wide
+bars, with the detail text above each icon. Key rebinding moved out of the HUD into the
+pause/options panel, where `OptionsUI` builds the keybind column at runtime so it works on
+scenes the editor installers never touched.
+
+## 2026-11-14 — Crit Rate is flat +5% per pick
+
+**Code changes:** `Assets/Scripts/Player/PlayerStats.cs` (`GetCritChance` adds the bonus
+flat), `Assets/Scripts/Upgrades/StatUpgradeDefinition.cs`, `Assets/Scripts/Upgrades/UpgradeData.cs`,
+`Assets/Editor/RoguelikeDemoBuilder.cs` (Crit Rate definition + re-sync existing assets),
+new `Assets/ScriptableObjects/Upgrades/Stats/Upgrade_CritRate.asset`.
+**Docs updated:** `06-upgrades-and-skills.md`, `04-gameplay-player.md`,
+`09-api-reference.md`, `08-editor-tooling.md`, `10-project-structure.md`, `README.md`,
+this changelog.
+**Summary:** Crit Rate upgrades now grant a flat +5% chance instead of +30% of the 10%
+base (10% → 15% → 20% …). Documented the additive exception, the `percentBonus`
+semantics for Crit Rate, the builder's asset re-sync, and added the missing
+`Upgrade_CritRate` ScriptableObject asset.
+
+## 2026-11-14 — Initial documentation generation
+
+**Code changes:** n/a (documentation-only commit)
+**Docs updated:** all of `Docs/` created; `README.md` gained a Documentation section;
+`AGENTS.md` created.
+**Summary:** Generated the full documentation set for the existing codebase
+(53 C# files: 47 runtime + 6 editor). Covered architecture, core systems, player,
+combat, upgrades/skills, UI, editor tooling, a complete API reference, the project
+structure map, and extension recipes. Added the reusable `update-docs` OpenCode skill
+(`.opencode/skills/update-docs/`) with a doc map and a changed-code detection script so
+future code changes automatically flow back into these docs.

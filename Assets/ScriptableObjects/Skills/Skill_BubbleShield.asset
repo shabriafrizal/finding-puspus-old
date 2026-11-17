@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 784696742419b344aa2542679b777b54, type: 3}
+  m_Name: Skill_BubbleShield
+  m_EditorClassIdentifier: Assembly-CSharp::SkillData
+  skillName: Bubble Shield
+  description: A bubble covers the next hit that would damage you.
+  icon: {fileID: 0}
+  type: 1
+  maxLevel: 3
+  baseCooldown: 20
+  cooldownReductionPerLevel: 0
+  baseDuration: 10
+  durationBonusPerLevel: 0.5
+  baseValue: 1
+  valuePerLevel: 0

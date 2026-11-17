@@ -1,0 +1,503 @@
+# 09 — API Reference
+
+Public API surface of every type in `Assets/Scripts` and `Assets/Editor`. All types are
+in the **global namespace**. Members are public unless noted. Serialized (Inspector)
+fields are listed under *Config*.
+
+> This file is kept in sync with the code by the `update-docs` skill. Last full pass:
+> 2026-11-15 (enemy AI kit; see [DOCUMENTATION_CHANGELOG](DOCUMENTATION_CHANGELOG.md)).
+
+---
+
+## Core (`Assets/Scripts/Core`)
+
+### `enum GameState`
+`MainMenu` · `Playing` · `Paused` · `GameOver` · `Victory`
+
+### `abstract class Singleton<T> : MonoBehaviour where T : MonoBehaviour`
+| Member | Signature |
+| --- | --- |
+| Instance | `static T Instance { get; private set; }` — re-finds via `FindAnyObjectByType<T>()` when the cache is empty |
+| Exists | `static bool Exists { get; }` |
+| ResetInstance | `protected static void ResetInstance()` |
+| Awake / OnDestroy | `protected virtual void Awake()` / `protected virtual void OnDestroy()` |
+
+### `class GameManager : Singleton<GameManager>`
+| Kind | Member |
+| --- | --- |
+| Events | `static event Action<GameState> OnStateChanged` · `static event Action<int> OnScoreChanged` |
+| Properties | `GameState CurrentState { get; }` · `int Score { get; }` · `bool PauseInputEnabled { get; }` |
+| Methods | `TogglePause()` · `Pause()` · `Resume()` · `SetState(GameState)` · `SetPauseInputEnabled(bool)` · `StartNewGame(string firstLevelSceneName)` · `GoToMainMenu(string mainMenuSceneName)` · `RestartCurrentLevel()` · `AddScore(int)` · `ResetScore()` · `TriggerGameOver()` · `TriggerVictory()` |
+| Config | `allowEscapeToggle = true` |
+
+### `class SceneLoader : Singleton<SceneLoader>`
+| Kind | Member |
+| --- | --- |
+| Properties | `bool IsTransitioning { get; }` |
+| Methods | `LoadScene(string sceneName)` — queues the latest request during an active transition · `ReloadCurrentScene()` |
+| Config | `fadeCanvasGroup` · `fadeDuration = 0.35` · `holdBlackDuration = 0.1` · `fadeInOnStart = true` |
+
+### `class AudioManager : Singleton<AudioManager>`
+| Kind | Member |
+| --- | --- |
+| Methods | `PlayBGM(AudioClip clip, bool loop = true, bool restartIfSame = false)` · `StopBGM()` · `PlaySFX(AudioClip clip, float volume = 1f, float pitchVariance = 0.08f)` · `PlaySFX(AudioClip[] clips, float volume = 1f, float pitchVariance = 0.08f)` · `SetFallbackVolumes(float master, float bgm, float sfx)` |
+| Config | `bgmSource` · `sfxSource` · `mixer` (groups resolved by name: BGM, SFX) |
+
+### `class OptionsManager : Singleton<OptionsManager>`
+| Kind | Member |
+| --- | --- |
+| Constants | `MasterKey="MasterVol"` · `BgmKey="BGMVol"` · `SfxKey="SFXVol"` · `FullscreenKey="Fullscreen"` · `DefaultVolume=0.8f` · `MinVolume=0.0001f` |
+| Properties | `float MasterVolume { get; }` · `float BgmVolume { get; }` · `float SfxVolume { get; }` · `bool IsFullscreen { get; }` |
+| Methods | `SetMasterVolume(float)` · `SetBgmVolume(float)` · `SetSfxVolume(float)` · `SetFullscreen(bool)` · `ResetToDefaults()` · `static float ToDecibels(float linearValue)` |
+| Config | `mainMixer` |
+
+### `static class JamBootstrapper`
+| Kind | Member |
+| --- | --- |
+| Constants | `SystemsResourceName = "[SYSTEMS]"` |
+| Methods | `private static void Execute()` — `[RuntimeInitializeOnLoadMethod(BeforeSceneLoad)]`; spawns the prefab when no `GameManager` exists |
+
+---
+
+## Stats (`Assets/Scripts/Stats`)
+
+### `enum StatType`
+`MaxHealth` · `AttackDamage` · `MoveSpeed` · `BulletSpeed` · `BulletSize` · `CritRate` · `CritDamage`
+
+### `class StatBlock` (no Unity dependency)
+`float GetBonus(StatType stat)` · `float GetMultiplier(StatType stat)` → `1 + bonus` ·
+`void AddBonus(StatType stat, float percentBonus)` · `void Clear()`
+
+---
+
+## Combat (`Assets/Scripts/Combat`)
+
+### `interface IDamageable`
+`bool IsAlive { get; }` · `void TakeDamage(float amount)`
+
+### `interface IDamageableWithInfo`
+`void TakeDamage(DamageInfo damage)`
+
+### `enum DamageMode`
+`Default` · `Critical`
+
+### `readonly struct DamageInfo`
+| Kind | Member |
+| --- | --- |
+| Constructors | `DamageInfo(float amount, DamageMode mode)` · `DamageInfo(float amount)` (→ Default) · `DamageInfo(float amount, DamageMode mode, float knockbackDistance, float knockbackDuration)` · `DamageInfo(float amount, DamageMode mode, Vector2 knockbackDirection, float knockbackDistance, float knockbackDuration)` |
+| Properties | `float Amount { get; }` · `DamageMode Mode { get; }` · `bool IsCritical { get; }` · `Vector2 KnockbackDirection { get; }` · `float KnockbackDistance { get; }` · `float KnockbackDuration { get; }` · `bool HasKnockback { get; }` |
+
+Knockback is optional, so all older constructors (and call sites) keep working with no
+push. A zero direction means "away from the attacker"; negative distances/durations are
+clamped to zero. `KnockbackDistance` is the reference slide at mass 1 — receivers may
+divide it by their own mass or resistance. `KnockbackDuration` is the hit-stun window.
+
+---
+
+## Enemies (`Assets/Scripts/Enemies`)
+
+### `enum EnemyState`
+`Idle` · `Standby` · `Attack` · `Dead`
+
+### `class EnemyStatsSO : ScriptableObject` — `Roguelike/Enemy Stats`
+| Kind | Member |
+| --- | --- |
+| Properties (read-only) | `float MaxHealth` · `float MoveSpeed` · `float RoamRadius` · `float RoamSpeedMultiplier` · `float RoamPause` · `float DetectionRadius` · `float DeaggroRadius` (defaults to `DetectionRadius × 1.6` when unset) · `float AlertBroadcastRadius` · `float AttackRange` · `float AttackDamage` · `float AttackCooldown` · `float Mass` · `float KnockbackResistance` |
+| Config | `maxHealth=30` · `moveSpeed=2.5` · `roamRadius=2.5` · `roamSpeedMultiplier=0.45` · `roamPause=0.8` · `detectionRadius=5.5` · `deaggroRadius=0` · `alertBroadcastRadius=6.5` · `attackRange=1.2` · `attackDamage=8` · `attackCooldown=1.2` · `mass=1` · `knockbackResistance=0.2` |
+
+`OnValidate` clamps health ≥ 1, radii/damage ≥ 0, cooldown ≥ 0.05, mass ≥ 0.05,
+`roamSpeedMultiplier` and `knockbackResistance` to 0..1.
+
+`Mass` is copied onto the enemy's `Rigidbody2D` in `Awake`. Knockback impulses divide by
+it (heavy archetypes travel less) and it governs enemy-vs-enemy collision shoving.
+Steering forces are mass-compensated, so a heavy enemy is not sluggish.
+
+### `abstract class EnemyBase : MonoBehaviour, IDamageable, IDamageableWithInfo`
+Requires: `Rigidbody2D` (adds a runtime `CircleCollider2D` if the prefab has none).
+| Kind | Member |
+| --- | --- |
+| Events | `Action<EnemyState> StateChanged` · `Action<EnemyBase, float, float> HealthChanged` (enemy, current, max) · `Action<EnemyBase> Died` |
+| Properties | `EnemyStatsSO Stats { get; }` · `EnemyState State { get; }` · `bool IsDead { get; }` · `bool IsAlive { get; }` · `bool IsKnockedBack { get; }` · `Vector2 HomePosition { get; }` · `float CurrentHealth { get; }` · `float MaxHealth { get; }` · `Transform Target { get; }` · `Rigidbody2D Body { get; }` |
+| Public methods | `OnReceiveAlert(Transform alertTarget)` · `OnAlertIndicatorShown()` · `SetAlertIndicatorDuration(float seconds)` · `ApplyKnockback(Vector2 direction, float distance, float duration)` · `TakeDamage(float amount)` · `TakeDamage(DamageInfo damage)` |
+| Protected | `IDamageable TargetDamageable` · `bool HasTarget` · `bool IsAttackReady` · `float DistanceToTarget` · `float CurrentDeaggroRadius` · `abstract PerformAttack()` · `virtual UpdateIdle/UpdateStandby/UpdateAttack()` · `virtual bool CanDetectTarget()` · `ChaseTarget(float)` · `SetMoveDirection(Vector2, float)` · `StopMoving()` · `ToTargetDirection()` · `FaceDirection(Vector2, float degreesPerSecond = 0)` · `GetFacingAngle(Vector2)` · `HasLineOfSight(Vector2 origin, Vector2 direction, float distance)` · `ConsumeAttackCooldown()` · `SetState(EnemyState)` · `EnterStandby()` · `EnterIdle()` · `ResolveTarget()` · `SetTarget(Transform)` · `IsTargetValid()` · `virtual Die()` · `virtual OnDrawGizmosSelected()` |
+| Config | `stats` · `playerTarget` · `enemyLayerMask` · `obstacleLayerMask` · `visualRoot` · `avoidanceLookAhead=1.2` · `avoidanceStrength=1` · `moveAcceleration=60` · `stopAcceleration=90` · `alertIndicatorDuration=0.3` (fallback; `EnemyAlertUI` overrides it with its pop duration) · `standbyHoldDuration=0.15` · `standbyTurnSpeed=720` · `aggroLeashBuffer=4` · `knockbackScale=1` · `showHealthBar=true` · `showDamageText=true` · `damageTextOffset=(0,0.6,0)` · `hurtSFX` · `deathSFX` · `deathDestroyDelay=0.35` · `drawGizmos=true` |
+
+Target rescans every 0.5 s. Alert broadcast uses a 32-entry non-alloc buffer and falls back
+to all layers when `enemyLayerMask` is empty. The attack cooldown floor is 0.05 s.
+
+**Physics movement** — steering is velocity matching expressed as an acceleration-limited
+`AddForce` (`moveAcceleration`, `stopAcceleration`), so external momentum from impulses and
+enemy collisions is preserved and blended out instead of being overwritten. `StopMoving()`
+only clears the steering target; the body brakes at `stopAcceleration`. `Awake` sets
+`body.mass` from `EnemyStatsSO.Mass`, `linearDamping` 0 and gravity 0.
+
+**Knockback** — `ApplyKnockback` adds a real `ForceMode2D.Impulse`, then sets
+`linearDamping = 1 / duration` for the stagger window. Steering is suspended while
+`IsKnockedBack`, so the body coasts under the engine's damping, collides normally and then
+regains control. Effective slide ≈
+`distance × knockbackScale × (1 − resistance) / mass` (distance is defined at mass 1).
+
+`CurrentDeaggroRadius` is the runtime chase leash: it starts at
+`EnemyStatsSO.DeaggroRadius` and is pinned to `hitDistance + aggroLeashBuffer` when the
+enemy takes damage or receives a neighbour alert. That is what lets a shot from outside
+detection range wake and commit the enemy without making it chase forever; `EnterIdle`
+clears the override.
+
+### `class EnemyMelee : EnemyBase`
+| Kind | Member |
+| --- | --- |
+| Config | `attackSFX` |
+
+### `class EnemyTanker : EnemyMelee`
+| Kind | Member |
+| --- | --- |
+| Config | `windUpDuration=0.7` · `slamRadius=2.2` · `knockbackDistance=2.5` · `knockbackDuration=0.18` · `windUpTurnSpeed=540` · `slamTargetMask` · `slamSFX` |
+
+Slam de-duplicates colliders per damageable and always skips `EnemyBase` allies. Knockback
+prefers `PlayerTopDownMovement.ApplyKnockback`, then a dynamic `Rigidbody2D` impulse.
+
+### `class EnemyRanged : EnemyBase`
+| Kind | Member |
+| --- | --- |
+| Config | `projectilePrefab` · `firePoint` (auto-finds a direct `FirePoint`, then `Visual/FirePoint`, then self) · `rotationSpeed=540` · `projectileSpeed=9` · `projectileLifetime=4` · `aimToleranceDegrees=8` · `projectileHitMask` · `fireSFX` |
+
+### `class EnemyProjectile : MonoBehaviour`
+Requires: `Rigidbody2D` (adds a trigger `CircleCollider2D` if missing).
+| Kind | Member |
+| --- | --- |
+| Methods | `Initialize(float amount, Vector2 direction, float speed, float lifetime, GameObject shooter, LayerMask layers)` — `layers = 0` keeps the prefab's serialized `hitMask` |
+| Config | `defaultLifetime=4` · `hitMask` · `impactEffect` · `rotateToDirection=true` |
+
+### `class EnemyAlertUI : MonoBehaviour`
+| Kind | Member |
+| --- | --- |
+| Config | `enemy` (auto-finds parent) · `canvasGroup` · `iconRoot` · `iconText` (all auto-created) · `alertGlyph="!"` · `alertColor=(1,0.35,0.1,1)` · `fontSize=72` · `sortingOrder=40` · `worldOffset=(0,0.9,0)` · `faceCamera=true` · `popDuration=0.18` · `popScale=1.35` · `displayDuration=1.5` (0 = stay while aware) · `hideWhenAttacking=false` · `fadeDuration=0.2` |
+
+Shows once per `Idle → Standby` edge and never on `Attack`. `OnEnable` reports
+`popDuration` to the enemy via `SetAlertIndicatorDuration`; the completed pop calls
+`OnAlertIndicatorShown`, which releases the enemy's standby hold.
+
+---
+
+## Player (`Assets/Scripts/Player`)
+
+### `class PlayerInputReader : MonoBehaviour` — `[DefaultExecutionOrder(-100)]`
+Properties (all read-only): `Vector2 Move` · `bool JumpPressed` · `bool JumpHeld` ·
+`Vector2 MouseScreenPosition` · `bool AttackPressed` · `bool AttackHeld` · `bool AttackReleased`
+
+### `class PlayerStats : MonoBehaviour, IDamageable`
+| Kind | Member |
+| --- | --- |
+| Events | `Action OnStatsUpdated` · `Action<float, float> OnHealthChanged` (current, max) · `Action OnPlayerDied` · `Action OnShieldBlocked` |
+| Properties | `float CurrentHealth { get; }` · `bool IsDead { get; }` · `bool IsAlive { get; }` · `int ShieldCharges { get; }` · `int MultiShotCount { get; }` |
+| Methods | `ApplyUpgrade(UpgradeData)` (Stat category only; MaxHealth also heals the gain) · `TakeDamage(float)` · `Heal(float)` · `ResetHealth()` · `SetShieldCharges(int)` · `SetMultiShotCount(int)` |
+| Stat getters | `GetMaxHealth()` · `GetAttackDamage()` · `GetMoveSpeed()` · `GetBulletSpeed()` · `GetBulletSize()` · `GetCritChance()` (clamped 0..1) · `GetCritDamage()` — `base × (1 + Σ bonuses)`, except `GetCritChance()` = `base + Σ bonuses` (flat) |
+| Config | `baseMaxHealth=100` · `baseAttackDamage=10` · `baseMoveSpeed=6` · `baseBulletSpeed=12` · `baseBulletSize=1` · `baseCritRate=0.10` · `baseCritDamage=1.5` · `invulnerabilityDuration=0.5` · `hurtSFX` · `deathSFX` |
+
+### `class PlayerTopDownMovement : MonoBehaviour`
+Requires: `Rigidbody2D`, `PlayerInputReader`, `PlayerStats`.
+| Kind | Member |
+| --- | --- |
+| Properties | `Vector2 AimDirection { get; }` |
+| Methods | `SetChargeSpeedMultiplier(float)` · `ApplyKnockback(Vector2 direction, float distance, float duration)` · `Dash(Vector2 direction, float distance, float duration)` |
+| Config | `characterSprite` · `aimPivot` · `flipSpriteTowardMouse = true` |
+
+### `enum ChargeTier`
+`None` · `Low` · `Medium` · `High`
+
+### `class PlayerChargeShooter : MonoBehaviour`
+Requires: `PlayerStats`, `PlayerTopDownMovement`, `PlayerInputReader`.
+| Kind | Member |
+| --- | --- |
+| Events | `Action<ChargeTier, float> OnChargeProgress` (tier, 0..1 progress) |
+| Properties | `ChargeTier CurrentTier { get; }` · `bool IsCharging { get; }` · `float ChargeProgress { get; }` |
+| Config | `firePoint` · `projectilePrefab` · `fireSFX` · `multiShotSpread=12°` · `mediumTierTime=0.5` · `highTierTime=1.2` · `damageMultipliers={1, 1.5, 2.5}` · `bulletSpeedMultipliers={1, 1.3, 1.8}` · `playerMoveSpeedMultipliers={1, 0.7, 0.4}` · `knockbackDistances={0.25, 0.55, 1.0}` · `knockbackDuration=0.12` · `enemyKnockbackDistances={0.25, 0.7, 1.4}` · `enemyKnockbackDuration=0.14` |
+
+### `class Projectile : MonoBehaviour`
+Requires: `Rigidbody2D`, `Collider2D` (trigger).
+| Kind | Member |
+| --- | --- |
+| Properties | `float Damage { get; }` · `bool IsCritical { get; }` · `float KnockbackDistance { get; }` · `float KnockbackDuration { get; }` |
+| Methods | `Initialize(float finalDamage, float finalSpeed, float scaleMultiplier, bool isCritical = false)` · `Initialize(float finalDamage, float finalSpeed, float scaleMultiplier, bool isCritical, float knockbackDistance, float knockbackDuration)` |
+| Config | `lifeTime = 3` |
+
+The impact direction comes from the bullet's velocity (falling back to `transform.right`),
+so the push always follows the shot. Targets that only implement `IDamageable` receive the
+damage without knockback.
+
+### `class AimCameraTarget : MonoBehaviour` — `[DefaultExecutionOrder(10)]`
+Moves the transform a Cinemachine camera follows: stays on the player and leads toward the
+cursor by a bounded, smoothed screen-space offset. Requires no Cinemachine reference itself.
+| Kind | Member |
+| --- | --- |
+| Properties | `Vector2 LookAheadOffset { get; }` |
+| Config | `player` · `input` · `aimCamera` (all auto-resolved) · `lookAheadStrength=0.35` (0–0.75) · `maxLookAhead=3` · `deadZoneRadius=0.5` · `smoothingTime=0.18` · `snapOnStart=true` |
+
+### `class PlayerMovement : MonoBehaviour` — *(legacy platformer)*
+Requires: `Rigidbody2D`, `PlayerInputReader`. Acceleration-based horizontal movement,
+coyote time + jump buffering, overlap-circle ground check (gizmo-drawn).
+Config: `moveSpeed=7` · `acceleration=70` · `jumpForce=12` · `groundCheck` ·
+`groundCheckRadius=0.16` · `groundLayer` · `coyoteTime=0.1` · `jumpBufferTime=0.12` · `flipSprite=true`
+
+### `class PlayerHealth : MonoBehaviour` — *(legacy platformer)*
+| Kind | Member |
+| --- | --- |
+| Events | `static event Action<int, int> OnHealthChanged` · `static event Action OnPlayerDied` |
+| Properties | `int CurrentHealth { get; }` · `int MaxHealth { get; }` · `bool IsDead { get; }` |
+| Methods | `TakeDamage(int)` · `Heal(int)` · `ResetHealth()` |
+| Config | `maxHealth=3` · `invulnerabilityDuration=0.6` · `hurtSFX` · `deathSFX` |
+
+---
+
+## Skills (`Assets/Scripts/Skills`)
+
+### `enum SkillType`
+`Dash` · `BubbleShield` · `MultiShot`
+
+### `readonly struct SkillDefinition`
+Fields (all readonly): `Type` · `Name` · `Description` · `MaxLevel` · `Cooldown` ·
+`CooldownReductionPerLevel` · `Duration` · `DurationBonusPerLevel` · `BaseValue` · `ValuePerLevel`
+Static: `SkillDefinition Get(SkillType type)` — the spec values for the three skills.
+
+### `class SkillData : ScriptableObject` — `Roguelike/Skill Data`
+Fields: `skillName` · `description` · `icon` · `type` · `maxLevel=3` · `baseCooldown=10` ·
+`cooldownReductionPerLevel=0` (0..0.75) · `baseDuration=0` · `durationBonusPerLevel=0` (0..1) ·
+`baseValue=0` · `valuePerLevel=0`
+Methods: `ClampLevel(int)` · `GetCooldown(int level)` · `GetDuration(int level)` ·
+`GetValue(int level)` · `GetIntValue(int level)`
+
+### `static class SkillMath` (no Unity dependency)
+`ClampLevel(int level, int maxLevel)` · `Steps(int level, int maxLevel)` → level−1 ·
+`Cooldown(base, reductionPerLevel, level, maxLevel)` (min 0.1) ·
+`Duration(base, bonusPerLevel, level, maxLevel)` · `Value(base, perLevel, level, maxLevel)` ·
+`IntValue(...)` (rounds away from zero)
+
+### `static class SkillLibrary`
+| Kind | Member |
+| --- | --- |
+| Constants | `ContentVersion = 2` |
+| Methods | `SkillData Get(SkillType)` — Resources/Skills assets, else in-memory defaults · `SkillData Resolve(UpgradeData)` · `bool TryParseType(string id, out SkillType)` · `SkillData CreateDefault(SkillType)` · `ResetCache()` |
+
+### `struct SkillBinding` — `[Serializable]`
+Enums: `SkillBindingKind { None, Key, MouseButton, ScrollUp, ScrollDown }` ·
+`SkillMouseButton { Right, Middle, Back, Forward }` (left stays reserved for shooting).
+Fields: `kind` · `key` · `mouseButton`
+Properties: `bool IsBound`
+Static: `FromKey(Key)` · `FromMouseButton(SkillMouseButton)` · `FromScroll(bool up)`
+Methods: `bool SameAs(SkillBinding)` · `bool WasPressedThisFrame()` — reads `Keyboard.current` /
+`Mouse.current` (wheel delta ±0.01).
+
+### `class SkillSlotState`
+Fields: `SkillData Skill` · `int Level` · `float CooldownRemaining` · `float ActiveRemaining`
+Properties: `bool IsEmpty` · `bool IsReady` · `bool IsActive`
+
+### `class SkillSlotController : MonoBehaviour`
+Requires: `PlayerStats`, `PlayerTopDownMovement`, `PlayerInputReader`.
+| Kind | Member |
+| --- | --- |
+| Constants | `SlotCount = 3` |
+| Methods | `SkillSlotState GetSlot(int)` · `SkillBinding GetSlotBinding(int)` · `SetSlotBinding(int, SkillBinding)` — swaps on collision · `int IndexOfBinding(SkillBinding)` · `int FindSlot(SkillData)` · `bool IsOwned(SkillData)` · `int GetLevel(SkillData)` · `bool CanUpgrade(SkillData)` · `AssignSkill(int, SkillData)` — level 1, replaces · `UpgradeSkill(SkillData)` — +1 clamped · `ClearSlot(int)` · `bool TryActivate(int)` |
+| Config | `slotBindings = {Digit1, Digit2, Digit3}` · `shieldColor` · `shieldScale=1.5` |
+
+---
+
+## Upgrades (`Assets/Scripts/Upgrades`)
+
+### `enum UpgradeCategory`
+`Stat` · `Active`
+
+### `class UpgradeData : ScriptableObject` — `Roguelike/Upgrade Data`
+Fields: `upgradeName` · `description` · `icon` · `category` · `statType` ·
+`percentBonus=0.10` (Crit Rate uses flat chance points, e.g. `0.05` = +5%) · `abilityID` · `skill`
+
+### `readonly struct StatUpgradeDefinition`
+Fields: `Stat` · `Name` · `Description` · `Bonus`
+Static: `StatUpgradeDefinition[] All` — the seven supported stat upgrades.
+
+### `static class UpgradeLibrary`
+| Kind | Member |
+| --- | --- |
+| Constants | `ContentVersion = 2` |
+| Methods | `List<UpgradeData> GetDefaults()` · `List<UpgradeData> GetPool(List<UpgradeData> serialized, int contentVersion)` — serialized pool only when version matches and entries are supported · `UpgradeData CreateStatUpgrade(string name, string desc, StatType, float percent)` · `UpgradeData CreateSkillUpgrade(SkillData)` · `ResetCache()` |
+
+---
+
+## Demo (`Assets/Scripts/Demo`)
+
+### `class TrainingDummy : MonoBehaviour, IDamageable, IDamageableWithInfo`
+Requires: `Collider2D`.
+| Kind | Member |
+| --- | --- |
+| Events | `Action<TrainingDummy, float, float> Damaged` (dummy, current, max) · `Action<TrainingDummy> Killed` |
+| Properties | `float CurrentHealth { get; }` · `float MaxHealth { get; }` · `bool IsAlive { get; }` |
+| Methods | `TakeDamage(float)` · `TakeDamage(DamageInfo)` |
+| Config | `maxHealth=25` · `body` · `healthyColor` · `deadColor` · `showHealthBar=true` · `showDamageText=true` · `damageTextOffset=(0, 0.15, 0)` |
+
+### `class StageController : MonoBehaviour`
+`ForceWinStage()` — opens the upgrade screen immediately.
+Config: `upgradeUI` (auto-found) · `dummies` (auto-found).
+
+### `class LevelBootstrap : MonoBehaviour`
+Promotes `MainMenu → Playing` on direct Play. Config: `promoteToPlayingOnDirectPlay = true`.
+
+### `class DamageOnTouch : MonoBehaviour`
+Requires: `Collider2D`. Ticks damage to `PlayerHealth`, falling back to `PlayerStats`.
+Config: `damage=1` · `tickInterval=0.8`.
+
+### `class GoalZone : MonoBehaviour`
+Requires: `Collider2D`. Fires `TriggerVictory` when a `PlayerHealth` enters.
+Config: `onlyOnce = true`.
+
+### `class DemoDebugButtons : MonoBehaviour`
+`DamagePlayer(int)` · `AddScore(int)` · `TriggerVictory()` · `TriggerGameOver()`
+
+---
+
+## UI (`Assets/Scripts/UI`)
+
+### `class SceneUIManager : MonoBehaviour`
+Config: `hudPanel` · `pausePanel` · `gameOverPanel` · `victoryPanel` · `scoreText` · `scoreFormat="Score: {0}"`. Toggles panels from `GameManager` events.
+
+### `class GameFlowUI : MonoBehaviour`
+`StartNewGame()` · `RestartLevel()` · `ResumeGame()` · `PauseGame()` · `LoadMainMenu()` ·
+`LoadScene(string)` · `QuitGame()`
+Config: `firstLevelSceneName="Level_01"` · `mainMenuSceneName="MainMenu"`.
+
+### `class OptionsUI : MonoBehaviour`
+`Refresh()` · `Show()` · `Hide()` · `TogglePanel()`
+Builds three skill keybind rows at runtime (slot name + binding button); clicking a binding
+listens for the next key, mouse button or wheel direction and locks
+`GameManager.PauseInputEnabled` until assigned or `Esc`.
+Config: `masterSlider` · `bgmSlider` · `sfxSlider` · `fullscreenToggle` · `panelRoot` · `keybindContainer`.
+
+### `class PlayerStatsUI : MonoBehaviour`
+Config: `playerStats` (auto-found) · `healthText` · `healthFill` · `healthFormat="HP: {0:0}/{1:0}"`.
+
+### `class PlayerHealthUI : MonoBehaviour` — *(legacy)*
+Config: `playerHealth` · `healthText` · `healthFill` · `healthFormat="HP: {0}/{1}"`.
+
+### `class StatsDebugUI : MonoBehaviour`
+Config: `stats` (auto-found) · `statsText`.
+
+### `class ChargeBarUI : MonoBehaviour`
+Config: `shooter` (auto-found) · `fill` · `lowColor` · `mediumColor` · `highColor`.
+
+### `class UpgradeCardUI : MonoBehaviour`
+`Setup(UpgradeData data, string categoryLabel, string description, Action<UpgradeData> onSelectedCallback)`
+Config: `titleText` · `categoryText` · `descriptionText` · `iconImage` · `button`.
+
+### `class StageUpgradeUI : MonoBehaviour`
+| Kind | Member |
+| --- | --- |
+| Events | `Action<UpgradeData> OnUpgradeApplied` |
+| Properties | `bool IsOpen { get; }` |
+| Methods | `OpenUpgradeScreen()` — pauses, drafts 3 cards · `CloseUpgradeScreen()` — restores time scale + pause input |
+| Config | `playerStats` · `skillSlots` · `slotPicker` · `panelRoot` · `cardButtons` · `contentVersion` (0 = runtime defaults) · `upgradePool` |
+
+### `class EnemyHealthBarUI : MonoBehaviour`
+| Kind | Member |
+| --- | --- |
+| Properties | `float Opacity { get; }` · `bool IsHidden { get; }` · `float TimeSinceDamage { get; }` |
+| Static | `EnemyHealthBarUI CreateWorldSpace(TrainingDummy target, Sprite fillSprite = null, TMP_FontAsset font = null)` · `EnemyHealthBarUI CreateWorldSpace(EnemyBase target, Sprite fillSprite = null, TMP_FontAsset font = null)` |
+| Methods | `Bind(TrainingDummy)` · `Bind(EnemyBase)` · `SetHealth(float current, float max)` · `NotifyDamaged()` · `ApplyDamage(float current, float max)` · `Show()` · `HideImmediately()` |
+| Config | `enemy` · `enemyBase` · `canvasGroup` · `healthFill` · `healthText` · `healthFormat="{0:0}/{1:0}"` · `hideDelay=3` · `fadeDuration=0.5` · `visibleAlpha=1` · `hiddenAlpha=0` · `startVisible=false` · `followEnemy=true` · `followTarget` · `followOffset=(0, 1.1, 0)` · `faceCamera=true` |
+
+### `class DamageTextStyle` — `[Serializable]`
+Fields: `fontSize=40` · `color` · `fontStyle` · `lifetime=0.85` · `riseDistance=1.2` ·
+`fadeStart=0.6` · `scaleCurve` · `shakeAmplitude=0` · `shakeFrequency=25` · `rotationAmplitude=0`
+
+### `class FloatingDamageText : MonoBehaviour`
+`Initialize(TMP_Text text, DamageTextStyle style, Vector3 worldPosition)` — rises, pops,
+shakes, fades, self-destroys.
+
+### `class FloatingDamageTextSystem : MonoBehaviour`
+| Kind | Member |
+| --- | --- |
+| Static | `FloatingDamageTextSystem Instance { get; }` — finds or creates the system · `Spawn(Vector3, float amount, DamageMode)` · `Spawn(Vector3, DamageInfo)` |
+| Config | `font` · `canvasScale=0.01` · `horizontalJitter=0.15` · `defaultStyle` · `criticalStyle` |
+
+### `class SkillBarUI : MonoBehaviour`
+| Kind | Member |
+| --- | --- |
+| Config | `skillSlots` · `readyColor` · `activeColor` · `emptyColor` |
+
+Scene-authored HUD strip (`SkillBar` under `HUD`): three `Slot_1..3` children, 150×150 each,
+bottom-center at y=200. `Awake` resolves `skillSlots` and binds the child names `Icon`,
+`Glyph`, `Cooldown`, `Key`, `Name`, `Status`; missing children degrade to static tiles.
+Name + level/status text above each icon, cooldown fill over the icon, initial-letter glyph
+when the skill has no sprite. No HUD keybind button, no runtime creation.
+
+### `class SkillSlotPickerUI : MonoBehaviour`
+| Kind | Member |
+| --- | --- |
+| Properties | `bool IsOpen { get; }` · `bool HasPendingSkill { get; }` |
+| Static | `SkillSlotPickerUI EnsureFor(SkillSlotController)` · `EnsureFor(SkillSlotController, Transform parent)` |
+| Methods | `Initialize(SkillSlotController)` · `Open(SkillData, Action onChosen)` — equip mode · `OpenBindings()` · `OpenBindings(int slotToRebind)` — keybind mode (keyboard, mouse buttons or wheel) |
+
+### `static class SkillUIUtility`
+`Sprite WhiteSprite { get; }` · `string KeyLabel(Key)` (e.g. `Digit1 → "1"`) ·
+`string BindingLabel(SkillBinding, bool compact = false)` — keys, `RMB`/`MMB`/`M4`/`M5`,
+`WHEEL UP` / `WHEEL DOWN` (compact `W↑` / `W↓`) ·
+`BindingInputResult ReadBindingInput(out SkillBinding)` — scans keyboard, right/middle/extra
+mouse buttons and the wheel; `Esc` → `Cancelled` ·
+`Canvas GetOrCreateCanvas()` — prefers the overlay canvas that owns `HUD`, else the lowest
+`sortingOrder` (skips the `[SYSTEMS]` fade canvas at 1000) · `EnsureEventSystem()` ·
+`Image CreateImage(parent, name, anchor, position, size, color)` ·
+`TextMeshProUGUI CreateText(parent, name, content, fontSize, color, alignment, anchor, position, size, bold = false)` ·
+`Button CreateButton(parent, name, label, anchor, position, size, fontSize = 24)`
+
+### `enum BindingInputResult`
+`None` · `Captured` · `Cancelled`
+
+---
+
+## Editor (`Assets/Editor`)
+
+### `internal static class JamStarterKitSetup`
+Constants: `SystemsPrefabPath` · `MixerPath` · `MainMenuScenePath` · `LevelScenePath` · `PlayerPrefabPath`
+Methods: `bool NeedsSetup()` · `SetupAll()` *[MenuItem: Tools/Jam Starter Kit/Setup Project]* ·
+`WireMainMenuFromMenu()` *[Wire Main Menu Buttons]* · `SelectSystemsPrefab()` *[Select [SYSTEMS] Prefab]*
+
+### `internal static class JamAutoSetup` — `[InitializeOnLoad]`
+Runs `SetupAll()` once per editor session when generated assets are missing (skipped in
+batch mode / while busy).
+
+### `internal static class JamDemoSceneBuilder`
+`Build(AudioMixer mixer)` — legacy platformer scene generator.
+
+### `internal static class RoguelikeDemoBuilder`
+Constants: `ScenePath` · `PlayerPrefabPath` · `ProjectilePrefabPath` · `UpgradesFolder`
+Methods: `BuildFromMenu()` / `BuildAll()` *[Tools/Roguelike Kit/Build Level 01]* ·
+`OpenTestScene()` *[Open Level 01]* · `AddEnemyHealthBarsToOpenScene()` *[Add Enemy Health Bars]* ·
+`AddEnemyHealthBarsToLevel01()` (batch)
+
+### `internal static class AimCameraSetup`
+`InstallFromMenu()` *[Tools/Roguelike Kit/Install Aim Camera]* · `int EnsureRig(Transform player, Camera camera)`.
+Adds a `CinemachineBrain` to the main camera, reuses or creates `Aim Camera Target`
+(`AimCameraTarget`) and `CM Aim Camera` (`CinemachineCamera` + `CinemachinePositionComposer`),
+and wires Follow. A fresh camera gets priority 10, an orthographic lens copied from the main
+camera, and 0.25 follow damping; re-runs preserve tuned lens/damping/priority values.
+
+### `public static class SkillSystemSetup`
+`Install()` *[Tools/Roguelike Kit/Install Skill System]* — authors skill/upgrade assets,
+adds `SkillSlotController` to the player prefab, stamps the pool + `ContentVersion` into Level_01.
+
+### `public static class EnemyAISetup`
+Constants: `StatsFolder = Assets/ScriptableObjects/Enemies` · `PrefabsFolder = Assets/Prefabs/Enemies` ·
+`BasePrefabPath` · `MeleePrefabPath` · `RangedPrefabPath` · `TankerPrefabPath` · `ProjectilePrefabPath`.
+
+| Kind | Member |
+| --- | --- |
+| Menu methods | `Install()` *[Tools/Roguelike Kit/Install Enemy AI]* · `ConfigureLevelLayers()` *[Tools/Roguelike Kit/Configure Enemy Layers In Level 01]* |
+| Behavior | Reserves Player/Enemy/Obstacle layers at 8/9/10; creates missing stat assets and prefabs; preserves existing assets; sets the player prefab layer; optionally assigns Level_01 wall/player layers |
+
+### `public static class LevelSceneOrganizer`
+`OrganizeLevelScene()` *[Tools/Organize Level Scene]* — groups the Level_01 Hierarchy by
+responsibility; one Undo step; repeatable.
+
+### `internal static class JamSetupUtils`
+`EnsureFolder(string)` · `BeginWorkScene(out Scene, out bool)` / `EndWorkScene(Scene, Scene, bool)` ·
+`SetObjectField` / `SetStringField` / `SetBoolField` / `SetFloatField` / `SetIntField` ·
+`GetOrCreatePlaceholderSprite()` (`PlaceholderSpritePath = Assets/Art/PlaceholderSquare.png`) ·
+`GetBuiltinUISprite(string)` · `CreateCanvas(string)` · `CreateContainer(Transform, string, bool)` ·
+`CreatePanel(Transform, string, Color, bool)` · `Stretch(RectTransform)`

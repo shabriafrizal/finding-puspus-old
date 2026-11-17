@@ -1,0 +1,208 @@
+# 04 — Gameplay: The Player
+
+The roguelike player lives in `Assets/Scripts/Player` and ships as
+`Assets/Prefabs/Player/RoguelikePlayer.prefab`.
+
+## Rig layout
+
+```text
+RoguelikePlayer (tag: Player)
+ ├── Rigidbody2D            Dynamic, gravityScale 0, freezeRotation Z
+ ├── CircleCollider2D
+ ├── PlayerInputReader      [DefaultExecutionOrder(-100)]
+ ├── PlayerStats            base stats + additive bonuses + health
+ ├── PlayerTopDownMovement  Character Sprite / Aim Pivot assigned
+ ├── PlayerChargeShooter    Fire Point / Projectile Prefab assigned
+ ├── SkillSlotController    added by the installer, or at runtime by PlayerStats
+ └── AimPivot
+      ├── Gun (sprite)
+      └── FirePoint
+```
+
+Component order matters: `PlayerInputReader` runs first (`-100`), then movement reads
+`input.Move` in `FixedUpdate` and shooting/skills read attack/key state in `Update`.
+
+---
+
+## PlayerInputReader
+
+Dependency-free input sampling (new Input System, direct device reads).
+
+| Property | Source |
+| --- | --- |
+| `Move` (Vector2, clamped to 1) | WASD / arrows + gamepad left stick (dead-zone 0.2) + d-pad |
+| `JumpPressed` / `JumpHeld` | Space / W / Up / gamepad south button (legacy platformer support) |
+| `MouseScreenPosition` | `Mouse.current.position` |
+| `AttackPressed` / `AttackHeld` / `AttackReleased` | Left mouse button edge/hold state |
+
+---
+
+## PlayerTopDownMovement
+
+8-directional top-down movement with mouse facing.
+
+- **Speed** — read fresh every `FixedUpdate` as `stats.GetMoveSpeed() * chargeSpeedMultiplier`,
+  so upgrades and the charge penalty apply instantly. Velocity is written to
+  `Rigidbody2D.linearVelocity`.
+- **Aim** — `AimDirection` is the unit vector toward the mouse cursor. The character
+  sprite flips on X (`flipSpriteTowardMouse`); the `aimPivot` child rotates 360°.
+- **Recoil** — `ApplyKnockback(direction, distance, duration)` adds a decaying backward
+  push *on top of* input movement (the player keeps control).
+- **Dash** — `Dash(direction, distance, duration)` overrides velocity for the duration;
+  walls still stop the body because it moves through the Rigidbody2D. A near-zero
+  direction falls back to `AimDirection`.
+- Dead players have their velocity zeroed.
+
+| Public API | Used by |
+| --- | --- |
+| `Vector2 AimDirection { get; }` | Charge shooter (recoil direction), Dash fallback |
+| `SetChargeSpeedMultiplier(float)` | `PlayerChargeShooter` while charging |
+| `ApplyKnockback(Vector2, float, float)` | Shot recoil |
+| `Dash(Vector2, float, float)` | Dash skill |
+
+---
+
+## PlayerChargeShooter
+
+Hold LMB to charge, release to fire toward the cursor. `[RequireComponent]` pulls in
+`PlayerStats`, `PlayerTopDownMovement` and `PlayerInputReader`.
+
+**Tier timings** (serialized): Medium at `mediumTierTime` (0.5 s), High at
+`highTierTime` (1.2 s). `ChargeProgress` = `holdTimer / highTierTime`.
+
+**Per-tier arrays** (Low / Medium / High):
+
+| Array | Default | Meaning |
+| --- | --- | --- |
+| `damageMultipliers` | 1.0 / 1.5 / 2.5 | × `PlayerStats.GetAttackDamage()` |
+| `bulletSpeedMultipliers` | 1.0 / 1.3 / 1.8 | × `PlayerStats.GetBulletSpeed()` |
+| `playerMoveSpeedMultipliers` | 1.0 / 0.7 / 0.4 | Slows the player while holding |
+| `knockbackDistances` | 0.25 / 0.55 / 1.0 | Player recoil, world units over `knockbackDuration` (0.12 s) |
+| `enemyKnockbackDistances` | 0.25 / 0.7 / 1.4 | Enemy push per hit, over `enemyKnockbackDuration` (0.14 s); reference units at mass 1, divided by the target's mass and resistance |
+
+**Firing**
+
+- Bullet visual scale = `(1 + tierIndex × 0.3) × GetBulletSize()`.
+- **Multi Shot** — fires `max(1, stats.MultiShotCount)` bullets fanned across
+  `multiShotSpread` degrees (12°), each rotating `firePoint.rotation` by a lerped angle.
+- **Crits** — every bullet rolls `Random.value < GetCritChance()` independently; a crit
+  multiplies that bullet's damage by `GetCritDamage()` and flags the projectile.
+- **Recoil** — applied once per shot (not per bullet), opposite the aim direction. The
+  charge tier's `enemyKnockbackDistances` value travels with each bullet instead.
+- Fires `fireSFX` through `AudioManager`.
+- Losing focus mid-charge (button no longer held without a release edge) fires the shot
+  instead of leaving the player permanently slowed; `OnDisable` also resets the charge.
+
+**Event:** `OnChargeProgress(ChargeTier tier, float progress)` — drives `ChargeBarUI`.
+Fires with `(ChargeTier.None, 0)` on reset.
+
+**Properties:** `CurrentTier`, `IsCharging`, `ChargeProgress`.
+
+---
+
+## Projectile
+
+Straight-flying bullet. Prefab needs a `Rigidbody2D` (gravity 0) and a **trigger**
+`Collider2D`.
+
+```csharp
+public void Initialize(float finalDamage, float finalSpeed, float scaleMultiplier, bool isCritical = false)
+public void Initialize(float finalDamage, float finalSpeed, float scaleMultiplier,
+    bool isCritical, float knockbackDistance, float knockbackDuration)
+```
+
+- Sets `Damage` / `IsCritical` / `KnockbackDistance` / `KnockbackDuration`, scales the
+  transform, launches along `transform.right`, self-destructs after `lifeTime` (3 s). The
+  short overload is kept for callers that do not want knockback.
+- `OnTriggerEnter2D`: ignores the player (tag `Player`, `PlayerStats` or `PlayerHealth`
+  in parents) and other `Projectile`s (so Multi Shot bullets don't destroy each other at
+  the shared spawn point), damages the first `IDamageable` found in parents — via
+  `IDamageableWithInfo.TakeDamage(DamageInfo)` when implemented (forwards the crit flag,
+  the impact direction and the charge-tier knockback), else `IDamageable.TakeDamage(float)`
+  — then destroys itself on *any* other hit.
+
+---
+
+## AimCameraTarget
+
+Moves the scene transform that the Cinemachine camera follows. The target stays on the
+player and slides toward the mouse cursor, so the camera reveals more of the aim direction
+while the player stays near the middle of the screen. Install the whole rig with
+**Tools > Roguelike Kit > Install Aim Camera**; the camera is a `CinemachineCamera` with a
+`CinemachinePositionComposer` (0.25 damping), and this component drives its Follow target.
+
+- **Screen-space lead** — `(cursorScreenPos − screenCentre) × (2 × orthographicSize /
+  screenHeight)`, so the offset depends only on where the cursor sits on screen. A
+  world-space player→cursor midpoint would feed back into itself: moving the camera also
+  moves the cursor's world position, and the camera chases what it is dragging. Screen
+  space has no such loop.
+- **Bounded** — `deadZoneRadius` (0.5 world units) is subtracted from the cursor distance,
+  the remainder is scaled by `lookAheadStrength` (0.35), then clamped to `maxLookAhead`
+  (3 world units). The lead tapers to zero at the dead-zone edge instead of jumping.
+- **Smoothing** — `Vector3.SmoothDamp` on the offset only (`smoothingTime` 0.18 s), so
+  mouse flicks ease in without delaying the player's own movement (Cinemachine handles the
+  rest). `Time.timeScale == 0` freezes the target; `snapOnStart` places it on the player on
+  the first frame.
+- **Fallbacks** — auto-finds `PlayerTopDownMovement`, its `PlayerInputReader` and
+  `Camera.main`; reads `Mouse.current` directly when no input reader is assigned; returns
+  zero lead for a perspective camera.
+
+| Field | Default | Meaning |
+| --- | --- | --- |
+| `player` | auto | Player transform to sit on |
+| `input` | auto | Source of `MouseScreenPosition` |
+| `aimCamera` | `Camera.main` | Orthographic camera whose view defines the screen→world scale |
+| `lookAheadStrength` | 0.35 (0–0.75) | Fraction of the cursor distance used as lead |
+| `maxLookAhead` | 3 | World-unit clamp on the lead |
+| `deadZoneRadius` | 0.5 | Cursor distance ignored before the lead starts |
+| `smoothingTime` | 0.18 | `SmoothDamp` time for the lead |
+| `snapOnStart` | true | No slide-in on scene start |
+
+---
+
+## PlayerStats
+
+The roguelike stat block: base stats + one additive bonus pool (`StatBlock`), float
+health, shield charges and Multi Shot count. It implements `IDamageable`
+(`IsAlive => !IsDead`), so the enemy AI can damage the player through the same contract
+used by player projectiles.
+
+**Base stats (serialized):** Max Health 100, Attack Damage 10, Move Speed 6,
+Bullet Speed 12, Bullet Size 1, Crit Rate 10%, Crit Damage 150%.
+
+**Dynamic getters** — `base × (1 + Σ picked bonuses)`, except Crit Rate which is flat
+`base + Σ picked bonuses`:
+
+`GetMaxHealth()` · `GetAttackDamage()` · `GetMoveSpeed()` · `GetBulletSpeed()` ·
+`GetBulletSize()` · `GetCritChance()` (clamped 0..1) · `GetCritDamage()`
+
+**Events**
+
+| Event | Payload |
+| --- | --- |
+| `OnStatsUpdated` | — (drives `StatsDebugUI`) |
+| `OnHealthChanged` | `(float current, float max)` |
+| `OnPlayerDied` | — |
+| `OnShieldBlocked` | — (Bubble Shield consumed a hit) |
+
+**Methods**
+
+| Method | Behavior |
+| --- | --- |
+| `ApplyUpgrade(UpgradeData)` | Stat cards only (active skills are handled by `StageUpgradeUI`). A **Max Health** pick also heals the gained amount immediately |
+| `TakeDamage(float)` | Ignored while dead, during `invulnerabilityDuration` (0.5 s), or absorbed by a **Shield Charge** (one per hit). Plays `hurtSFX`; death plays `deathSFX` and triggers `GameManager.TriggerGameOver()` |
+| `Heal(float)` / `ResetHealth()` | Clamp to max; reset also clears shields/multishot and invulnerability |
+| `SetShieldCharges(int)` / `SetMultiShotCount(int)` | Written by `SkillSlotController` |
+
+`Awake` also calls `EnsureSkillSlots()` — adds a `SkillSlotController` when the prefab
+lacks one, so `1`/`2`/`3` always work.
+
+---
+
+## Legacy platformer components
+
+`PlayerMovement` (acceleration + coyote time 0.1 s + jump buffer 0.12 s, overlap-circle
+ground check) and `PlayerHealth` (int health, static `OnHealthChanged`/`OnPlayerDied`
+events) belong to the original jam demo. They are **not used by Level_01** but remain
+working examples — `DamageOnTouch` and `GoalZone` still target `PlayerHealth` (with a
+`PlayerStats` fallback in `DamageOnTouch`).

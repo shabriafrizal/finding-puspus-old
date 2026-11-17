@@ -1,0 +1,182 @@
+# 05 — Combat & Enemies
+
+Combat is interface-driven: projectiles know `IDamageable`, enemies know nothing about
+projectiles. Presentation (damage numbers, health bars) hangs off events.
+
+## Contracts (`Assets/Scripts/Combat`)
+
+```csharp
+public interface IDamageable
+{
+    bool IsAlive { get; }
+    void TakeDamage(float amount);
+}
+
+public interface IDamageableWithInfo   // optional extension
+{
+    void TakeDamage(DamageInfo damage);
+}
+```
+
+`DamageInfo` is a readonly struct: `Amount` (float), `Mode` (`DamageMode.Default` or
+`DamageMode.Critical`), `IsCritical`, plus optional knockback (`KnockbackDirection`,
+`KnockbackDistance`, `KnockbackDuration`, `HasKnockback`). A zero direction means "away
+from the attacker"; the single-argument constructor defaults to `Default` with no push.
+
+`Projectile` prefers `IDamageableWithInfo` (forwarding the crit flag and the charge-tier
+knockback rolled by `PlayerChargeShooter`) and falls back to the plain interface, so old
+enemies keep working and simply ignore the push. Projectiles ignore the player and each
+other, so Multi Shot's bullets can spawn from one fire point without instantly destroying
+one another.
+
+`PlayerStats` also implements `IDamageable` (`IsAlive => !IsDead`), so enemy attacks call
+the existing `TakeDamage(float)` without an adapter.
+
+### Enemy AI kit (2D)
+
+`Assets/Scripts/Enemies/` contains a full enemy system adapted to the project's 2D
+top-down physics. It keeps the state-machine/data-asset architecture but uses
+`Rigidbody2D` + `CircleCast2D` steering instead of a NavMesh. The matching prefabs and stat
+assets ship in `Assets/Prefabs/Enemies` and `Assets/ScriptableObjects/Enemies`; **Tools >
+Roguelike Kit > Install Enemy AI** regenerates missing assets.
+
+- **`EnemyStatsSO`** (`Roguelike/Enemy Stats`) — health, speed, roam radius/pace, detection
+  and de-aggro radii, alert broadcast radius, range, damage, cooldown, knockback resistance.
+- **`EnemyBase`** — strict enum FSM (`Idle/Standby/Attack/Dead`), idle roaming, target
+  acquisition, one-shot `Physics2D.OverlapCircle` alert broadcast, knockback stagger,
+  damage/death, gizmos, virtual update hooks and `protected abstract PerformAttack()`.
+- **`EnemyMelee`** — chase + single-target hit.
+- **`EnemyTanker : EnemyMelee`** — telegraphed AoE slam with knockback.
+- **`EnemyRanged`** — range + `Physics2D.Raycast` line-of-sight check, smooth facing, fires
+  `EnemyProjectile`.
+- **`EnemyProjectile`** — trigger bullet with lifetime, owner/enemy filtering and one
+  `IDamageable` hit. (`Projectile.cs` was already taken by the player's gun.)
+- **`EnemyAlertUI`** — world-space `!` subscribed to `EnemyBase.StateChanged`, shown once
+  per alert, reporting its pop duration back to the AI, billboarded in `LateUpdate`.
+
+`OnReceiveAlert` never rebroadcasts, which prevents alert loops. Enemies that take damage
+wake, broadcast once and commit to the chase even when the hit came from outside their
+detection radius (the chase leash is pinned to the firing distance). `EnemyBase` and
+`EnemyProjectile` respect `Time.timeScale == 0`. See
+[12 — Enemy AI](12-enemy-ai.md) for the layer setup, sample stats, prefab variants and test
+checklist.
+
+### Implementing an enemy
+
+```csharp
+public class MyEnemy : MonoBehaviour, IDamageable, IDamageableWithInfo
+{
+    public bool IsAlive => health > 0f;
+    public void TakeDamage(float amount) => TakeDamage(new DamageInfo(amount));
+    public void TakeDamage(DamageInfo damage)
+    {
+        health -= damage.Amount;
+        FloatingDamageTextSystem.Spawn(transform.position, damage);
+        // die, play effects, raise events...
+    }
+}
+```
+
+---
+
+## TrainingDummy (`Assets/Scripts/Demo/TrainingDummy.cs`)
+
+The destructible stage target. Implements both damage interfaces.
+
+- **Health** — `maxHealth` 25 (serialized); `CurrentHealth`, `MaxHealth`, `IsAlive`.
+- **Events** — `Damaged(TrainingDummy, float current, float max)` on every hit;
+  `Killed(TrainingDummy)` once on death.
+- **Visuals** — body color lerps `healthyColor → deadColor` with health ratio.
+- **Damage text** — spawns via `FloatingDamageTextSystem` above the collider
+  (`showDamageText`, `damageTextOffset`).
+- **Health bar** — `Awake` creates an `EnemyHealthBarUI` when `showHealthBar` is on and
+  none is attached (keeps hand-placed dummies working; generated levels get serialized
+  bars from the builder).
+- **Death** — disables its collider and destroys itself after 0.2 s.
+
+## StageController (`Assets/Scripts/Demo/StageController.cs`)
+
+Watches the arena's dummies (auto-finds them when unassigned) and opens the upgrade
+draft when the last one dies. `ForceWinStage()` backs the on-screen **Win Stage** debug
+button. A real wave/stage manager hooks into the same
+`StageUpgradeUI.OpenUpgradeScreen()` call.
+
+## Hazards & goals (legacy demo)
+
+- **`DamageOnTouch`** — damages `PlayerHealth` (or, falling back, `PlayerStats`) on a
+  `tickInterval` (0.8 s) while a collider stays in contact. Works with collision or
+  trigger 2D callbacks.
+- **`GoalZone`** — fires `GameManager.TriggerVictory()` once when a `PlayerHealth`
+  enters its trigger.
+- **`DemoDebugButtons`** — HUD test helpers: `DamagePlayer(int)`, `AddScore(int)`,
+  `TriggerVictory()`, `TriggerGameOver()`.
+
+---
+
+## Floating damage text (`Assets/Scripts/UI`)
+
+**`FloatingDamageTextSystem`** spawns world-space damage numbers; creates its own
+world-space canvas (sorting order 100) and even its own runtime instance, so no scene
+wiring is required:
+
+```csharp
+FloatingDamageTextSystem.Spawn(worldPosition, amount, DamageMode.Critical);
+FloatingDamageTextSystem.Spawn(worldPosition, damageInfo);   // DamageInfo overload
+```
+
+Styles are serialized per mode (`DamageTextStyle`):
+
+| Field | Default | Critical |
+| --- | --- | --- |
+| `fontSize` | 40 | 64 |
+| `color` | warm white | gold |
+| `fontStyle` | Normal | Bold |
+| `lifetime` | 0.85 s | 1.1 s |
+| `riseDistance` | 1.2 | 1.8 |
+| `fadeStart` | 0.6 | 0.68 |
+| `scaleCurve` | gentle pop | hard overshoot (0.35 → 1.65 → 1.0) |
+| `shakeAmplitude` / `shakeFrequency` | 0 / 25 | 0.12 / 32 |
+| `rotationAmplitude` | 0 | 9° |
+
+Add the component to a scene object to tune these in the Inspector; spawns get a small
+random horizontal jitter (`horizontalJitter`, 0.15) so rapid hits don't stack.
+
+**`FloatingDamageText`** animates one number: smoothstep rise, curve-based scale pop,
+decaying sine shake/rotation, alpha hold until `fadeStart` then linear fade;
+self-destroys at the end of its lifetime.
+
+---
+
+## Enemy health bars (`Assets/Scripts/UI/EnemyHealthBarUI.cs`)
+
+World-space bar that floats above an enemy (follow + face-camera in `LateUpdate`).
+
+**Visibility model**
+
+1. Starts **hidden** (`startVisible = false`).
+2. Any damage **snaps to full opacity** and restarts the inactivity timer.
+3. After **3 s** (`hideDelay`) without damage, opacity lerps to 0 over **0.5 s**
+   (`fadeDuration`).
+4. On death the bar hides immediately (the dummy destroys itself 0.2 s later; enemies
+   after `deathDestroyDelay`, 0.35 s by default).
+
+**Driving it**
+
+- Automatically: `Bind` subscribes to `TrainingDummy.Damaged` / `Killed` or
+  `EnemyBase.HealthChanged` / `Died`, so every enemy archetype is covered.
+- Manually, from a custom `IDamageable` that does not use either base type:
+  - `ApplyDamage(current, max)` — update fill/text *and* restart visibility.
+  - `SetHealth(current, max)` — update fill/text only (e.g. healing).
+  - `NotifyDamaged()` / `Show()` — restart the timer at full opacity.
+  - `HideImmediately()` — skip the delay.
+
+**Creation** — `EnemyHealthBarUI.CreateWorldSpace(TrainingDummy | EnemyBase target,
+fillSprite = null, font = null)` builds the canvas/background/fill/label hierarchy under
+the enemy at runtime (140×20 px at 0.01 scale, sorting order 10). `EnemyBase.Awake`
+creates one automatically when `showHealthBar` is on and none is attached, so every
+Melee/Ranged/Tanker variant and any custom archetype gets the same bar with no per-prefab
+UI wiring. The editor menu **Tools > Roguelike Kit > Add Enemy Health Bars** does the same
+for every bar-less `TrainingDummy` or `EnemyBase` in the open scene, with serialized
+sprite references.
+
+**Inspectors of note:** `Opacity`, `IsHidden`, `TimeSinceDamage`.
