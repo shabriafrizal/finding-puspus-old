@@ -10,7 +10,7 @@ using the project's actual physics stack:
 | `NavMeshAgent` pathfinding | `Rigidbody2D` forces + `CircleCast2D` steering | The game is 2D on the XY plane; a NavMesh (XZ) cannot path here. Physics colliders block walls. |
 | `Physics.OverlapSphereNonAlloc` | `Physics2D.OverlapCircle` with `ContactFilter2D` + reused array | 2D colliders, same non-alloc pattern. |
 | `Physics.Raycast` line of sight | `Physics2D.Raycast` | 2D walls. |
-| Rotate on the Y axis | Rotate the visual root on Z | 2D equivalent for sprite facing. |
+| Rotate on the Y axis | Flip the sprite on X (optional Z rotation via `rotateVisual`) | Keeps enemy art upright by default; 2D facing is a left/right mirror. |
 | `Projectile.cs` | `EnemyProjectile.cs` | `Projectile` already exists for the player's gun in the global namespace. |
 
 No Unity AI Navigation package is required, and **no NavMesh baking step exists** in this
@@ -79,11 +79,19 @@ actually changes.
   `popDuration` into `SetAlertIndicatorDuration`; if no UI exists the serialized fallback
   is used), then waits `standbyHoldDuration` before committing to `Attack`.
 - **`Attack`** — aware. Chases at `moveSpeed` while outside `attackRange`, then stops,
-  faces the player and calls `PerformAttack()` on `attackCooldown`. Because chasing and
+  faces the player and calls `StartAttack()` on `attackCooldown`. Because chasing and
   striking share one state, stepping in and out of range never replays the alert icon.
   The enemy gives up (returns to `Idle`) only past `CurrentDeaggroRadius`.
 - **`Dead`** — added for UI/cleanup; the collider is disabled and the object is destroyed
   after `deathDestroyDelay`.
+
+**Attack wind-up / animation frames.** `StartAttack()` consumes the cooldown and runs the
+shared `attackWindUp` (0.25 s) while `IsAttacking` keeps the enemy stopped; then
+`PerformAttack()` runs. `EnemyVisualState` (`Idle`/`Walk`/`Attack`/`Die`) tints the sprite as
+a placeholder. When sprite clips exist, add an Animation Event on the attack clip's hit
+frame calling `EnemyMelee.AnimationDealDamage()`, and tick `hitOnAnimationEvent` so the
+automatic hit is skipped. `rotateVisual` is off by default: the sprite stays upright and
+only flips X toward the player, and `GetFacingAngle` returns 0 so ranged enemies still fire.
 
 **Getting hit always commits.** `TakeDamage` resolves the player, pins the chase leash to
 `hitDistance + aggroLeashBuffer` (4 units by default) and wakes an idle enemy into
@@ -201,8 +209,9 @@ High-health/low-speed stats plus a committed slam:
   enemy transform.
 - Losing range or LOS resumes the chase inside the same `Attack` state — no state bounce,
   so the "!" never replays while the player ducks behind a wall.
-- Fires `EnemyProjectile` with `projectileSpeed` 9, `projectileLifetime` 4 and
-  `projectileHitMask` (leave empty to use the projectile prefab's mask; set it to
+- Fires `EnemyProjectile` with `projectileSpeed` 9 × `projectileSpeedMultiplier` 3,
+  `projectileLifetime` 4 and `projectileHitMask` (leave empty to use the projectile
+  prefab's mask; set it to
   Player + Obstacle to override).
 
 ### `EnemyProjectile`
@@ -403,9 +412,11 @@ For **EnemyTanker**, the defaults are 0.7 s wind-up, 2.2 slam radius, 2.5 knockb
   when `showHealthBar` is on. The bar binds to `HealthChanged` / `Died`, so Melee, Ranged,
   Tanker and future archetypes inherit it with no prefab wiring; a bar added by hand is
   detected and left untouched. `TrainingDummy` keeps its own automatic bar.
-- `StageController` still tracks `TrainingDummy` only. If enemy kills should gate the stage
-  clear, subscribe to `EnemyBase.Died` in your wave manager and call
-  `StageUpgradeUI.OpenUpgradeScreen()` when the wave is empty.
+- `StageController` gates the stage clear on every `TrainingDummy` and `EnemyBase` in the
+  scene; when the last one dies the reward draft opens. A wave spawner added later must
+  register new targets (the scan happens once at `Start`).
+- `EnemyBase.DealDamage(target, amount, direction)` applies a hit and a damage-scaled push;
+  melee and ranged archetypes use it so the player is shoved away from the attacker.
 - The AI does not use tags, `NavMeshAgent`, or the AI Navigation package. Layer masks are
   the only required project configuration.
 - To add another archetype, subclass `EnemyBase` (or `EnemyMelee`) and implement

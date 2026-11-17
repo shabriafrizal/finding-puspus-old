@@ -6,7 +6,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// One-time scene tidy-up for Level_01. It groups root objects by
+/// One-time scene tidy-up for any Level_* scene. It groups root objects by
 /// responsibility and moves the gameplay-only components off the Canvas so
 /// the Hierarchy reads like the level is designed:
 ///
@@ -19,21 +19,22 @@ using UnityEngine.SceneManagement;
 ///     Player
 ///     Targets
 ///     Systems
+///       StageController
+///       LevelBootstrap
+///       GoalZone
 ///   Cameras
 ///   UI Canvas
 ///     UI Systems
 ///     HUD / PausePanel / GameOverPanel / UpgradePanel
 ///   EventSystem
 ///
-/// Run it from Tools > Organize Level Scene while Level_01 is open.
+/// Run it from Tools > Organize Level Scene while a level is open.
 /// The whole operation is a single Undo step and is safe to run again.
 /// </summary>
 public static class LevelSceneOrganizer
 {
     private const string MenuPath = "Tools/Organize Level Scene";
     private const string UndoLabel = "Organize Level Scene";
-    private const string LevelSceneName = "Level_01";
-    private const string LevelScenePath = "Assets/Scenes/Level_01.unity";
 
     [MenuItem(MenuPath)]
     public static void OrganizeLevelScene()
@@ -48,11 +49,11 @@ public static class LevelSceneOrganizer
         }
 
         Scene scene = SceneManager.GetActiveScene();
-        if (scene.name != LevelSceneName)
+        if (!scene.name.StartsWith("Level_"))
         {
             EditorUtility.DisplayDialog(
                 "Organize Level Scene",
-                $"Open {LevelScenePath} first.\n\n" +
+                "Open a level scene (Level_00, Level_01, ...) first.\n\n" +
                 $"The active scene is '{scene.name}'.",
                 "OK");
             return;
@@ -126,13 +127,31 @@ public static class LevelSceneOrganizer
         foreach (TrainingDummy dummy in dummies.OrderBy(d => d.name))
             Reparent(dummy.gameObject, targets);
 
+        EnemyBase[] enemies = Object.FindObjectsByType<EnemyBase>(
+            FindObjectsInactive.Include);
+
+        foreach (EnemyBase enemy in enemies.OrderBy(e => e.name))
+            Reparent(enemy.gameObject, targets);
+
+        GoalZone goal = Object.FindObjectsByType<GoalZone>(
+            FindObjectsInactive.Include).FirstOrDefault();
+
+        if (goal != null)
+            Reparent(goal.gameObject, systems);
+
         // ------------------------------------------------------------------
         // 4. Split responsibilities inside the Canvas:
         //    gameplay managers move to Gameplay/Systems, UI managers stay
         //    together in UI Canvas/UI Systems.
         // ------------------------------------------------------------------
-        GameObject levelBootstrap = EnsureChildObject("Level Bootstrap", systems);
-        GameObject stageController = EnsureChildObject("Stage Controller", systems);
+        // Each responsibility gets its own object; UI stays under the Canvas.
+        // Only split these off when the scene still has them on the Canvas.
+        GameObject levelBootstrap = canvas.GetComponent<LevelBootstrap>() != null
+            ? EnsureChildObject("LevelBootstrap", systems)
+            : null;
+        GameObject stageController = canvas.GetComponent<StageController>() != null
+            ? EnsureChildObject("StageController", systems)
+            : null;
 
         // UI managers first: StageController keeps a reference to
         // StageUpgradeUI, and MoveComponent retargets that reference.
@@ -140,8 +159,11 @@ public static class LevelSceneOrganizer
         MoveComponent<StageUpgradeUI>(canvas, uiSystems.gameObject);
         MoveComponent<GameFlowUI>(canvas, uiSystems.gameObject);
 
-        MoveComponent<LevelBootstrap>(canvas, levelBootstrap);
-        MoveComponent<StageController>(canvas, stageController);
+        if (levelBootstrap != null)
+            MoveComponent<LevelBootstrap>(canvas, levelBootstrap);
+
+        if (stageController != null)
+            MoveComponent<StageController>(canvas, stageController);
 
         // ------------------------------------------------------------------
         // 5. Stable, readable sibling order.
@@ -163,10 +185,14 @@ public static class LevelSceneOrganizer
             player != null ? player.transform : null,
             targets,
             systems);
-        OrderChildren(targets, dummies.OrderBy(d => d.name).Select(d => d.transform).ToArray());
+        OrderChildren(targets,
+            dummies.OrderBy(d => d.name).Select(d => d.transform)
+                .Concat(enemies.OrderBy(e => e.name).Select(e => e.transform))
+                .ToArray());
         OrderChildren(systems,
-            levelBootstrap.transform,
-            stageController.transform);
+            levelBootstrap != null ? levelBootstrap.transform : null,
+            stageController != null ? stageController.transform : null,
+            goal != null ? goal.transform : null);
         OrderChildren(canvas.transform,
             uiSystems,
             FindChild(canvas.transform, "HUD"),
@@ -181,7 +207,7 @@ public static class LevelSceneOrganizer
         Undo.CollapseUndoOperations(undoGroup);
 
         Debug.Log(
-            "Organize Level Scene: Level_01 organized into " +
+            $"Organize Level Scene: {scene.name} organized into " +
             "Environment / Gameplay / Cameras / UI Canvas. " +
             "Use Ctrl+Z to undo the whole operation.");
     }

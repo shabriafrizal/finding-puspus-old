@@ -2,9 +2,10 @@
 
 **Finding Puspus** is a 2D top-down roguelike charge-shooter arena built in Unity. It
 started as a game-jam starter kit (persistent bootstrap + singleton managers + C# events)
-and now ships a playable `MainMenu → Level_01` loop where **Level_01 is the roguelike
-arena**: hold to charge, release to fire, clear the training dummies, draft upgrades, and
-equip active skills.
+and now ships a playable `MainMenu → Level_00 → Level_01` loop: **Level_00 is the
+tutorial** (training dummies teach aiming, charging and the reward draft) and **Level_01
+is the first combat arena** with easy enemies. Both levels follow the same loop: clear the
+targets, draft an upgrade, walk into the exit trigger.
 
 ## Tech stack
 
@@ -26,14 +27,14 @@ Full package list: [10 — Project Structure](10-project-structure.md#packages).
 1. Open the project in Unity 6000.6.0f1 or newer.
 2. Open `Assets/Scenes/MainMenu.unity` and press **Play**, then **Start**.
    — or —
-   Open `Assets/Scenes/Level_01.unity` and press **Play** directly; the level promotes
-   itself to the `Playing` state (`LevelBootstrap`).
+   open `Assets/Scenes/Level_00.unity` / `Level_01.unity` and press **Play** directly;
+   the level promotes itself to the `Playing` state (`LevelBootstrap`).
 3. If generated assets are ever missing, `JamAutoSetup` re-creates them once per editor
    session, or run **Tools > Jam Starter Kit > Setup Project** manually.
 
-Both scenes are in **File > Build Settings**: `MainMenu` (index 0), `Level_01` (index 1).
+Build Settings: `MainMenu` (index 0), `Level_00` (index 1), `Level_01` (index 2).
 
-## Controls (Level_01)
+## Controls (both levels)
 
 | Input | Action |
 | --- | --- |
@@ -64,30 +65,37 @@ reference slide at mass 1, then divided by the enemy's `mass` and reduced by its
 
 ## The game loop
 
-1. **MainMenu** — Start / Quit, wired through `GameFlowUI`.
-2. **Level_01** — fight three training dummies.
-3. Kill the last dummy (or press **Win Stage**) → the game pauses and a **3-card upgrade
-   draft** opens (`StageUpgradeUI`).
-4. Pick a card:
+Each level repeats the same loop:
+
+1. **MainMenu** — Start / Quit, wired through `GameFlowUI`; Start loads `Level_00`.
+2. **Level_00** — tutorial: fight three training dummies. Kill the last one (or press
+   **Win Stage**) → the game pauses and a **3-card upgrade draft** opens (`StageUpgradeUI`).
+3. Pick a card:
    - **Stat card** → applied to `PlayerStats` immediately (additive on base values).
    - **New skill card** → the Equip Skill menu asks which slot (`1`/`2`/`3`) to put it in.
    - **Owned skill card** → the skill gains one level (up to its max).
-5. Play resumes. Dying opens the game-over panel (**Retry** / **Main Menu**).
+4. The `GoalZone` at the right end of the arena activates. Walk into it to load the next
+   level (`Level_01`).
+5. **Level_01** — fight three easy `EnemyMelee`. Clearing them opens the reward draft and
+   unlocks the exit. Its `nextSceneName` is empty for now, so the run ends in `Victory`;
+   set it once `Level_02` exists.
+
+Dying opens the game-over panel (**Retry** / **Main Menu**).
 
 ## What is implemented vs. legacy
 
 The kit still contains its original platformer demo pieces. They compile and work, but
-Level_01 does not use them:
+the level scenes do not use them:
 
-- `Player.prefab`, `PlayerMovement`, `PlayerHealth`, `GoalZone`, `DemoDebugButtons` —
+- `Player.prefab`, `PlayerMovement`, `PlayerHealth`, `DemoDebugButtons` —
   legacy platformer examples.
 - `RoguelikePlayer.prefab`, `PlayerTopDownMovement`, `PlayerChargeShooter`,
   `PlayerStats` — the active roguelike rig.
 - `Assets/Scripts/Enemies/` — the Melee / Ranged / Tanker AI kit (2D FSM, stat assets,
   alert broadcast, enemy projectiles, world-space alert icon). The prefabs and stat assets
   ship in `Assets/Prefabs/Enemies` and `Assets/ScriptableObjects/Enemies` and can be
-  regenerated with **Tools > Roguelike Kit > Install Enemy AI**; Level_01 still ships with
-  training dummies only. See [12 — Enemy AI](12-enemy-ai.md).
+  regenerated with **Tools > Roguelike Kit > Install Enemy AI**; `Level_01` ships with
+  three `EnemyMelee`. See [12 — Enemy AI](12-enemy-ai.md).
 
 ## Verification status
 

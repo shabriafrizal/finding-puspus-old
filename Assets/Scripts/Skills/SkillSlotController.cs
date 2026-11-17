@@ -65,6 +65,9 @@ public class SkillSlotController : MonoBehaviour
 
         for (int i = 0; i < SlotCount; i++)
             slots[i] = new SkillSlotState();
+
+        // The player object is rebuilt for every level; restore the run loadout.
+        RunState.ApplyLoadout(slots, slotBindings);
     }
 
     private void OnEnable()
@@ -137,6 +140,7 @@ public class SkillSlotController : MonoBehaviour
             slotBindings[other] = slotBindings[index];
 
         slotBindings[index] = binding;
+        RunState.CaptureLoadout(slots, slotBindings);
     }
 
     public int IndexOfBinding(SkillBinding binding)
@@ -193,6 +197,7 @@ public class SkillSlotController : MonoBehaviour
         slots[index].Level = 1;
         slots[index].CooldownRemaining = 0f;
         slots[index].ActiveRemaining = 0f;
+        RunState.CaptureLoadout(slots, slotBindings);
     }
 
     /// <summary>Upgrades an owned skill by one level, up to its maxLevel.</summary>
@@ -203,6 +208,7 @@ public class SkillSlotController : MonoBehaviour
             return;
 
         slots[index].Level = skill.ClampLevel(slots[index].Level + 1);
+        RunState.CaptureLoadout(slots, slotBindings);
     }
 
     public void ClearSlot(int index)
@@ -217,6 +223,7 @@ public class SkillSlotController : MonoBehaviour
         slots[index].Level = 0;
         slots[index].CooldownRemaining = 0f;
         slots[index].ActiveRemaining = 0f;
+        RunState.CaptureLoadout(slots, slotBindings);
     }
 
     public bool TryActivate(int index)

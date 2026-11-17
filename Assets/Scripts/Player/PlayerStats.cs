@@ -12,7 +12,7 @@ using UnityEngine;
 /// value: base * (1 + sum of picked percentages). Crit Rate is the exception:
 /// its bonus is flat chance points (base 10% + 5% per pick = 15%, 20%, ...).
 /// </summary>
-public class PlayerStats : MonoBehaviour, IDamageable
+public class PlayerStats : MonoBehaviour, IDamageable, IDamageableWithInfo
 {
     public event Action OnStatsUpdated;
     public event Action<float, float> OnHealthChanged; // currentHP, maxHP
@@ -36,6 +36,7 @@ public class PlayerStats : MonoBehaviour, IDamageable
     [SerializeField] private AudioClip deathSFX;
 
     private readonly StatBlock bonuses = new StatBlock();
+    private PlayerTopDownMovement movement;
     private float invulnerableUntil;
 
     public float CurrentHealth { get; private set; }
@@ -52,8 +53,22 @@ public class PlayerStats : MonoBehaviour, IDamageable
 
     private void Awake()
     {
+        // The player is rebuilt for every level; the run carries its upgrades.
+        RunState.ApplyBonuses(bonuses);
+
+        movement = GetComponent<PlayerTopDownMovement>();
         CurrentHealth = GetMaxHealth();
         EnsureSkillSlots();
+        EnsureVisualState();
+    }
+
+    /// <summary>
+    /// Adds the debug color-state component when the prefab does not carry one.
+    /// </summary>
+    private void EnsureVisualState()
+    {
+        if (GetComponent<PlayerVisualState>() == null)
+            gameObject.AddComponent<PlayerVisualState>();
     }
 
     private void Start()
@@ -82,6 +97,7 @@ public class PlayerStats : MonoBehaviour, IDamageable
 
         float oldMaxHealth = GetMaxHealth();
         bonuses.AddBonus(upgrade.statType, upgrade.percentBonus);
+        RunState.CaptureBonuses(bonuses);
 
         // A Max Health boost also heals the gained amount immediately.
         if (upgrade.statType == StatType.MaxHealth)
@@ -95,6 +111,13 @@ public class PlayerStats : MonoBehaviour, IDamageable
 
     public void TakeDamage(float amount)
     {
+        TakeDamage(new DamageInfo(amount, DamageMode.Default));
+    }
+
+    public void TakeDamage(DamageInfo damage)
+    {
+        float amount = damage.Amount;
+
         if (amount <= 0f || IsDead)
             return;
 
@@ -117,7 +140,14 @@ public class PlayerStats : MonoBehaviour, IDamageable
             AudioManager.Instance.PlaySFX(hurtSFX);
 
         if (IsDead)
+        {
             Die();
+            return;
+        }
+
+        // Hit knockback: the payload's distance is already scaled by the damage.
+        if (damage.HasKnockback && movement != null)
+            movement.ApplyKnockback(damage.KnockbackDirection, damage.KnockbackDistance, damage.KnockbackDuration);
     }
 
     public void Heal(float amount)

@@ -21,6 +21,23 @@ public class EnemyMelee : EnemyBase
     /// </summary>
     protected override void PerformAttack()
     {
+        if (HitOnAnimationEvent)
+            return;
+
+        DealDamageNow();
+    }
+
+    /// <summary>
+    /// Hit frame hook. Add an Animation Event on the attack clip that calls
+    /// this method, and tick "Hit On Animation Event" on the enemy.
+    /// </summary>
+    public void AnimationDealDamage()
+    {
+        DealDamageNow();
+    }
+
+    private void DealDamageNow()
+    {
         if (!IsTargetValid() || DistanceToTarget > Stats.AttackRange)
             return;
 
@@ -31,7 +48,7 @@ public class EnemyMelee : EnemyBase
         if (damageable == null || !damageable.IsAlive)
             return;
 
-        damageable.TakeDamage(Stats.AttackDamage);
+        DealDamage(damageable, Stats.AttackDamage, ToTargetDirection());
 
         if (AudioManager.Instance != null && attackSFX != null)
             AudioManager.Instance.PlaySFX(attackSFX);

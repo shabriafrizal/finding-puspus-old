@@ -50,7 +50,10 @@ Roguelike Kit > Install Enemy AI** regenerates missing assets.
 - **`EnemyRanged`** — range + `Physics2D.Raycast` line-of-sight check, smooth facing, fires
   `EnemyProjectile`.
 - **`EnemyProjectile`** — trigger bullet with lifetime, owner/enemy filtering and one
-  `IDamageable` hit. (`Projectile.cs` was already taken by the player's gun.)
+  `IDamageable` hit. It sweeps a `CircleCast` each physics step so the 3× speed cannot
+  tunnel through the player, and the player is accepted even if its layer is not in
+  `hitMask`. A hit applies `DamageInfo` knockback through `PlayerStats`.
+  (`Projectile.cs` was already taken by the player's gun.)
 - **`EnemyAlertUI`** — world-space `!` subscribed to `EnemyBase.StateChanged`, shown once
   per alert, reporting its pop duration back to the AI, billboarded in `LateUpdate`.
 
@@ -92,23 +95,33 @@ The destructible stage target. Implements both damage interfaces.
 - **Health bar** — `Awake` creates an `EnemyHealthBarUI` when `showHealthBar` is on and
   none is attached (keeps hand-placed dummies working; generated levels get serialized
   bars from the builder).
-- **Death** — disables its collider and destroys itself after 0.2 s.
+- **Death** - disables its collider and destroys itself after 0.2 s.
+
+A reusable prefab lives at `Assets/Prefabs/Targets/TrainingDummy.prefab` (placeholder sprite
++ `BoxCollider2D` + `TrainingDummy`); drop it into any level or spawn it from a wave.
 
 ## StageController (`Assets/Scripts/Demo/StageController.cs`)
 
-Watches the arena's dummies (auto-finds them when unassigned) and opens the upgrade
-draft when the last one dies. `ForceWinStage()` backs the on-screen **Win Stage** debug
-button. A real wave/stage manager hooks into the same
-`StageUpgradeUI.OpenUpgradeScreen()` call.
+Runs the per-level flow. At `Start` it collects every `TrainingDummy` and `EnemyBase` in
+the scene once (no per-frame scan) and subscribes to `Killed` / `Died`. When the last
+target dies it opens the upgrade draft (`StageUpgradeUI.OpenUpgradeScreen()`). The exit
+`GoalZone` stays disabled until the picked card fires `OnUpgradeApplied`, so the reward
+cannot be skipped. `ForceWinStage()` backs the on-screen **Win Stage** debug button.
 
-## Hazards & goals (legacy demo)
+Enemy hits use `EnemyBase.DealDamage(target, amount, direction)`: it sends a `DamageInfo`
+with a push of `damage * 0.24` units over 0.15 s, so melee and ranged hits shove the player
+away from the attacker. The tanker keeps its own bigger slam push.
 
-- **`DamageOnTouch`** — damages `PlayerHealth` (or, falling back, `PlayerStats`) on a
+## Hazards & goals
+
+- **`GoalZone`** - level exit trigger. When the player enters, it loads `nextSceneName`
+  (or fires `GameManager.TriggerVictory()` when empty). Detects both `PlayerStats` (the
+  top-down player) and `PlayerHealth` (the platformer demo). Level scenes keep it
+  inactive until `StageController` unlocks it after the reward.
+- **`DamageOnTouch`** (legacy demo) - damages `PlayerHealth` (or, falling back, `PlayerStats`) on a
   `tickInterval` (0.8 s) while a collider stays in contact. Works with collision or
   trigger 2D callbacks.
-- **`GoalZone`** — fires `GameManager.TriggerVictory()` once when a `PlayerHealth`
-  enters its trigger.
-- **`DemoDebugButtons`** — HUD test helpers: `DamagePlayer(int)`, `AddScore(int)`,
+- **`DemoDebugButtons`** (legacy demo) - HUD test helpers: `DamagePlayer(int)`, `AddScore(int)`,
   `TriggerVictory()`, `TriggerGameOver()`.
 
 ---

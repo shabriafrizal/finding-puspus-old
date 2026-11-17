@@ -26,6 +26,10 @@ public class EnemyRanged : EnemyBase
     [Min(0.1f)]
     [SerializeField] private float projectileSpeed = 9f;
 
+    [Tooltip("Multiplier on projectileSpeed. 3 = three times the base speed.")]
+    [Min(0.1f)]
+    [SerializeField] private float projectileSpeedMultiplier = 3f;
+
     [Min(0.1f)]
     [SerializeField] private float projectileLifetime = 4f;
 
@@ -69,6 +73,12 @@ public class EnemyRanged : EnemyBase
     /// </summary>
     protected override void UpdateAttack()
     {
+        if (IsAttacking)
+        {
+            StopMoving();
+            return;
+        }
+
         if (!IsTargetValid())
         {
             EnterIdle();
@@ -105,8 +115,7 @@ public class EnemyRanged : EnemyBase
         if (GetFacingAngle(direction) > aimToleranceDegrees)
             return;
 
-        ConsumeAttackCooldown();
-        PerformAttack();
+        StartAttack();
     }
 
     /// <summary>Spawns one projectile along the fire point's line to the player.</summary>
@@ -138,7 +147,7 @@ public class EnemyRanged : EnemyBase
         projectile.Initialize(
             Stats.AttackDamage,
             direction,
-            projectileSpeed,
+            projectileSpeed * projectileSpeedMultiplier,
             projectileLifetime,
             gameObject,
             projectileHitMask);

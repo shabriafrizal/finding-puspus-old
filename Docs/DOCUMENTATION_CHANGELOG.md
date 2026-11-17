@@ -15,6 +15,118 @@ Format per entry:
 
 ---
 
+## 2026-11-18 — Enemy projectile hits reliably + 3× speed
+
+**Code changes:** `Assets/Scripts/Enemies/EnemyProjectile.cs` (per-step `CircleCast` sweep,
+shared hit handling, player accepted regardless of the layer mask, `DamageInfo` knockback
+preserved); `Assets/Scripts/Enemies/EnemyRanged.cs` (`projectileSpeedMultiplier = 3`);
+`Assets/Prefabs/Enemies/EnemyRanged.prefab` (serialized multiplier). 
+**Docs updated:** `Docs/05-combat-and-enemies.md`, `Docs/09-api-reference.md`,
+`Docs/12-enemy-ai.md`.
+**Summary:** Enemy bullets no longer tunnel through the player at high speed, and the
+player layer can no longer be filtered out by `hitMask`; a connected hit still applies the
+damage-scaled knockback. Ranged enemies now fire at 9 × 3 = 27 units/s by default, tunable
+with `projectileSpeedMultiplier`.
+
+---
+
+## 2026-11-18 — Swept projectile collision for high bullet speeds
+
+**Code changes:** `Assets/Scripts/Player/Projectile.cs` (`FixedUpdate` `CircleCast` sweep
+from the previous physics position, shared `ProcessCollider`, `spent` guard, per-target
+duplicate guard). The trigger callback stays as a fallback.
+**Docs updated:** `Docs/04-gameplay-player.md`, `Docs/09-api-reference.md`.
+**Summary:** Fast shots no longer tunnel through enemies between physics steps; each hit is
+processed once, in order, and walls still stop the bullet.
+
+---
+
+## 2026-11-18 — UI panel prefab extraction tool
+
+**Code changes:** `Assets/Editor/LevelUIPrefabSetup.cs` (new
+`Tools > Roguelike Kit > Extract UI Prefabs` menu). It saves each Canvas child
+(`HUD`, `PausePanel`, `GameOverPanel`, `UpgradePanel`) as a prefab under
+`Assets/Prefabs/UI/`, gives button-bearing panels a local `GameFlowUI`, replaces the panels
+in `Level_00`/`Level_01` with prefab instances, and re-points `SceneUIManager` /
+`StageUpgradeUI` at them.
+**Docs updated:** `Docs/07-ui-systems.md`, `Docs/08-editor-tooling.md`,
+`Docs/09-api-reference.md`, `Docs/10-project-structure.md`, `README.md`.
+**Summary:** The four level UI panels are now generated as reusable prefabs, so editing a
+panel updates both levels. The tool reuses existing prefabs and skips panels that are already
+prefab instances. Run it once from the menu.
+
+---
+
+## 2026-11-18 — Enemy/player state placeholders, ammo & pierce, dummy prefab
+
+**Code changes:** `Assets/Scripts/Enemies/EnemyBase.cs` (upright flip instead of visual
+rotation, `EnemyVisualState` color tints, shared `attackWindUp` + movement lock, protected
+`StartAttack`/`SetVisualState`, 2× player-hit knockback), `EnemyMelee.cs`
+(`AnimationDealDamage()` hook), `EnemyTanker.cs` (own slam wind-up skips the shared delay),
+`EnemyRanged.cs` (wind-up path); `Assets/Scripts/Player/PlayerChargeShooter.cs`
+(`magazineSize=1`, `reloadDuration=2`, automatic reload, `OnFired`/`OnAmmoChanged`, pierce
+hits), `Projectile.cs` (`maxHits` pierce, duplicate-hit guard), `PlayerTopDownMovement.cs`
+(`CharacterSprite`), `PlayerStats.cs` (adds the visual component), `PlayerVisualState.cs`
+(new color placeholder for idle/walk/charge/attack/reload); new
+`Assets/Prefabs/Targets/TrainingDummy.prefab` (sprite + `BoxCollider2D` + component).
+**Docs updated:** `Docs/04-gameplay-player.md`, `Docs/05-combat-and-enemies.md`,
+`Docs/09-api-reference.md`, `Docs/10-project-structure.md`, `Docs/12-enemy-ai.md`,
+`README.md`.
+**Summary:** Enemies no longer spin, use a wind-up before their hit and expose an Animation
+Event hook for exact-frame damage; idle/walk/attack/die and the five player states are color
+placeholders. The player now has one round with a 2 s automatic reload (movement free,
+charging locked), and High-tier shots pierce up to three enemies. A reusable dummy prefab
+with a collider was added.
+
+---
+
+## 2026-11-18 — Run persistence, damage-scaled hit knockback, Level_01 button targets
+
+**Code changes:** `Assets/Scripts/Core/RunState.cs` (new static holder for stat bonuses and
+the skill loadout), `Assets/Scripts/Stats/StatBlock.cs` (`CopyFrom`), 
+`Assets/Scripts/Player/PlayerStats.cs` (restores bonuses in `Awake`, saves stat picks,
+implements `IDamageableWithInfo` and applies `DamageInfo` knockback),
+`Assets/Scripts/Skills/SkillSlotController.cs` (restores/saves slots and keybinds),
+`Assets/Scripts/Enemies/EnemyBase.cs` (`DealDamage` helper with a damage-scaled push),
+`Assets/Scripts/Enemies/EnemyMelee.cs`, `Assets/Scripts/Enemies/EnemyProjectile.cs`,
+`Assets/Scripts/Core/GameManager.cs` (`StartNewGame` resets `RunState`). Scene: `Level_01`'s
+Pause and Win Stage buttons got their missing `m_Target` references back.
+**Docs updated:** `Docs/02-architecture.md`, `Docs/03-core-systems.md`,
+`Docs/04-gameplay-player.md`, `Docs/05-combat-and-enemies.md`,
+`Docs/06-upgrades-and-skills.md`, `Docs/09-api-reference.md`,
+`Docs/10-project-structure.md`, `Docs/12-enemy-ai.md`, `README.md`.
+**Summary:** Build progress now survives a level load: `RunState` carries stat bonuses and
+the three skill slots, both restored by the next level's player. Enemy melee/ranged hits now
+push the player away by `damage * 0.12` over 0.15 s, and the dead Pause/Win Stage buttons in
+Level_01 were rewired to their `GameFlowUI` / `StageController` components.
+
+---
+
+## 2026-11-17 — Per-level loop: tutorial exit, both target types, GoalZone
+
+**Code changes:** `Assets/Scripts/Demo/StageController.cs` (one `Start` scan for
+`TrainingDummy` + `EnemyBase`, opens the reward once, unlocks `exitZone` on
+`OnUpgradeApplied`, removed the serialized `dummies` array);
+`Assets/Scripts/Demo/GoalZone.cs` (`nextSceneName`, loads the next level through
+`GameManager.LoadLevel`, accepts `PlayerStats` or `PlayerHealth`, scene-view gizmo);
+`Assets/Scripts/Core/GameManager.cs` (added `LoadLevel(string)`);
+`Assets/Editor/LevelSceneOrganizer.cs` (works on any `Level_*`, script-named system
+objects, groups enemies and the GoalZone); `Assets/Editor/RoguelikeDemoBuilder.cs`
+(dropped the removed `dummies` serialization). Scenes: `Level_00` and `Level_01` now give
+`StageController`, `LevelBootstrap` and `GoalZone` their own objects; `Level_00` exits to
+`Level_01`; both levels are in Build Settings.
+**Docs updated:** `Docs/01-overview.md`, `Docs/02-architecture.md`, `Docs/03-core-systems.md`,
+`Docs/04-gameplay-player.md`, `Docs/05-combat-and-enemies.md`,
+`Docs/06-upgrades-and-skills.md`, `Docs/07-ui-systems.md`, `Docs/08-editor-tooling.md`,
+`Docs/09-api-reference.md`, `Docs/10-project-structure.md`, `Docs/11-extending-the-game.md`,
+`Docs/12-enemy-ai.md`, `README.md`.
+**Summary:** The level flow is now one reusable contract: clear every dummy/enemy, draft one
+card, then walk into the unlocked exit trigger. `StageController` no longer hard-codes
+dummies (it handles Level_01 enemies too), `GoalZone` loads the configured next scene or
+ends the run, and both level scenes follow the same single-responsibility object layout.
+
+---
+
 ## 2026-11-17 — Skill bar HUD authored in the scene
 
 **Code changes:** `Assets/Scripts/UI/SkillBarUI.cs` (removed `EnsureFor` runtime creation,

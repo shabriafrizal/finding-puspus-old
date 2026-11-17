@@ -447,7 +447,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4a1ebb90d61f2df4da62680861104a18, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GameFlowUI
-  firstLevelSceneName: Level_01
+  firstLevelSceneName: Level_00
   mainMenuSceneName: MainMenu
 --- !u!1 &741540633
 GameObject:

@@ -597,10 +597,6 @@ internal static class RoguelikeDemoBuilder
 
         SerializedObject stageSerialized = new SerializedObject(stageController);
         stageSerialized.FindProperty("upgradeUI").objectReferenceValue = upgradeUI;
-        SerializedProperty dummyArray = stageSerialized.FindProperty("dummies");
-        dummyArray.arraySize = dummies.Length;
-        for (int i = 0; i < dummies.Length; i++)
-            dummyArray.GetArrayElementAtIndex(i).objectReferenceValue = dummies[i];
         stageSerialized.ApplyModifiedPropertiesWithoutUndo();
 
         UnityEventTools.AddPersistentListener(winButton.onClick, stageController.ForceWinStage);

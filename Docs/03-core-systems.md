@@ -56,8 +56,9 @@ public enum GameState { MainMenu, Playing, Paused, GameOver, Victory }
 | `SetState(GameState)` | Sets state, applies `Time.timeScale` (0 while `Paused`), broadcasts `OnStateChanged` |
 | `TogglePause()` / `Pause()` / `Resume()` | Playing ↔ Paused transitions only |
 | `SetPauseInputEnabled(bool)` | Modal screens use this to lock `Esc` |
-| `StartNewGame(string firstLevelSceneName)` | Resets score, sets `Playing`, loads the level |
+| `StartNewGame(string firstLevelSceneName)` | Resets `RunState`, resets score, sets `Playing`, loads the level |
 | `GoToMainMenu(string mainMenuSceneName)` | Sets `MainMenu`, loads the menu |
+| `LoadLevel(string sceneName)` | Sets `Playing`, then loads the next level via `SceneLoader` (falls back to `SceneManager`) |
 | `RestartCurrentLevel()` | Sets `Playing`, reloads via `SceneLoader` (falls back to `SceneManager`) |
 | `AddScore(int)` / `ResetScore()` | Score mutation + event |
 | `TriggerGameOver()` / `TriggerVictory()` | Idempotent terminal states |

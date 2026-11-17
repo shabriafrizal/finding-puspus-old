@@ -32,6 +32,9 @@ public class PlayerTopDownMovement : MonoBehaviour
     /// <summary>Unit direction from the player toward the mouse cursor.</summary>
     public Vector2 AimDirection { get; private set; } = Vector2.right;
 
+    /// <summary>Body sprite used by the debug color-state placeholder.</summary>
+    public SpriteRenderer CharacterSprite => characterSprite;
+
     private void Awake()
     {
         body = GetComponent<Rigidbody2D>();

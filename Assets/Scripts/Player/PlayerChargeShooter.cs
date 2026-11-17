@@ -16,6 +16,8 @@ public enum ChargeTier { None, Low, Medium, High }
 public class PlayerChargeShooter : MonoBehaviour
 {
     public event Action<ChargeTier, float> OnChargeProgress; // tier, 0..1 progress
+    public event Action OnFired;
+    public event Action<int, int> OnAmmoChanged; // current, magazine size
 
     [Header("References")]
     [SerializeField] private Transform firePoint;
@@ -50,28 +52,62 @@ public class PlayerChargeShooter : MonoBehaviour
     [Min(0.01f)]
     [SerializeField] private float enemyKnockbackDuration = 0.14f;
 
+    [Header("Ammo & Reload")]
+    [Tooltip("Bullets per magazine. 1 = fire once, then the automatic reload starts.")]
+    [Min(1)]
+    [SerializeField] private int magazineSize = 1;
+
+    [Tooltip("Seconds the automatic reload takes.")]
+    [Min(0.1f)]
+    [SerializeField] private float reloadDuration = 2f;
+
     private PlayerStats stats;
     private PlayerTopDownMovement movement;
     private PlayerInputReader input;
     private float holdTimer;
     private bool isCharging;
     private ChargeTier currentTier = ChargeTier.None;
+    private int ammo;
+    private float reloadRemaining;
 
     public ChargeTier CurrentTier => currentTier;
     public bool IsCharging => isCharging;
     public float ChargeProgress => highTierTime > 0f ? Mathf.Clamp01(holdTimer / highTierTime) : 0f;
+
+    public int Ammo => ammo;
+    public int MagazineSize => Mathf.Max(1, magazineSize);
+    public bool IsReloading => reloadRemaining > 0f;
+    public float ReloadProgress => reloadDuration > 0f ? Mathf.Clamp01(1f - reloadRemaining / reloadDuration) : 1f;
 
     private void Awake()
     {
         stats = GetComponent<PlayerStats>();
         movement = GetComponent<PlayerTopDownMovement>();
         input = GetComponent<PlayerInputReader>();
+        ammo = MagazineSize;
     }
 
     private void Update()
     {
         if (Time.timeScale == 0f || stats.IsDead)
             return;
+
+        // Automatic reload: movement stays free, charging is locked.
+        if (reloadRemaining > 0f)
+        {
+            reloadRemaining = Mathf.Max(0f, reloadRemaining - Time.deltaTime);
+
+            if (reloadRemaining <= 0f)
+                FinishReload();
+
+            return;
+        }
+
+        if (ammo <= 0)
+        {
+            StartReload();
+            return;
+        }
 
         // Start holding the attack button.
         if (input.AttackPressed)
@@ -126,10 +162,11 @@ public class PlayerChargeShooter : MonoBehaviour
 
     private void FireProjectile(ChargeTier tier)
     {
-        if (projectilePrefab == null || firePoint == null)
+        if (projectilePrefab == null || firePoint == null || ammo <= 0)
             return;
 
         int tierIndex = Mathf.Clamp((int)tier - 1, 0, 2);
+        int maxHits = tier == ChargeTier.High ? 3 : 1;
 
         float baseDamage = stats.GetAttackDamage() * GetTierValue(damageMultipliers, tierIndex, 1f);
         float finalBulletSpeed = stats.GetBulletSpeed() * GetTierValue(bulletSpeedMultipliers, tierIndex, 1f);
@@ -154,7 +191,8 @@ public class PlayerChargeShooter : MonoBehaviour
                 bulletScale,
                 isCritical,
                 GetTierValue(enemyKnockbackDistances, tierIndex, 0f),
-                enemyKnockbackDuration);
+                enemyKnockbackDuration,
+                maxHits);
         }
 
         // Kick the player backward once per shot (not per bullet). Stronger
@@ -165,6 +203,29 @@ public class PlayerChargeShooter : MonoBehaviour
 
         if (AudioManager.Instance != null)
             AudioManager.Instance.PlaySFX(fireSFX);
+
+        ammo = Mathf.Max(0, ammo - 1);
+        OnAmmoChanged?.Invoke(ammo, MagazineSize);
+        OnFired?.Invoke();
+
+        if (ammo <= 0)
+            StartReload();
+    }
+
+    private void StartReload()
+    {
+        if (reloadRemaining > 0f)
+            return;
+
+        reloadRemaining = Mathf.Max(0.1f, reloadDuration);
+        OnAmmoChanged?.Invoke(ammo, MagazineSize);
+    }
+
+    private void FinishReload()
+    {
+        reloadRemaining = 0f;
+        ammo = MagazineSize;
+        OnAmmoChanged?.Invoke(ammo, MagazineSize);
     }
 
     private static float GetTierValue(float[] values, int index, float fallback)

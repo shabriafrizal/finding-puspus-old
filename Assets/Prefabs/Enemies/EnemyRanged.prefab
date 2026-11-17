@@ -164,6 +164,7 @@ MonoBehaviour:
   firePoint: {fileID: 3995185816967968277}
   rotationSpeed: 540
   projectileSpeed: 9
+  projectileSpeedMultiplier: 3
   projectileLifetime: 4
   aimToleranceDegrees: 8
   projectileHitMask:

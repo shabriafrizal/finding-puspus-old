@@ -64,16 +64,21 @@ public class EnemyTanker : EnemyMelee
         if (isWindingUp)
         {
             StopMoving();
+            SetVisualState(EnemyVisualState.Attack);
             return;
         }
 
         base.UpdateAttack();
     }
 
+    // The slam has its own wind-up; don't stack the shared attack delay on it.
+    protected override float AttackWindUp => 0f;
+
     private IEnumerator WindUpThenSlam()
     {
         isWindingUp = true;
         StopMoving();
+        SetVisualState(EnemyVisualState.Attack);
 
         float elapsed = 0f;
 
@@ -97,6 +102,7 @@ public class EnemyTanker : EnemyMelee
             yield break;
 
         Slam();
+        SetVisualState(EnemyVisualState.Walk);
     }
 
     /// <summary>

@@ -8,6 +8,9 @@ using UnityEngine;
 ///
 /// Setup: SpriteRenderer + Rigidbody2D (dynamic, gravity 0) + CircleCollider2D
 /// marked Is Trigger + this component. Assign hitMask = Player | Obstacle.
+///
+/// Collision is swept each physics step so high projectile speeds (the 3x
+/// multiplier on EnemyRanged) cannot tunnel through the player.
 /// </summary>
 [RequireComponent(typeof(Rigidbody2D))]
 public class EnemyProjectile : MonoBehaviour
@@ -17,7 +20,7 @@ public class EnemyProjectile : MonoBehaviour
     [Min(0.1f)]
     [SerializeField] private float defaultLifetime = 4f;
 
-    [Tooltip("Layers this bullet may hit. Empty = every layer except enemies and other bullets.")]
+    [Tooltip("Layers this bullet may hit. The player is always accepted; this mask filters walls/other colliders.")]
     [SerializeField] private LayerMask hitMask;
 
     [Tooltip("Optional visual spawned at the impact point (it should clean itself up).")]
@@ -25,9 +28,17 @@ public class EnemyProjectile : MonoBehaviour
 
     [SerializeField] private bool rotateToDirection = true;
 
+    private const float DamageKnockbackPerUnit = 0.24f;
+    private const float DamageKnockbackDuration = 0.15f;
+    private const int SweepBufferSize = 8;
+
     private Rigidbody2D body;
     private Collider2D projectileCollider;
+    private readonly RaycastHit2D[] sweepHits = new RaycastHit2D[SweepBufferSize];
+    private ContactFilter2D sweepFilter;
     private GameObject owner;
+    private Vector2 lastPosition;
+    private float sweepRadius = 0.05f;
     private float damage;
     private bool launched;
     private bool consumed;
@@ -53,6 +64,10 @@ public class EnemyProjectile : MonoBehaviour
             if (body.bodyType == RigidbodyType2D.Dynamic)
                 body.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
         }
+
+        sweepFilter = new ContactFilter2D { useTriggers = true };
+        lastPosition = body != null ? body.position : (Vector2)transform.position;
+        UpdateSweepRadius();
     }
 
     private void Start()
@@ -105,13 +120,46 @@ public class EnemyProjectile : MonoBehaviour
             }
         }
 
+        lastPosition = body != null ? body.position : (Vector2)transform.position;
+        UpdateSweepRadius();
+
         float finalLifetime = lifetime > 0f ? lifetime : defaultLifetime;
         Destroy(gameObject, Mathf.Max(0.1f, finalLifetime));
     }
 
+    /// <summary>
+    /// Covers the distance travelled since the last step so a fast bullet cannot
+    /// pass through the player between trigger callbacks.
+    /// </summary>
+    private void FixedUpdate()
+    {
+        if (!launched || consumed)
+            return;
+
+        Vector2 current = body != null ? body.position : (Vector2)transform.position;
+        Vector2 delta = current - lastPosition;
+        float distance = delta.magnitude;
+
+        if (distance > 0.0001f)
+        {
+            int count = Physics2D.CircleCast(
+                lastPosition, sweepRadius, delta / distance, sweepFilter, sweepHits, distance);
+
+            for (int i = 0; i < count && !consumed; i++)
+                HandleHit(sweepHits[i].collider);
+        }
+
+        lastPosition = current;
+    }
+
     private void OnTriggerEnter2D(Collider2D other)
     {
-        if (!launched || consumed || other == null)
+        HandleHit(other);
+    }
+
+    private void HandleHit(Collider2D other)
+    {
+        if (!launched || consumed || other == null || other == projectileCollider)
             return;
 
         // Never damage the shooter or anything parented under it.
@@ -123,8 +171,14 @@ public class EnemyProjectile : MonoBehaviour
             other.GetComponentInParent<EnemyProjectile>() != null)
             return;
 
+        bool isPlayer = other.GetComponentInParent<PlayerStats>() != null ||
+                        other.GetComponentInParent<PlayerHealth>() != null;
+
+        // Always accept the player, even if its collider sits on a layer the
+        // prefab mask does not list. Non-player colliders still respect the mask.
         int otherLayer = 1 << other.gameObject.layer;
-        if (hitMask.value != 0 && (hitMask.value & otherLayer) == 0)
+
+        if (!isPlayer && hitMask.value != 0 && (hitMask.value & otherLayer) == 0)
             return;
 
         // One hit only: multiple colliders on the target (or several trigger
@@ -132,10 +186,17 @@ public class EnemyProjectile : MonoBehaviour
         consumed = true;
 
         IDamageable damageable = other.GetComponentInParent<IDamageable>();
+
         if (damageable != null && damageable.IsAlive)
         {
+            Vector2 push = body != null && body.linearVelocity.sqrMagnitude > 0.0001f
+                ? body.linearVelocity.normalized
+                : (Vector2)transform.right;
+
             if (damageable is IDamageableWithInfo detailed)
-                detailed.TakeDamage(new DamageInfo(damage, DamageMode.Default));
+                detailed.TakeDamage(new DamageInfo(
+                    damage, DamageMode.Default, push,
+                    damage * DamageKnockbackPerUnit, DamageKnockbackDuration));
             else
                 damageable.TakeDamage(damage);
         }
@@ -144,5 +205,24 @@ public class EnemyProjectile : MonoBehaviour
             Instantiate(impactEffect, transform.position, Quaternion.identity);
 
         Destroy(gameObject);
+    }
+
+    private void UpdateSweepRadius()
+    {
+        if (projectileCollider is CircleCollider2D circle)
+        {
+            float scale = Mathf.Max(Mathf.Abs(transform.lossyScale.x), Mathf.Abs(transform.lossyScale.y));
+            sweepRadius = Mathf.Max(0.01f, circle.radius * scale);
+            return;
+        }
+
+        if (projectileCollider != null)
+        {
+            Bounds bounds = projectileCollider.bounds;
+            sweepRadius = Mathf.Max(0.01f, Mathf.Min(bounds.extents.x, bounds.extents.y));
+            return;
+        }
+
+        sweepRadius = 0.05f;
     }
 }

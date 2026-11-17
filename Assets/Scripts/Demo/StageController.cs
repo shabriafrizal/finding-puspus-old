@@ -1,63 +1,127 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Watches the dummies in the test arena and opens the upgrade screen when the
-/// last one dies. Hook your real wave/stage manager into the same call.
+/// Level flow: watches every target in the scene, opens the reward screen when
+/// the last one dies, then unlocks the exit trigger. Targets are found once at
+/// Start and report their own death, so there is no per-frame scene scan.
 /// </summary>
 public class StageController : MonoBehaviour
 {
     [SerializeField] private StageUpgradeUI upgradeUI;
-    [SerializeField] private TrainingDummy[] dummies;
+    [SerializeField] private GoalZone exitZone;
+
+    private readonly List<EnemyBase> enemies = new List<EnemyBase>();
+    private readonly List<TrainingDummy> dummies = new List<TrainingDummy>();
 
     private int aliveCount;
+    private bool cleared;
 
     private void Start()
     {
         if (upgradeUI == null)
             upgradeUI = FindAnyObjectByType<StageUpgradeUI>();
 
-        if (dummies == null || dummies.Length == 0)
-            dummies = FindObjectsByType<TrainingDummy>(FindObjectsInactive.Exclude);
+        // The exit stays disabled so the player has to take the reward first.
+        if (exitZone == null)
+            exitZone = FindAnyObjectByType<GoalZone>(FindObjectsInactive.Include);
 
-        aliveCount = 0;
+        if (exitZone != null)
+            exitZone.gameObject.SetActive(false);
 
-        foreach (TrainingDummy dummy in dummies)
+        if (upgradeUI != null)
+            upgradeUI.OnUpgradeApplied += HandleUpgradeApplied;
+
+        // One scan per level; every target then reports its own death.
+        // shortcut: runtime-spawned targets are not counted, add a Register() call
+        // when a wave spawner exists.
+        foreach (EnemyBase enemy in FindObjectsByType<EnemyBase>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+        {
+            if (enemy == null)
+                continue;
+
+            enemies.Add(enemy);
+            enemy.Died += HandleEnemyDied;
+            aliveCount++;
+        }
+
+        foreach (TrainingDummy dummy in FindObjectsByType<TrainingDummy>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
         {
             if (dummy == null)
                 continue;
 
-            aliveCount++;
+            dummies.Add(dummy);
             dummy.Killed += HandleDummyKilled;
+            aliveCount++;
         }
 
         if (aliveCount == 0)
-            Debug.LogWarning("StageController: no TrainingDummy objects found in the stage.");
+            Debug.LogWarning("StageController: no EnemyBase or TrainingDummy targets found in the stage.");
     }
 
     private void OnDestroy()
     {
-        if (dummies == null)
-            return;
+        foreach (EnemyBase enemy in enemies)
+        {
+            if (enemy != null)
+                enemy.Died -= HandleEnemyDied;
+        }
 
         foreach (TrainingDummy dummy in dummies)
         {
             if (dummy != null)
                 dummy.Killed -= HandleDummyKilled;
         }
+
+        if (upgradeUI != null)
+            upgradeUI.OnUpgradeApplied -= HandleUpgradeApplied;
     }
 
     /// <summary>For the test button: show the upgrade screen immediately.</summary>
     public void ForceWinStage()
     {
-        if (upgradeUI != null)
-            upgradeUI.OpenUpgradeScreen();
+        OpenReward();
+    }
+
+    private void HandleEnemyDied(EnemyBase enemy)
+    {
+        HandleTargetKilled();
     }
 
     private void HandleDummyKilled(TrainingDummy dummy)
     {
+        HandleTargetKilled();
+    }
+
+    private void HandleTargetKilled()
+    {
         aliveCount--;
 
-        if (aliveCount <= 0 && upgradeUI != null)
+        if (aliveCount <= 0)
+            OpenReward();
+    }
+
+    private void OpenReward()
+    {
+        if (cleared)
+            return;
+
+        cleared = true;
+
+        if (upgradeUI != null)
             upgradeUI.OpenUpgradeScreen();
+        else
+            UnlockExit();
+    }
+
+    private void HandleUpgradeApplied(UpgradeData upgrade)
+    {
+        UnlockExit();
+    }
+
+    private void UnlockExit()
+    {
+        if (exitZone != null)
+            exitZone.gameObject.SetActive(true);
     }
 }

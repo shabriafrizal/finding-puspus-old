@@ -1,12 +1,13 @@
 # Finding Puspus — Unity Jam Starter Kit + Roguelike
 
 A persistent bootstrap + singleton + C# event architecture, wired into a playable
-`MainMenu → Level_01` loop. **Level_01 is now the top-down roguelike charge-shooter arena**,
-so pressing Start on the main menu launches the roguelike by default.
+`MainMenu → Level_00 → Level_01` loop. **Level_00 is the tutorial** (training dummies) and
+**Level_01 is the first combat arena** (three easy enemies). Both levels use the same loop:
+clear the targets, pick a reward card, then walk into the exit trigger.
 
 Open `Assets/Scenes/MainMenu.unity` and press **Play**, or open
-`Assets/Scenes/Level_01.unity` and press **Play** directly (the level promotes itself to
-`Playing`).
+`Assets/Scenes/Level_00.unity` / `Level_01.unity` and press **Play** directly (the level
+promotes itself to `Playing`).
 
 ## Documentation
 
@@ -18,7 +19,7 @@ Full documentation lives in [`Docs/`](Docs/README.md): architecture, system guid
 code by the [`update-docs`](.opencode/skills/update-docs/SKILL.md) OpenCode skill — see
 [AGENTS.md](AGENTS.md).
 
-## Controls (Level_01)
+## Controls (both levels)
 
 | Input | Action |
 | --- | --- |
@@ -29,6 +30,14 @@ code by the [`update-docs`](.opencode/skills/update-docs/SKILL.md) OpenCode skil
 | `1` / `2` / `3` | Use the skill in skill slot 1 / 2 / 3 (rebindable, including mouse buttons / wheel) |
 | `Esc` / HUD Pause button | Open the pause menu |
 | On-screen buttons | Win stage / open upgrades |
+
+**Ammo:** one shot per magazine, then a **2 s automatic reload**. You can move during the
+reload, but attack input is ignored until it finishes. High-tier shots pierce up to 3 enemies.
+
+**Animation is color for now:** the player body is tinted per state (idle / walk / charge /
+attack / reload), and enemies are tinted per state (idle / walk / attack / die). Replace the
+`PlayerVisualState` and `EnemyBase.SetVisualState` color writes with Animator calls when you
+add sprite clips.
 
 ### Pause menu
 
@@ -53,45 +62,44 @@ Charge tiers:
 | Medium | 1.5x | 1.3x | 70% |
 | High | 2.5x | 1.8x | 40% |
 
-Kill all three training dummies (or press **Win Stage**) to open the 3-card upgrade screen.
-Picking a card applies the upgrade to `PlayerStats` and resumes play.
+Kill all three training dummies in **Level_00** (or press **Win Stage**) to open the 3-card
+upgrade screen. Picking a card applies the upgrade to `PlayerStats`, resumes play and unlocks
+the green **GoalZone** at the right end of the arena — walk into it to load `Level_01`.
+`Level_01` repeats the loop with three `EnemyMelee`.
 
-## Level_01 scene layout
+**Picks carry over.** Stat bonuses and the skill loadout (skill, level and keybinds) are
+stored in `RunState`, so the next level starts with the same build. Health, shield charges
+and skill timers start fresh each level; **Start** on the main menu clears the run state.
 
-`Level_01` is organized by responsibility so the Hierarchy reads like the level is built:
+## Level scene layout
+
+`Level_00` and `Level_01` share the same root layout:
 
 ```text
-Environment                  static level geometry
-├── Arena
-│   ├── Floor
-│   └── Walls                Wall Top / Bottom / Left / Right
-└── Lighting
-    └── Global Light 2D
-
-Gameplay                     everything that acts during play
-├── Player                   RoguelikePlayer prefab instance
-├── Targets                  training dummies
-└── Systems
-    ├── Level Bootstrap      direct-Play support
-    └── Stage Controller     watches dummies, opens the upgrade screen
-
-Cameras
-└── Main Camera
-
-UI Canvas                    screen-space UI only
-├── UI Systems               SceneUIManager / StageUpgradeUI / GameFlowUI
+Main Camera
+Global Light 2D
+Floor
+Wall Top / Wall Bottom / Wall Left / Wall Right
+RoguelikePlayer                 prefab instance
+TrainingDummy A/B/C             Level_00 only
+EnemyMelee ×3                   Level_01 only
+Canvas                          screen-space UI; SceneUIManager / StageUpgradeUI / GameFlowUI live here
 ├── HUD
 ├── PausePanel
 ├── GameOverPanel
 └── UpgradePanel
-
 EventSystem
+StageController                 clear check → reward → unlock exit
+LevelBootstrap                  direct-Play support
+GoalZone                        exit trigger (inactive until the reward is picked)
+Aim Camera Target
+CM Aim Camera
 ```
 
-Gameplay managers no longer sit on the Canvas; UI managers are grouped under
-`UI Canvas/UI Systems`. If the layout gets messy again, open `Level_01` and run
-**Tools > Organize Level Scene**. The operation is executable in edit mode, is a single
-Undo step (`Ctrl+Z`), and can be run repeatedly.
+Each gameplay script has its own object; UI scripts stay on the Canvas. If you want the
+nested `Environment / Gameplay / Cameras / UI Canvas` grouping, run
+**Tools > Organize Level Scene** on the open level. The operation is executable in edit
+mode, is a single Undo step (`Ctrl+Z`), and can be run repeatedly.
 
 ## What is implemented
 
@@ -105,7 +113,8 @@ Assets/
 │   ├── RoguelikeDemoBuilder.cs      Level_01 / roguelike prefabs + upgrades
 │   ├── EnemyAISetup.cs              Enemy layers, stats assets + prefab variants
 │   ├── AimCameraSetup.cs            Cinemachine follow rig installer (aim camera)
-│   ├── LevelSceneOrganizer.cs       Regroups the Level_01 Hierarchy by responsibility
+│   ├── LevelSceneOrganizer.cs       Regroups a Level_* Hierarchy by responsibility
+│   ├── LevelUIPrefabSetup.cs        Extracts the four UI panels into prefabs
 │   └── JamSetupUtils.cs             UI/asset/serialization helpers
 ├── Prefabs/
 │   ├── Enemies/
@@ -116,15 +125,19 @@ Assets/
 │   │   └── EnemyProjectile.prefab   Enemy bullet
 │   ├── Player/
 │   │   ├── RoguelikePlayer.prefab   Top-down player + aim pivot + fire point
-│   │   └── Player.prefab            Legacy platformer demo prefab (unused by Level_01)
-│   └── Projectiles/
-│       └── Projectile.prefab        Charged bullet
+│   │   └── Player.prefab            Legacy platformer demo prefab (unused by the levels)
+│   ├── Projectiles/
+│   │   └── Projectile.prefab        Charged bullet
+│   ├── Targets/
+│   │   └── TrainingDummy.prefab     Reusable dummy (sprite + BoxCollider2D)
+│   └── UI/                          HUD / Pause / GameOver / Upgrade panel prefabs
 ├── Resources/
 │   ├── [SYSTEMS].prefab             Persistent managers (must stay in Resources)
 │   └── Skills/                      SkillData assets (Skill_Dash, ...)
 ├── Scenes/
 │   ├── MainMenu.unity               Start / Quit wired to GameFlowUI
-│   └── Level_01.unity               Roguelike charge-shooter arena (default)
+│   ├── Level_00.unity               Tutorial arena (training dummies)
+│   └── Level_01.unity               Combat arena (3 EnemyMelee)
 ├── ScriptableObjects/
 │   ├── Upgrades/                    UpgradeData assets
 │   │   ├── Stats/                   MaxHealth, AttackDamage, MoveSpeed, BulletSpeed, BulletSize, CritRate, CritDamage
@@ -136,6 +149,7 @@ Assets/
 │   │   ├── Singleton.cs             Cached singleton with domain-reload recovery
 │   │   ├── JamBootstrapper.cs       Spawns Resources/[SYSTEMS] before the first scene
 │   │   ├── GameManager.cs           State machine, score, pause, scene flow
+│   │   ├── RunState.cs              Run-wide stat bonuses + skill loadout (survives level loads)
 │   │   ├── SceneLoader.cs           Async load + unscaled fade
 │   │   ├── AudioManager.cs          Looping BGM + pitch-randomized SFX
 │   │   └── OptionsManager.cs        PlayerPrefs + AudioMixer dB conversion
@@ -156,10 +170,11 @@ Assets/
 │   │   ├── PlayerStats.cs           Roguelike stats, float HP, applied upgrades
 │   │   ├── PlayerTopDownMovement.cs 8-dir movement, mouse facing + aim pivot
 │   │   ├── PlayerChargeShooter.cs   3-tier hold-to-charge shooting
-│   │   ├── Projectile.cs            Bullet; damage + charge-tier knockback through IDamageable
+│   │   ├── Projectile.cs            Bullet; damage + charge-tier knockback + pierce
+│   │   ├── PlayerVisualState.cs     Color-debug states (idle/walk/charge/attack/reload)
 │   │   ├── AimCameraTarget.cs       Player-anchored look-ahead target for the Cinemachine camera
-│   │   ├── PlayerMovement.cs        Legacy platformer movement (unused by Level_01)
-│   │   └── PlayerHealth.cs          Legacy platformer health (unused by Level_01)
+│   │   ├── PlayerMovement.cs        Legacy platformer movement (unused by the levels)
+│   │   └── PlayerHealth.cs          Legacy platformer health (unused by the levels)
 │   ├── Combat/
 │   │   ├── IDamageable.cs           Damage interface for enemies / targets
 │   │   └── DamageInfo.cs            Damage amount, Default/Critical mode + optional knockback
@@ -174,10 +189,10 @@ Assets/
 │   ├── Upgrades/
 │   │   └── UpgradeData.cs           Stat / Passive / Active upgrade asset
 │   └── Demo/
-│       ├── TrainingDummy.cs         Destructible stage target
-│       ├── StageController.cs       Opens upgrades when the last dummy dies
+│       ├── TrainingDummy.cs         Destructible tutorial target
+│       ├── StageController.cs       Clear check → reward screen → unlock exit
 │       ├── DamageOnTouch.cs         Legacy hazard component
-│       ├── GoalZone.cs              Legacy victory trigger
+│       ├── GoalZone.cs              Level exit trigger (next scene / victory)
 │       ├── DemoDebugButtons.cs      Legacy HUD test helpers
 │       └── LevelBootstrap.cs        Makes direct-play on a level work
 └── Settings/
@@ -245,7 +260,7 @@ from the base value and `level - 1`, so level 3 never compounds on level 2.
 `StageUpgradeUI.OpenUpgradeScreen()` pauses time, picks three random upgrades, shows the cards and
 restores the previous time scale. Only the seven stats and three skills above can ever be offered;
 older pools are ignored until the installer stamps the new content version. `StageController` opens
-the screen automatically for the test dummies.
+the screen automatically when the last target dies, then unlocks the level's `GoalZone`.
 
 ### Active skills, HUD and keybinds
 
@@ -276,7 +291,7 @@ mouse button / wheel binding), `SkillBarUI` (HUD), `SkillSlotPickerUI` (equip/ke
 `PlayerStats.ShieldCharges` / `MultiShotCount`.
 
 > The HUD, menu, slots and default assets are also created at runtime if the editor installer was
-> never run, so pressing Play on `Level_01` always works.
+> never run, so pressing Play on a level scene always works.
 
 ### Damage
 
@@ -334,12 +349,13 @@ dummy or enemy in an existing open scene.
 
 ```csharp
 // State / score
-GameManager.Instance.StartNewGame("Level_01");
+GameManager.Instance.StartNewGame("Level_00");
 GameManager.Instance.AddScore(10);
 GameManager.Instance.TriggerVictory();
 GameManager.Instance.SetState(GameState.Paused);
 
 // Scene flow
+GameManager.Instance.LoadLevel("Level_01");   // keeps Playing
 SceneLoader.Instance.LoadScene("Level_02");
 SceneLoader.Instance.ReloadCurrentScene();
 
@@ -384,8 +400,12 @@ Roguelike level:
 - `Tools > Roguelike Kit > Build Level 01 (Roguelike)` creates missing prefabs, upgrade assets,
   and the Level_01 scene. It only builds the scene when Level_01 is missing; delete the scene
   first if you want a clean regeneration.
-- `Tools > Organize Level Scene` regroups the open Level_01 Hierarchy by responsibility
+- `Tools > Organize Level Scene` regroups the open `Level_*` Hierarchy by responsibility
   (Environment / Gameplay / Cameras / UI Canvas / EventSystem).
+- `Tools > Roguelike Kit > Extract UI Prefabs` creates `Assets/Prefabs/UI/`
+  (`HUD`, `PausePanel`, `GameOverPanel`, `UpgradePanel`) and replaces those four Canvas
+  children in both levels with prefab instances. Edit a prefab once and every level updates.
+  Existing prefabs are reused; re-running is safe.
 - `Tools > Roguelike Kit > Add Enemy Health Bars` adds a world-space bar to every
   `TrainingDummy` or `EnemyBase` in the open scene that does not already have one.
 - `Tools > Roguelike Kit > Install Skill System` creates the seven stat upgrades, the three skill
@@ -409,8 +429,10 @@ Jam kit:
   input is read before movement/shooting.
 - Enter Play Mode Options is enabled without Domain Reload. The singleton accessor recovers a live
   manager if static state is cleared, and managers reset static events on `SubsystemRegistration`.
-- `Level_01` is the roguelike arena. The old platformer `Player.prefab`, `PlayerMovement` and
-  `PlayerHealth` remain as examples but are no longer used by the default level.
+- `Level_00` is the tutorial and `Level_01` is the first combat arena. Clearing a level opens
+  the reward draft; picking a card unlocks the exit `GoalZone`, which loads the next scene
+  (or ends the run when `nextSceneName` is empty). The old platformer `Player.prefab`,
+  `PlayerMovement` and `PlayerHealth` remain as examples but are no longer used by the levels.
 - Placeholder art is intentionally simple: replace `Assets/Art/PlaceholderSquare.png` and the
   arena geometry once the core toy is fun.
 

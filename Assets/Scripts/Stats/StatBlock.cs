@@ -29,4 +29,16 @@ public class StatBlock
     {
         bonuses.Clear();
     }
+
+    /// <summary>Replaces this block's bonuses with another block's (same values, not a reference).</summary>
+    public void CopyFrom(StatBlock other)
+    {
+        bonuses.Clear();
+
+        if (other == null)
+            return;
+
+        foreach (var pair in other.bonuses)
+            bonuses[pair.Key] = pair.Value;
+    }
 }

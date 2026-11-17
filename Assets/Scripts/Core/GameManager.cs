@@ -90,6 +90,7 @@ public class GameManager : Singleton<GameManager>
     /// <summary>Resets score and loads the first level.</summary>
     public void StartNewGame(string firstLevelSceneName)
     {
+        RunState.Reset();
         ResetScore();
         SetState(GameState.Playing);
         LoadScene(firstLevelSceneName);
@@ -99,6 +100,13 @@ public class GameManager : Singleton<GameManager>
     {
         SetState(GameState.MainMenu);
         LoadScene(mainMenuSceneName);
+    }
+
+    /// <summary>Loads the next level of the run and keeps the game in Playing.</summary>
+    public void LoadLevel(string sceneName)
+    {
+        SetState(GameState.Playing);
+        LoadScene(sceneName);
     }
 
     public void RestartCurrentLevel()

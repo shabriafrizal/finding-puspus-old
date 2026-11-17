@@ -27,8 +27,15 @@ fields are listed under *Config*.
 | --- | --- |
 | Events | `static event Action<GameState> OnStateChanged` · `static event Action<int> OnScoreChanged` |
 | Properties | `GameState CurrentState { get; }` · `int Score { get; }` · `bool PauseInputEnabled { get; }` |
-| Methods | `TogglePause()` · `Pause()` · `Resume()` · `SetState(GameState)` · `SetPauseInputEnabled(bool)` · `StartNewGame(string firstLevelSceneName)` · `GoToMainMenu(string mainMenuSceneName)` · `RestartCurrentLevel()` · `AddScore(int)` · `ResetScore()` · `TriggerGameOver()` · `TriggerVictory()` |
+| Methods | `TogglePause()` · `Pause()` · `Resume()` · `SetState(GameState)` · `SetPauseInputEnabled(bool)` · `StartNewGame(string firstLevelSceneName)` (clears `RunState`) · `GoToMainMenu(string mainMenuSceneName)` · `LoadLevel(string sceneName)` · `RestartCurrentLevel()` · `AddScore(int)` · `ResetScore()` · `TriggerGameOver()` · `TriggerVictory()` |
 | Config | `allowEscapeToggle = true` |
+
+### `static class RunState`
+Run-wide data that survives a level scene load: the additive stat bonuses and the three
+skill slots (skill, level, keybinds). `GameManager.StartNewGame` resets it, and
+`SubsystemRegistration` clears it between Play sessions.
+`Reset()` · `CaptureBonuses(StatBlock)` / `ApplyBonuses(StatBlock)` ·
+`CaptureLoadout(SkillSlotState[], SkillBinding[])` / `ApplyLoadout(SkillSlotState[], SkillBinding[])`.
 
 ### `class SceneLoader : Singleton<SceneLoader>`
 | Kind | Member |
@@ -66,7 +73,8 @@ fields are listed under *Config*.
 
 ### `class StatBlock` (no Unity dependency)
 `float GetBonus(StatType stat)` · `float GetMultiplier(StatType stat)` → `1 + bonus` ·
-`void AddBonus(StatType stat, float percentBonus)` · `void Clear()`
+`void AddBonus(StatType stat, float percentBonus)` · `void Clear()` ·
+`void CopyFrom(StatBlock other)`
 
 ---
 
@@ -117,13 +125,23 @@ Requires: `Rigidbody2D` (adds a runtime `CircleCollider2D` if the prefab has non
 | Kind | Member |
 | --- | --- |
 | Events | `Action<EnemyState> StateChanged` · `Action<EnemyBase, float, float> HealthChanged` (enemy, current, max) · `Action<EnemyBase> Died` |
-| Properties | `EnemyStatsSO Stats { get; }` · `EnemyState State { get; }` · `bool IsDead { get; }` · `bool IsAlive { get; }` · `bool IsKnockedBack { get; }` · `Vector2 HomePosition { get; }` · `float CurrentHealth { get; }` · `float MaxHealth { get; }` · `Transform Target { get; }` · `Rigidbody2D Body { get; }` |
+| Properties | `EnemyStatsSO Stats { get; }` · `EnemyState State { get; }` · `EnemyVisualState VisualState { get; }` · `bool IsDead { get; }` · `bool IsAlive { get; }` · `bool IsKnockedBack { get; }` · `Vector2 HomePosition { get; }` · `float CurrentHealth { get; }` · `float MaxHealth { get; }` · `Transform Target { get; }` · `Rigidbody2D Body { get; }` |
 | Public methods | `OnReceiveAlert(Transform alertTarget)` · `OnAlertIndicatorShown()` · `SetAlertIndicatorDuration(float seconds)` · `ApplyKnockback(Vector2 direction, float distance, float duration)` · `TakeDamage(float amount)` · `TakeDamage(DamageInfo damage)` |
-| Protected | `IDamageable TargetDamageable` · `bool HasTarget` · `bool IsAttackReady` · `float DistanceToTarget` · `float CurrentDeaggroRadius` · `abstract PerformAttack()` · `virtual UpdateIdle/UpdateStandby/UpdateAttack()` · `virtual bool CanDetectTarget()` · `ChaseTarget(float)` · `SetMoveDirection(Vector2, float)` · `StopMoving()` · `ToTargetDirection()` · `FaceDirection(Vector2, float degreesPerSecond = 0)` · `GetFacingAngle(Vector2)` · `HasLineOfSight(Vector2 origin, Vector2 direction, float distance)` · `ConsumeAttackCooldown()` · `SetState(EnemyState)` · `EnterStandby()` · `EnterIdle()` · `ResolveTarget()` · `SetTarget(Transform)` · `IsTargetValid()` · `virtual Die()` · `virtual OnDrawGizmosSelected()` |
-| Config | `stats` · `playerTarget` · `enemyLayerMask` · `obstacleLayerMask` · `visualRoot` · `avoidanceLookAhead=1.2` · `avoidanceStrength=1` · `moveAcceleration=60` · `stopAcceleration=90` · `alertIndicatorDuration=0.3` (fallback; `EnemyAlertUI` overrides it with its pop duration) · `standbyHoldDuration=0.15` · `standbyTurnSpeed=720` · `aggroLeashBuffer=4` · `knockbackScale=1` · `showHealthBar=true` · `showDamageText=true` · `damageTextOffset=(0,0.6,0)` · `hurtSFX` · `deathSFX` · `deathDestroyDelay=0.35` · `drawGizmos=true` |
+| Protected helpers | `DealDamage(IDamageable target, float amount, Vector2 direction)` — damage + push scaled by `amount * 0.24` over 0.15 s |
+| Protected | `IDamageable TargetDamageable` · `bool HasTarget` · `bool IsAttackReady` · `bool IsAttacking` · `virtual float AttackWindUp` · `bool HitOnAnimationEvent` · `float DistanceToTarget` · `float CurrentDeaggroRadius` · `abstract PerformAttack()` · `virtual UpdateIdle/UpdateStandby/UpdateAttack()` · `virtual bool CanDetectTarget()` · `ChaseTarget(float)` · `SetMoveDirection(Vector2, float)` · `StopMoving()` · `ToTargetDirection()` · `FaceDirection(Vector2, float degreesPerSecond = 0)` · `GetFacingAngle(Vector2)` · `HasLineOfSight(Vector2 origin, Vector2 direction, float distance)` · `ConsumeAttackCooldown()` · `StartAttack()` · `SetVisualState(EnemyVisualState)` · `SetState(EnemyState)` · `EnterStandby()` · `EnterIdle()` · `ResolveTarget()` · `SetTarget(Transform)` · `IsTargetValid()` · `virtual Die()` · `virtual OnDrawGizmosSelected()` |
+| Config | `stats` · `playerTarget` · `enemyLayerMask` · `obstacleLayerMask` · `visualRoot` · `rotateVisual=false` · `avoidanceLookAhead=1.2` · `avoidanceStrength=1` · `moveAcceleration=60` · `stopAcceleration=90` · `alertIndicatorDuration=0.3` (fallback; `EnemyAlertUI` overrides it with its pop duration) · `standbyHoldDuration=0.15` · `standbyTurnSpeed=720` · `aggroLeashBuffer=4` · `knockbackScale=1` · `attackWindUp=0.25` · `hitOnAnimationEvent=false` · `tintStateColors=true` · `walkColor` · `attackColor` · `dieColor` · `showHealthBar=true` · `showDamageText=true` · `damageTextOffset=(0,0.6,0)` · `hurtSFX` · `deathSFX` · `deathDestroyDelay=0.35` · `drawGizmos=true` |
 
 Target rescans every 0.5 s. Alert broadcast uses a 32-entry non-alloc buffer and falls back
 to all layers when `enemyLayerMask` is empty. The attack cooldown floor is 0.05 s.
+
+**Attack wind-up and visual states** — `StartAttack()` consumes the cooldown and runs the
+shared `attackWindUp` while movement is locked (`IsAttacking`). `PerformAttack` then runs
+and the state returns to Walk. With `rotateVisual=false` (default) the visual never spins;
+it only flips X toward the target, and `GetFacingAngle` returns 0 so ranged enemies can fire.
+`VisualState` (Idle/Walk/Attack/Die) tints the sprite (`walkColor`, `attackColor`,
+`dieColor`) as a placeholder; swap `SetVisualState` for Animator calls when clips exist.
+`hitOnAnimationEvent` makes melee skip its automatic hit so an Animation Event can call
+`EnemyMelee.AnimationDealDamage()` on the exact clip frame.
 
 **Physics movement** — steering is velocity matching expressed as an acceleration-limited
 `AddForce` (`moveAcceleration`, `stopAcceleration`), so external momentum from impulses and
@@ -146,7 +164,12 @@ clears the override.
 ### `class EnemyMelee : EnemyBase`
 | Kind | Member |
 | --- | --- |
+| Methods | `AnimationDealDamage()` — call from an attack-clip Animation Event |
 | Config | `attackSFX` |
+
+`EnemyMelee` also uses the shared `attackWindUp` from `EnemyBase` (0.25 s default) and locks
+movement while it runs. Tick `hitOnAnimationEvent` to skip the automatic hit so the
+Animation Event lands it on the exact frame.
 
 ### `class EnemyTanker : EnemyMelee`
 | Kind | Member |
@@ -159,13 +182,13 @@ prefers `PlayerTopDownMovement.ApplyKnockback`, then a dynamic `Rigidbody2D` imp
 ### `class EnemyRanged : EnemyBase`
 | Kind | Member |
 | --- | --- |
-| Config | `projectilePrefab` · `firePoint` (auto-finds a direct `FirePoint`, then `Visual/FirePoint`, then self) · `rotationSpeed=540` · `projectileSpeed=9` · `projectileLifetime=4` · `aimToleranceDegrees=8` · `projectileHitMask` · `fireSFX` |
+| Config | `projectilePrefab` · `firePoint` (auto-finds a direct `FirePoint`, then `Visual/FirePoint`, then self) · `rotationSpeed=540` · `projectileSpeed=9` · `projectileSpeedMultiplier=3` · `projectileLifetime=4` · `aimToleranceDegrees=8` · `projectileHitMask` · `fireSFX` |
 
 ### `class EnemyProjectile : MonoBehaviour`
 Requires: `Rigidbody2D` (adds a trigger `CircleCollider2D` if missing).
 | Kind | Member |
 | --- | --- |
-| Methods | `Initialize(float amount, Vector2 direction, float speed, float lifetime, GameObject shooter, LayerMask layers)` — `layers = 0` keeps the prefab's serialized `hitMask` |
+| Methods | `Initialize(float amount, Vector2 direction, float speed, float lifetime, GameObject shooter, LayerMask layers)` - `layers = 0` keeps the prefab's serialized `hitMask`; impact pushes the target by `damage * 0.24` over 0.15 s along the bullet's travel direction |
 | Config | `defaultLifetime=4` · `hitMask` · `impactEffect` · `rotateToDirection=true` |
 
 ### `class EnemyAlertUI : MonoBehaviour`
@@ -185,12 +208,12 @@ Shows once per `Idle → Standby` edge and never on `Attack`. `OnEnable` reports
 Properties (all read-only): `Vector2 Move` · `bool JumpPressed` · `bool JumpHeld` ·
 `Vector2 MouseScreenPosition` · `bool AttackPressed` · `bool AttackHeld` · `bool AttackReleased`
 
-### `class PlayerStats : MonoBehaviour, IDamageable`
+### `class PlayerStats : MonoBehaviour, IDamageable, IDamageableWithInfo`
 | Kind | Member |
 | --- | --- |
 | Events | `Action OnStatsUpdated` · `Action<float, float> OnHealthChanged` (current, max) · `Action OnPlayerDied` · `Action OnShieldBlocked` |
 | Properties | `float CurrentHealth { get; }` · `bool IsDead { get; }` · `bool IsAlive { get; }` · `int ShieldCharges { get; }` · `int MultiShotCount { get; }` |
-| Methods | `ApplyUpgrade(UpgradeData)` (Stat category only; MaxHealth also heals the gain) · `TakeDamage(float)` · `Heal(float)` · `ResetHealth()` · `SetShieldCharges(int)` · `SetMultiShotCount(int)` |
+| Methods | `ApplyUpgrade(UpgradeData)` (Stat category only; MaxHealth also heals the gain; saved to `RunState`) · `TakeDamage(float)` · `TakeDamage(DamageInfo)` (applies the payload's knockback through `PlayerTopDownMovement`) · `Heal(float)` · `ResetHealth()` · `SetShieldCharges(int)` · `SetMultiShotCount(int)` |
 | Stat getters | `GetMaxHealth()` · `GetAttackDamage()` · `GetMoveSpeed()` · `GetBulletSpeed()` · `GetBulletSize()` · `GetCritChance()` (clamped 0..1) · `GetCritDamage()` — `base × (1 + Σ bonuses)`, except `GetCritChance()` = `base + Σ bonuses` (flat) |
 | Config | `baseMaxHealth=100` · `baseAttackDamage=10` · `baseMoveSpeed=6` · `baseBulletSpeed=12` · `baseBulletSize=1` · `baseCritRate=0.10` · `baseCritDamage=1.5` · `invulnerabilityDuration=0.5` · `hurtSFX` · `deathSFX` |
 
@@ -198,7 +221,7 @@ Properties (all read-only): `Vector2 Move` · `bool JumpPressed` · `bool JumpHe
 Requires: `Rigidbody2D`, `PlayerInputReader`, `PlayerStats`.
 | Kind | Member |
 | --- | --- |
-| Properties | `Vector2 AimDirection { get; }` |
+| Properties | `Vector2 AimDirection { get; }` · `SpriteRenderer CharacterSprite { get; }` |
 | Methods | `SetChargeSpeedMultiplier(float)` · `ApplyKnockback(Vector2 direction, float distance, float duration)` · `Dash(Vector2 direction, float distance, float duration)` |
 | Config | `characterSprite` · `aimPivot` · `flipSpriteTowardMouse = true` |
 
@@ -209,21 +232,34 @@ Requires: `Rigidbody2D`, `PlayerInputReader`, `PlayerStats`.
 Requires: `PlayerStats`, `PlayerTopDownMovement`, `PlayerInputReader`.
 | Kind | Member |
 | --- | --- |
-| Events | `Action<ChargeTier, float> OnChargeProgress` (tier, 0..1 progress) |
-| Properties | `ChargeTier CurrentTier { get; }` · `bool IsCharging { get; }` · `float ChargeProgress { get; }` |
-| Config | `firePoint` · `projectilePrefab` · `fireSFX` · `multiShotSpread=12°` · `mediumTierTime=0.5` · `highTierTime=1.2` · `damageMultipliers={1, 1.5, 2.5}` · `bulletSpeedMultipliers={1, 1.3, 1.8}` · `playerMoveSpeedMultipliers={1, 0.7, 0.4}` · `knockbackDistances={0.25, 0.55, 1.0}` · `knockbackDuration=0.12` · `enemyKnockbackDistances={0.25, 0.7, 1.4}` · `enemyKnockbackDuration=0.14` |
+| Events | `Action<ChargeTier, float> OnChargeProgress` (tier, 0..1 progress) · `Action OnFired` · `Action<int, int> OnAmmoChanged` (current, magazine) |
+| Properties | `ChargeTier CurrentTier { get; }` · `bool IsCharging { get; }` · `float ChargeProgress { get; }` · `int Ammo { get; }` · `int MagazineSize { get; }` · `bool IsReloading { get; }` · `float ReloadProgress { get; }` |
+| Config | `firePoint` · `projectilePrefab` · `fireSFX` · `multiShotSpread=12°` · `mediumTierTime=0.5` · `highTierTime=1.2` · `damageMultipliers={1, 1.5, 2.5}` · `bulletSpeedMultipliers={1, 1.3, 1.8}` · `playerMoveSpeedMultipliers={1, 0.7, 0.4}` · `knockbackDistances={0.25, 0.55, 1.0}` · `knockbackDuration=0.12` · `enemyKnockbackDistances={0.25, 0.7, 1.4}` · `enemyKnockbackDuration=0.14` · `magazineSize=1` · `reloadDuration=2` |
 
 ### `class Projectile : MonoBehaviour`
 Requires: `Rigidbody2D`, `Collider2D` (trigger).
 | Kind | Member |
 | --- | --- |
 | Properties | `float Damage { get; }` · `bool IsCritical { get; }` · `float KnockbackDistance { get; }` · `float KnockbackDuration { get; }` |
-| Methods | `Initialize(float finalDamage, float finalSpeed, float scaleMultiplier, bool isCritical = false)` · `Initialize(float finalDamage, float finalSpeed, float scaleMultiplier, bool isCritical, float knockbackDistance, float knockbackDuration)` |
+| Methods | `Initialize(float finalDamage, float finalSpeed, float scaleMultiplier, bool isCritical = false)` · `Initialize(float finalDamage, float finalSpeed, float scaleMultiplier, bool isCritical, float knockbackDistance, float knockbackDuration, int maxHits = 1)` — `maxHits` 1 stops on the first enemy, higher values pierce |
 | Config | `lifeTime = 3` |
+
+`FixedUpdate` sweeps a `CircleCast` across the distance travelled since the last physics
+step, so high bullet speeds cannot tunnel through enemies; the trigger callback remains as a
+fallback and duplicates are ignored.
 
 The impact direction comes from the bullet's velocity (falling back to `transform.right`),
 so the push always follows the shot. Targets that only implement `IDamageable` receive the
 damage without knockback.
+
+### `enum PlayerAnimState`
+`Idle` · `Walk` · `Charge` · `Attack` · `Reload`
+
+### `class PlayerVisualState : MonoBehaviour`
+Added at runtime by `PlayerStats` when the prefab lacks one. Color placeholder for the
+player's animation states: `PlayerAnimState Current { get; }`. Priority: Attack (a brief
+`attackFlashDuration=0.12` flash after `OnFired`) > Reload > Charge > Walk > Idle.
+Config: `walkColor` · `chargeColor` · `attackColor` · `reloadColor` · `deadColor`.
 
 ### `class AimCameraTarget : MonoBehaviour` — `[DefaultExecutionOrder(10)]`
 Moves the transform a Cinemachine camera follows: stays on the player and leads toward the
@@ -296,7 +332,7 @@ Requires: `PlayerStats`, `PlayerTopDownMovement`, `PlayerInputReader`.
 | Kind | Member |
 | --- | --- |
 | Constants | `SlotCount = 3` |
-| Methods | `SkillSlotState GetSlot(int)` · `SkillBinding GetSlotBinding(int)` · `SetSlotBinding(int, SkillBinding)` — swaps on collision · `int IndexOfBinding(SkillBinding)` · `int FindSlot(SkillData)` · `bool IsOwned(SkillData)` · `int GetLevel(SkillData)` · `bool CanUpgrade(SkillData)` · `AssignSkill(int, SkillData)` — level 1, replaces · `UpgradeSkill(SkillData)` — +1 clamped · `ClearSlot(int)` · `bool TryActivate(int)` |
+| Methods | `SkillSlotState GetSlot(int)` · `SkillBinding GetSlotBinding(int)` · `SetSlotBinding(int, SkillBinding)` - swaps on collision, saved to `RunState` · `int IndexOfBinding(SkillBinding)` · `int FindSlot(SkillData)` · `bool IsOwned(SkillData)` · `int GetLevel(SkillData)` · `bool CanUpgrade(SkillData)` · `AssignSkill(int, SkillData)` - level 1, replaces, saved · `UpgradeSkill(SkillData)` - +1 clamped, saved · `ClearSlot(int)` · `bool TryActivate(int)` |
 | Config | `slotBindings = {Digit1, Digit2, Digit3}` · `shieldColor` · `shieldScale=1.5` |
 
 ---
@@ -325,7 +361,8 @@ Static: `StatUpgradeDefinition[] All` — the seven supported stat upgrades.
 ## Demo (`Assets/Scripts/Demo`)
 
 ### `class TrainingDummy : MonoBehaviour, IDamageable, IDamageableWithInfo`
-Requires: `Collider2D`.
+Requires: `Collider2D`. Prefab: `Assets/Prefabs/Targets/TrainingDummy.prefab` (sprite +
+`BoxCollider2D` + component).
 | Kind | Member |
 | --- | --- |
 | Events | `Action<TrainingDummy, float, float> Damaged` (dummy, current, max) · `Action<TrainingDummy> Killed` |
@@ -334,8 +371,11 @@ Requires: `Collider2D`.
 | Config | `maxHealth=25` · `body` · `healthyColor` · `deadColor` · `showHealthBar=true` · `showDamageText=true` · `damageTextOffset=(0, 0.15, 0)` |
 
 ### `class StageController : MonoBehaviour`
-`ForceWinStage()` — opens the upgrade screen immediately.
-Config: `upgradeUI` (auto-found) · `dummies` (auto-found).
+Per-level flow. Auto-finds every `TrainingDummy` and `EnemyBase` in the scene once at
+`Start`, opens the reward screen when the last one dies, then unlocks `exitZone` after
+`StageUpgradeUI.OnUpgradeApplied` fires.
+`ForceWinStage()` — opens the upgrade screen immediately (debug button).
+Config: `upgradeUI` (auto-found) · `exitZone` (auto-found, inactive at scene load).
 
 ### `class LevelBootstrap : MonoBehaviour`
 Promotes `MainMenu → Playing` on direct Play. Config: `promoteToPlayingOnDirectPlay = true`.
@@ -345,8 +385,10 @@ Requires: `Collider2D`. Ticks damage to `PlayerHealth`, falling back to `PlayerS
 Config: `damage=1` · `tickInterval=0.8`.
 
 ### `class GoalZone : MonoBehaviour`
-Requires: `Collider2D`. Fires `TriggerVictory` when a `PlayerHealth` enters.
-Config: `onlyOnce = true`.
+Requires: `Collider2D`. Level exit. Fires when a `PlayerStats` (top-down player) or
+`PlayerHealth` (platformer demo) enters: loads `nextSceneName`, or fires
+`GameManager.TriggerVictory()` when the name is empty.
+Config: `nextSceneName` (empty = end of run) · `onlyOnce = true`.
 
 ### `class DemoDebugButtons : MonoBehaviour`
 `DamagePlayer(int)` · `AddScore(int)` · `TriggerVictory()` · `TriggerGameOver()`
@@ -492,8 +534,14 @@ Constants: `StatsFolder = Assets/ScriptableObjects/Enemies` · `PrefabsFolder = 
 | Behavior | Reserves Player/Enemy/Obstacle layers at 8/9/10; creates missing stat assets and prefabs; preserves existing assets; sets the player prefab layer; optionally assigns Level_01 wall/player layers |
 
 ### `public static class LevelSceneOrganizer`
-`OrganizeLevelScene()` *[Tools/Organize Level Scene]* — groups the Level_01 Hierarchy by
-responsibility; one Undo step; repeatable.
+`OrganizeLevelScene()` *[Tools/Organize Level Scene]* — groups the open `Level_*` Hierarchy
+by responsibility; one Undo step; repeatable.
+
+### `public static class LevelUIPrefabSetup`
+`ExtractUI()` *[Tools/Roguelike Kit/Extract UI Prefabs]* — creates
+`Assets/Prefabs/UI/{HUD,PausePanel,GameOverPanel,UpgradePanel}.prefab`, adds a local
+`GameFlowUI` to button-bearing panels, and replaces the Canvas panels in Level_00/Level_01
+with prefab instances. Existing prefabs are reused; already-instanced panels are skipped.
 
 ### `internal static class JamSetupUtils`
 `EnsureFolder(string)` · `BeginWorkScene(out Scene, out bool)` / `EndWorkScene(Scene, Scene, bool)` ·

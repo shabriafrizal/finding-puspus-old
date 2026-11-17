@@ -65,8 +65,8 @@ Pure data, shared by the runtime fallback pool and the editor installer:
 
 ## The draft flow (`StageUpgradeUI`)
 
-`StageController` calls `OpenUpgradeScreen()` when the last dummy dies (or the Win Stage
-button calls it):
+`StageController` calls `OpenUpgradeScreen()` when the last dummy or enemy dies (or the
+Win Stage button calls it):
 
 1. Resolves the pool (`UpgradeLibrary.GetPool`), filters to *selectable* cards
    (stat cards always; skill cards only when new or upgradeable), and picks 3 at random
@@ -85,6 +85,12 @@ button calls it):
 Card labels: `STAT`, `ACTIVE • NEW`, or `ACTIVE • LV n → n+1`. Skill card descriptions
 show concrete numbers (dash distance, shield duration, bullet count, cooldown) at the
 current and next level.
+
+Picks are saved to `RunState`: `PlayerStats.ApplyUpgrade` captures the stat bonus block,
+and `SkillSlotController` captures the three slots (skill, level, keybinds) on every
+assign/upgrade/rebind. The next level's player object restores both in `Awake`, so a run
+keeps its build across scenes. Health, shield charges and Multi Shot timers are per-level
+and start fresh. `GameManager.StartNewGame` resets `RunState` for a new run.
 
 ---
 
@@ -163,7 +169,7 @@ with `IsEmpty / IsReady / IsActive`.
 
 ### Skill UI
 
-- **`SkillBarUI`** — bottom-center HUD strip authored in `Level_01` (`SkillBar` under `HUD`):
+- **`SkillBarUI`** - bottom-center HUD strip authored in the level scenes (`SkillBar` under `HUD`):
   three 150×150 icons (`Slot_1..3`, 24 px gap, anchored at y=200). `Awake` binds the
   `Icon`, `Glyph`, `Cooldown`, `Key`, `Name` and `Status` children by name; the strip is no
   longer built at runtime. Each icon shows the slot binding badge (`1`, `RMB`,

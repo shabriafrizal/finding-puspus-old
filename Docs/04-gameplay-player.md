@@ -89,9 +89,16 @@ Hold LMB to charge, release to fire toward the cursor. `[RequireComponent]` pull
   multiplies that bullet's damage by `GetCritDamage()` and flags the projectile.
 - **Recoil** — applied once per shot (not per bullet), opposite the aim direction. The
   charge tier's `enemyKnockbackDistances` value travels with each bullet instead.
+- **Pierce** — High-tier bullets pass through up to **3** enemies; Low/Medium stop on the
+  first hit. Walls always stop the bullet.
 - Fires `fireSFX` through `AudioManager`.
 - Losing focus mid-charge (button no longer held without a release edge) fires the shot
   instead of leaving the player permanently slowed; `OnDisable` also resets the charge.
+
+**Ammo & reload** (serialized): `magazineSize` = 1 and `reloadDuration` = 2 s. Every shot
+(including Multi Shot) spends one ammo. At zero the automatic reload starts; movement stays
+free but attack input is ignored until it finishes. Exposed as `Ammo`, `MagazineSize`,
+`IsReloading`, `ReloadProgress`; `OnAmmoChanged(current, max)` and `OnFired` notify listeners.
 
 **Event:** `OnChargeProgress(ChargeTier tier, float progress)` — drives `ChargeBarUI`.
 Fires with `(ChargeTier.None, 0)` on reset.
@@ -108,18 +115,32 @@ Straight-flying bullet. Prefab needs a `Rigidbody2D` (gravity 0) and a **trigger
 ```csharp
 public void Initialize(float finalDamage, float finalSpeed, float scaleMultiplier, bool isCritical = false)
 public void Initialize(float finalDamage, float finalSpeed, float scaleMultiplier,
-    bool isCritical, float knockbackDistance, float knockbackDuration)
+    bool isCritical, float knockbackDistance, float knockbackDuration, int maxHits = 1)
 ```
 
 - Sets `Damage` / `IsCritical` / `KnockbackDistance` / `KnockbackDuration`, scales the
   transform, launches along `transform.right`, self-destructs after `lifeTime` (3 s). The
-  short overload is kept for callers that do not want knockback.
+  short overload is kept for callers that do not want knockback. `maxHits` (1..3) controls
+  piercing; each distinct `IDamageable` is damaged once.
+- **No tunnelling:** every `FixedUpdate` sweeps a `CircleCast` from the previous physics
+  position to the current one and processes hits in order. The trigger callback is kept as
+  a fallback, and a per-target duplicate guard prevents double damage.
 - `OnTriggerEnter2D`: ignores the player (tag `Player`, `PlayerStats` or `PlayerHealth`
   in parents) and other `Projectile`s (so Multi Shot bullets don't destroy each other at
   the shared spawn point), damages the first `IDamageable` found in parents — via
   `IDamageableWithInfo.TakeDamage(DamageInfo)` when implemented (forwards the crit flag,
-  the impact direction and the charge-tier knockback), else `IDamageable.TakeDamage(float)`
-  — then destroys itself on *any* other hit.
+  the impact direction and the charge-tier knockback), else `IDamageable.TakeDamage(float)`.
+  A non-damageable collider (wall) destroys the bullet; after `maxHits` enemies it also
+  destroys itself.
+
+---
+
+## Player visual state (debug)
+
+`PlayerVisualState` is added at runtime by `PlayerStats` when the prefab lacks it. It tints
+the body sprite for **Idle / Walk / Charge / Attack / Reload** (priority: Attack flash >
+Reload > Charge > Walk > Idle). Colors are serialized on the component; `PlayerAnimState
+Current` exposes the state. Replace the color write with Animator state calls once clips exist.
 
 ---
 
@@ -189,13 +210,14 @@ Bullet Speed 12, Bullet Size 1, Crit Rate 10%, Crit Damage 150%.
 
 | Method | Behavior |
 | --- | --- |
-| `ApplyUpgrade(UpgradeData)` | Stat cards only (active skills are handled by `StageUpgradeUI`). A **Max Health** pick also heals the gained amount immediately |
-| `TakeDamage(float)` | Ignored while dead, during `invulnerabilityDuration` (0.5 s), or absorbed by a **Shield Charge** (one per hit). Plays `hurtSFX`; death plays `deathSFX` and triggers `GameManager.TriggerGameOver()` |
+| `ApplyUpgrade(UpgradeData)` | Stat cards only (active skills are handled by `StageUpgradeUI`). A **Max Health** pick also heals the gained amount immediately; the bonus is saved to `RunState` so it survives the next level |
+| `TakeDamage(float)` / `TakeDamage(DamageInfo)` | Ignored while dead, during `invulnerabilityDuration` (0.5 s), or absorbed by a **Shield Charge** (one per hit). Plays `hurtSFX`; death plays `deathSFX` and triggers `GameManager.TriggerGameOver()`. A `DamageInfo` with knockback also pushes the player through `PlayerTopDownMovement.ApplyKnockback` |
 | `Heal(float)` / `ResetHealth()` | Clamp to max; reset also clears shields/multishot and invulnerability |
 | `SetShieldCharges(int)` / `SetMultiShotCount(int)` | Written by `SkillSlotController` |
 
 `Awake` also calls `EnsureSkillSlots()` — adds a `SkillSlotController` when the prefab
-lacks one, so `1`/`2`/`3` always work.
+lacks one, so `1`/`2`/`3` always work. `Awake` also restores the run's stat bonuses from
+`RunState`, so picks made in an earlier level apply here.
 
 ---
 
@@ -203,6 +225,6 @@ lacks one, so `1`/`2`/`3` always work.
 
 `PlayerMovement` (acceleration + coyote time 0.1 s + jump buffer 0.12 s, overlap-circle
 ground check) and `PlayerHealth` (int health, static `OnHealthChanged`/`OnPlayerDied`
-events) belong to the original jam demo. They are **not used by Level_01** but remain
-working examples — `DamageOnTouch` and `GoalZone` still target `PlayerHealth` (with a
-`PlayerStats` fallback in `DamageOnTouch`).
+events) belong to the original jam demo. They are **not used by the level scenes** but
+remain working examples — `DamageOnTouch` still targets `PlayerHealth` (with a `PlayerStats`
+fallback), and `GoalZone` accepts either `PlayerStats` (top-down) or `PlayerHealth`.

@@ -15,32 +15,36 @@ finding-puspus/
 │   │   ├── EnemyAISetup.cs            Install Enemy AI + level layer setup
 │   │   ├── AimCameraSetup.cs          Install Aim Camera (Cinemachine follow rig)
 │   │   ├── LevelSceneOrganizer.cs     Organize Level Scene menu
+│   │   ├── LevelUIPrefabSetup.cs     Extract UI Prefabs menu (HUD/Pause/GameOver/Upgrade)
 │   │   └── JamSetupUtils.cs           Shared folder/scene/UI/serialization helpers
 │   ├── Prefabs/
 │   │   ├── Enemies/                   EnemyBase + Melee/Ranged/Tanker + EnemyProjectile
 │   │   ├── Player/RoguelikePlayer.prefab   Active top-down rig (Player layer)
-│   │   └── Projectiles/Projectile.prefab   Charged bullet
+│   │   ├── Projectiles/Projectile.prefab   Charged bullet
+│   │   ├── Targets/TrainingDummy.prefab    Reusable dummy (sprite + BoxCollider2D)
+│   │   └── UI/                             HUD / Pause / GameOver / Upgrade panel prefabs
 │   ├── ProjectSettings/             Owned by the Coffee UIEffect package (hard-coded path)
 │   ├── Resources/
 │   │   ├── [SYSTEMS].prefab         Persistent managers — MUST stay in Resources
 │   │   └── Skills/                  SkillData assets (created by Install Skill System)
 │   ├── Scenes/
 │   │   ├── MainMenu.unity           Build index 0
-│   │   └── Level_01.unity           Build index 1 — the roguelike arena
+│   │   ├── Level_00.unity           Build index 1 — tutorial arena (training dummies)
+│   │   └── Level_01.unity           Build index 2 — roguelike arena (enemies)
 │   ├── ScriptableObjects/
 │   │   ├── Enemies/                 EnemyStats_{Melee,Ranged,Tanker}.asset
 │   │   └── Upgrades/
 │   │       ├── Stats/               Upgrade_{MaxHealth, AttackDamage, MoveSpeed, …}.asset
 │   │       └── Active/              Upgrade_{Dash, BubbleShield, MultiShot}.asset
 │   ├── Scripts/                     Runtime code (Assembly-CSharp, global namespace)
-│   │   ├── Core/        GameState · Singleton · JamBootstrapper · GameManager · SceneLoader · AudioManager · OptionsManager
+│   │   ├── Core/        GameState · Singleton · JamBootstrapper · GameManager · SceneLoader · AudioManager · OptionsManager · RunState
 │   │   ├── Stats/       StatType · StatBlock
 │   │   ├── Combat/      IDamageable (+IDamageableWithInfo) · DamageInfo (+DamageMode)
 │   │   ├── Enemies/     EnemyState · EnemyStatsSO · EnemyBase · EnemyMelee · EnemyTanker · EnemyRanged · EnemyProjectile · EnemyAlertUI
-│   │   ├── Player/      PlayerInputReader · PlayerStats · PlayerTopDownMovement · PlayerChargeShooter (+ChargeTier) · Projectile · AimCameraTarget · PlayerMovement* · PlayerHealth*
+│   │   ├── Player/      PlayerInputReader · PlayerStats · PlayerTopDownMovement · PlayerChargeShooter (+ChargeTier) · Projectile · AimCameraTarget · PlayerVisualState · PlayerMovement* · PlayerHealth*
 │   │   ├── Skills/      SkillType+SkillDefinition · SkillData · SkillMath · SkillLibrary · SkillSlotController (+SkillSlotState) · SkillBinding
 │   │   ├── Upgrades/    UpgradeData (+UpgradeCategory) · StatUpgradeDefinition · UpgradeLibrary
-│   │   ├── Demo/        TrainingDummy · StageController · LevelBootstrap · DamageOnTouch* · GoalZone* · DemoDebugButtons*
+│   │   ├── Demo/        TrainingDummy · StageController · LevelBootstrap · GoalZone · DamageOnTouch* · DemoDebugButtons*
 │   │   └── UI/          SceneUIManager · GameFlowUI · OptionsUI · PlayerStatsUI · PlayerHealthUI* · StatsDebugUI · ChargeBarUI · StageUpgradeUI · UpgradeCardUI · SkillBarUI · SkillSlotPickerUI · SkillUIUtility · FloatingDamageTextSystem · FloatingDamageText (+DamageTextStyle) · EnemyHealthBarUI
 │   ├── Settings/
 │   │   ├── Rendering/   UniversalRP.asset (active), Renderer2D.asset, DefaultVolumeProfile.asset, URP GlobalSettings
@@ -53,7 +57,7 @@ finding-puspus/
 └── .opencode/skills/update-docs/    Doc-maintenance skill for AI agents
 ```
 
-\* = legacy platformer-demo components; compiled and functional, unused by Level_01.
+\* = legacy platformer-demo components; compiled and functional, unused by the level scenes.
 
 ## Hard-coded paths (do not move)
 
@@ -62,19 +66,22 @@ finding-puspus/
 | `Assets/Resources/[SYSTEMS].prefab` | `JamBootstrapper` | Loaded by name at boot |
 | `Assets/Resources/Skills/` | `SkillLibrary` | Scanned via `Resources.LoadAll<SkillData>("Skills")` |
 | `Assets/ProjectSettings/` | Coffee UIEffect package | Preset path is hard-coded in the package |
-| `Assets/Scenes/MainMenu.unity`, `Level_01.unity` | Builders / `GameFlowUI` | Scene names are constants in `JamStarterKitSetup`, `RoguelikeDemoBuilder`, `GameFlowUI` |
+| `Assets/Scenes/MainMenu.unity`, `Level_00.unity`, `Level_01.unity` | Builders / `GameFlowUI` / `GoalZone` | Scene names are serialized strings (`firstLevelSceneName`, `nextSceneName`) and builder constants |
 | `Assets/Art/PlaceholderSquare.png` | `JamSetupUtils.PlaceholderSpritePath` | Recreated when missing |
 
 ## Scenes
 
 | Scene | Build index | Purpose |
 | --- | --- | --- |
-| `MainMenu` | 0 | Start / Quit via `GameFlowUI` |
-| `Level_01` | 1 | Roguelike arena: player + 3 dummies + full UI. Direct-playable via `LevelBootstrap` |
+| `MainMenu` | 0 | Start / Quit via `GameFlowUI` (Start loads `Level_00`) |
+| `Level_00` | 1 | Tutorial arena: player + 3 training dummies + full UI. Clearing opens the reward, then the `GoalZone` loads `Level_01` |
+| `Level_01` | 2 | Roguelike arena: player + 3 `EnemyMelee` + full UI. Clearing opens the reward, then the exit finishes the run (no next scene yet) |
 
-Level_01 Hierarchy is grouped by responsibility (Environment / Gameplay / Cameras /
-UI Canvas / EventSystem) — see the tree in [01 — Overview](01-overview.md) and the root
-README. Restore it with **Tools > Organize Level Scene**.
+Both level scenes share the same layout: each gameplay script sits on its own root object
+(`StageController`, `LevelBootstrap`, `GoalZone`) and UI scripts stay on the Canvas.
+**Tools > Organize Level Scene** optionally groups them into
+Environment / Gameplay / Cameras / UI Canvas / EventSystem — see the tree in
+[01 — Overview](01-overview.md) and the root README.
 
 ## Prefabs
 
@@ -83,6 +90,8 @@ README. Restore it with **Tools > Organize Level Scene**.
 | `Resources/[SYSTEMS].prefab` | GameManager · SceneLoader (+fade canvas) · AudioManager · OptionsManager — `DontDestroyOnLoad` |
 | `Prefabs/Player/RoguelikePlayer.prefab` | Rigidbody2D + CircleCollider2D + input/stats/movement/shooter(/skills) + AimPivot(Gun, FirePoint) — `Player` layer |
 | `Prefabs/Projectiles/Projectile.prefab` | Rigidbody2D (gravity 0) + trigger Collider2D + `Projectile` |
+| `Prefabs/Targets/TrainingDummy.prefab` | SpriteRenderer + `BoxCollider2D` + `TrainingDummy` (health 25, auto health bar) |
+| `Prefabs/UI/{HUD,PausePanel,GameOverPanel,UpgradePanel}.prefab` | The four level UI panels; instanced in both levels by **Extract UI Prefabs**. Button-bearing panels carry their own `GameFlowUI` |
 | `Prefabs/Enemies/EnemyBase.prefab` | Enemy `Rigidbody2D` + `CircleCollider2D` + Visual + AlertUI world-space canvas |
 | `Prefabs/Enemies/EnemyMelee.prefab` | Prefab Variant + `EnemyMelee` + Melee stats |
 | `Prefabs/Enemies/EnemyRanged.prefab` | Prefab Variant + `EnemyRanged`, FirePoint, projectile + Ranged stats |
@@ -128,8 +137,8 @@ The enemy assets are generated by **Tools > Roguelike Kit > Install Enemy AI**
 
 ## Build & run
 
-- Play in-editor from either scene (see [01 — Overview](01-overview.md#quick-start)).
-- Standalone: **File > Build Profiles** (or Build Settings) — both scenes are listed and
-  enabled; `MainMenu` is the entry scene.
+- Play in-editor from any level scene (see [01 — Overview](01-overview.md#quick-start)).
+- Standalone: **File > Build Profiles** (or Build Settings) — `MainMenu`, `Level_00` and
+  `Level_01` are listed and enabled; `MainMenu` is the entry scene.
 - There is no command-line test suite; verification was done through automated
   standalone-player runs (results in the root README).

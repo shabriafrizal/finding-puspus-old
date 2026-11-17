@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using UnityEngine;
 
 /// <summary>Finite-state machine states shared by every enemy archetype.</summary>
@@ -15,6 +16,18 @@ public enum EnemyState
 
     /// <summary>Health reached zero. Used by the alert UI to clear immediately.</summary>
     Dead
+}
+
+/// <summary>
+/// Color-debug visual states. Swap the tint in <see cref="EnemyBase"/> for
+/// Animator states once sprite clips exist.
+/// </summary>
+public enum EnemyVisualState
+{
+    Idle,
+    Walk,
+    Attack,
+    Die
 }
 
 /// <summary>
@@ -72,6 +85,9 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, IDamageableWithInf
     [Range(0f, 2f)]
     [SerializeField] private float avoidanceStrength = 1f;
 
+    [Tooltip("Off keeps the sprite upright and flips it left/right. On rotates the visual root toward the target.")]
+    [SerializeField] private bool rotateVisual;
+
     [Header("Physics Movement")]
     [Tooltip("Acceleration used to reach the steering velocity (units/s²). Higher is snappier; " +
              "lower lets hits and collisions carry the enemy further before it regains control.")]
@@ -119,6 +135,20 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, IDamageableWithInf
     [SerializeField] private AudioClip deathSFX;
     [SerializeField] private float deathDestroyDelay = 0.35f;
 
+    [Header("Attack Timing")]
+    [Tooltip("Seconds between the attack decision and PerformAttack. Set 0 when an Animation Event lands the hit.")]
+    [Min(0f)]
+    [SerializeField] private float attackWindUp = 0.25f;
+
+    [Tooltip("Melee only: when on, PerformAttack does not deal damage; call AnimationDealDamage() from the attack clip's event.")]
+    [SerializeField] private bool hitOnAnimationEvent;
+
+    [Header("Debug Visual (color placeholders)")]
+    [SerializeField] private bool tintStateColors = true;
+    [SerializeField] private Color walkColor = new Color(0.65f, 0.85f, 1f);
+    [SerializeField] private Color attackColor = new Color(1f, 0.35f, 0.3f);
+    [SerializeField] private Color dieColor = new Color(0.25f, 0.25f, 0.3f);
+
     [Header("Debug")]
     [SerializeField] private bool drawGizmos = true;
 
@@ -127,16 +157,24 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, IDamageableWithInf
     private const float RoamArriveDistance = 0.3f;
     private const float MaxKnockbackSpeed = 40f;
 
+    // Player hit knockback: a 20-damage hit shoves ~4.8 units (2x the old 0.12).
+    private const float KnockbackPerDamage = 0.24f;
+    private const float HitKnockbackDuration = 0.15f;
+
     private readonly Collider2D[] alertHits = new Collider2D[AlertBufferSize];
 
     private Rigidbody2D body;
     private Collider2D bodyCollider;
+    private SpriteRenderer visualRenderer;
+    private Color idleColor = Color.white;
     private Transform target;
     private IDamageable targetDamageable;
     private Vector2 desiredVelocity;
     private float nextAttackTime;
     private float nextTargetScanTime;
     private bool isDead;
+    private bool isAttacking;
+    private Coroutine attackRoutine;
 
     // Roaming.
     private Vector2 homePosition;
@@ -164,6 +202,18 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, IDamageableWithInf
 
     /// <summary>True once health reached zero. Attacks, alerts and movement ignore dead enemies.</summary>
     public bool IsDead => isDead;
+
+    /// <summary>Color-debug state; replace with Animator states when clips exist.</summary>
+    public EnemyVisualState VisualState { get; private set; } = EnemyVisualState.Idle;
+
+    /// <summary>True while the shared attack wind-up is running (movement is locked).</summary>
+    protected bool IsAttacking => isAttacking;
+
+    /// <summary>Melee archetypes skip their automatic hit and wait for an Animation Event.</summary>
+    protected bool HitOnAnimationEvent => hitOnAnimationEvent;
+
+    /// <summary>Seconds the shared wind-up waits before PerformAttack.</summary>
+    protected virtual float AttackWindUp => attackWindUp;
 
     /// <summary>IDamageable contract. Player projectiles check this before applying damage.</summary>
     public bool IsAlive => !isDead;
@@ -232,6 +282,11 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, IDamageableWithInf
         }
 
         ResolveVisualRoot();
+
+        if (visualRenderer != null)
+            idleColor = visualRenderer.color;
+
+        SetVisualState(EnemyVisualState.Idle);
 
         if (stats == null)
         {
@@ -379,6 +434,12 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, IDamageableWithInf
     /// </summary>
     protected virtual void UpdateAttack()
     {
+        if (isAttacking)
+        {
+            StopMoving();
+            return;
+        }
+
         if (!IsTargetValid())
         {
             EnterIdle();
@@ -409,8 +470,39 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, IDamageableWithInf
         if (!IsAttackReady)
             return;
 
+        StartAttack();
+    }
+
+    /// <summary>
+    /// Consumes the cooldown and runs the shared wind-up. Movement stays locked
+    /// from here until <see cref="PerformAttack"/> returns.
+    /// </summary>
+    protected void StartAttack()
+    {
         ConsumeAttackCooldown();
-        PerformAttack();
+
+        if (attackRoutine != null)
+            StopCoroutine(attackRoutine);
+
+        attackRoutine = StartCoroutine(AttackRoutine());
+    }
+
+    private IEnumerator AttackRoutine()
+    {
+        isAttacking = true;
+        SetVisualState(EnemyVisualState.Attack);
+
+        if (AttackWindUp > 0f)
+            yield return new WaitForSeconds(AttackWindUp);
+
+        if (!isDead && !IsKnockedBack && IsTargetValid())
+            PerformAttack();
+
+        isAttacking = false;
+        attackRoutine = null;
+
+        if (!isDead)
+            SetVisualState(EnemyVisualState.Walk);
     }
 
     /// <summary>
@@ -597,6 +689,13 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, IDamageableWithInf
 
     protected virtual void OnDisable()
     {
+        if (attackRoutine != null)
+        {
+            StopCoroutine(attackRoutine);
+            attackRoutine = null;
+        }
+
+        isAttacking = false;
         desiredVelocity = Vector2.zero;
         knockbackTimeRemaining = 0f;
 
@@ -707,6 +806,15 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, IDamageableWithInf
         if (direction.sqrMagnitude < 0.0001f)
             return;
 
+        // Default: upright sprite, mirror only. No 360° spin.
+        if (!rotateVisual)
+        {
+            if (visualRenderer != null && Mathf.Abs(direction.x) > 0.0001f)
+                visualRenderer.flipX = direction.x < 0f;
+
+            return;
+        }
+
         Transform visual = visualRoot != null ? visualRoot : transform;
         float targetAngle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
         float angle = degreesPerSecond > 0f
@@ -722,6 +830,10 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, IDamageableWithInf
     protected float GetFacingAngle(Vector2 direction)
     {
         if (direction.sqrMagnitude < 0.0001f)
+            return 0f;
+
+        // Flipping is instantaneous, so a non-rotating visual is always "facing".
+        if (!rotateVisual)
             return 0f;
 
         Transform visual = visualRoot != null ? visualRoot : transform;
@@ -765,6 +877,27 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, IDamageableWithInf
         nextAttackTime = Time.time + Mathf.Max(0.05f, stats.AttackCooldown);
     }
 
+    /// <summary>
+    /// Deals one hit and pushes the receiver away, with the distance scaled by
+    /// the damage. Targets without <see cref="IDamageableWithInfo"/> still take
+    /// the damage and simply ignore the push.
+    /// </summary>
+    protected void DealDamage(IDamageable target, float amount, Vector2 direction)
+    {
+        if (target == null || amount <= 0f)
+            return;
+
+        if (target is IDamageableWithInfo detailed)
+        {
+            detailed.TakeDamage(new DamageInfo(
+                amount, DamageMode.Default, direction,
+                amount * KnockbackPerDamage, HitKnockbackDuration));
+            return;
+        }
+
+        target.TakeDamage(amount);
+    }
+
     /// <summary>Central state transition; enforces the dead guard and raises the UI event once.</summary>
     protected void SetState(EnemyState newState)
     {
@@ -781,6 +914,19 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, IDamageableWithInf
             StopMoving();
 
         StateChanged?.Invoke(State);
+
+        switch (newState)
+        {
+            case EnemyState.Dead:
+                SetVisualState(EnemyVisualState.Die);
+                break;
+            case EnemyState.Attack:
+                SetVisualState(EnemyVisualState.Walk);
+                break;
+            default:
+                SetVisualState(EnemyVisualState.Idle);
+                break;
+        }
     }
 
     /// <summary>Enters the one-shot alert reaction. The "!" fires from this transition only.</summary>
@@ -1030,12 +1176,43 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, IDamageableWithInf
 
     private void ResolveVisualRoot()
     {
-        if (visualRoot != null)
+        if (visualRoot == null)
+        {
+            SpriteRenderer sprite = GetComponentInChildren<SpriteRenderer>();
+            if (sprite != null)
+                visualRoot = sprite.transform;
+        }
+
+        if (visualRoot != null && visualRenderer == null)
+            visualRenderer = visualRoot.GetComponent<SpriteRenderer>();
+    }
+
+    /// <summary>
+    /// Color placeholder for the visual state. Replace the body of this method
+    /// with Animator.Play/CrossFade once enemy clips exist.
+    /// </summary>
+    protected void SetVisualState(EnemyVisualState state)
+    {
+        VisualState = state;
+
+        if (!tintStateColors || visualRenderer == null)
             return;
 
-        SpriteRenderer sprite = GetComponentInChildren<SpriteRenderer>();
-        if (sprite != null)
-            visualRoot = sprite.transform;
+        switch (state)
+        {
+            case EnemyVisualState.Walk:
+                visualRenderer.color = walkColor;
+                break;
+            case EnemyVisualState.Attack:
+                visualRenderer.color = attackColor;
+                break;
+            case EnemyVisualState.Die:
+                visualRenderer.color = dieColor;
+                break;
+            default:
+                visualRenderer.color = idleColor;
+                break;
+        }
     }
 
     private Vector3 GetDamageTextPosition()

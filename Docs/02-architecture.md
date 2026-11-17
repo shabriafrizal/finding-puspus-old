@@ -33,7 +33,7 @@ Editor Play / Player start
 │
 └─ First scene loads
      ├─ MainMenu: nothing to do — GameManager starts in GameState.MainMenu.
-     └─ Level_01: LevelBootstrap.Awake() sees CurrentState == MainMenu
+     └─ Level_00 / Level_01: LevelBootstrap.Awake() sees CurrentState == MainMenu
          and promotes the session to GameState.Playing (direct-Play support).
 ```
 
@@ -48,6 +48,15 @@ because `JamBootstrapper` loads it by name (`[SYSTEMS]`). It hosts:
 | `SceneLoader` | Async scene loads behind an unscaled screen fade (fade canvas is a child) |
 | `AudioManager` | Looping BGM source + pitch-randomized SFX source, routed to mixer groups |
 | `OptionsManager` | PlayerPrefs-backed volumes/fullscreen, applied to the AudioMixer in dB |
+
+## Run state across levels
+
+Every level is its own scene, so the player object and its `PlayerStats` / skill slots are
+rebuilt on load. `RunState` (static) carries the run: additive stat bonuses and the three
+skill slots (skill, level, keybinds). `PlayerStats.Awake` and `SkillSlotController.Awake`
+restore it; every upgrade/assign/rebind captures it; `GameManager.StartNewGame` clears it
+and `SubsystemRegistration` clears it between Play sessions. Health, shield charges and
+Multi Shot timers are intentionally per-level.
 
 ## Singleton pattern with domain-reload recovery
 
@@ -90,7 +99,9 @@ Projectile ──► IDamageable.TakeDamage ──┬─► TrainingDummy.Damage
                                        └─► FloatingDamageTextSystem.Spawn
 
 TrainingDummy.Killed / EnemyBase.Died ──► EnemyHealthBarUI.HideImmediately
-TrainingDummy.Killed ──► StageController ──► StageUpgradeUI.OpenUpgradeScreen()
+TrainingDummy.Killed / EnemyBase.Died ──► StageController ──► StageUpgradeUI.OpenUpgradeScreen()
+                                                              └─ card picked ──► GoalZone activates
+GoalZone ──► GameManager.LoadLevel(nextSceneName)  (empty = TriggerVictory)
 
 PlayerStats.OnPlayerDied ──► GameManager.TriggerGameOver()
 

@@ -18,7 +18,8 @@ what's missing and never overwrite values you already tuned.
 | **Tools > Roguelike Kit > Install Skill System** | `SkillSystemSetup.Install` | Creates the 3 `SkillData` assets in `Resources/Skills`, rebuilds the 7 stat + 3 skill `UpgradeData` assets, **deletes removed stats** (ProjectileSpeed, ChargeSpeed, LightFooted + empty Passive folder), adds `SkillSlotController` to the player prefab, and stamps `contentVersion` + the pool into Level_01's `StageUpgradeUI` |
 | **Tools > Roguelike Kit > Install Enemy AI** | `EnemyAISetup.Install` | Adds the Player/Enemy/Obstacle user layers, creates the three `EnemyStatsSO` assets and the five enemy prefabs (base + Melee/Ranged/Tanker variants + projectile), and puts the player prefab on the Player layer. Missing assets only; existing tuning is preserved |
 | **Tools > Roguelike Kit > Configure Enemy Layers In Level 01** | `EnemyAISetup.ConfigureLevelLayers` | Opens Level_01, puts every wall collider on `Obstacle` and the player instance on `Player`; saves only when something changed |
-| **Tools > Organize Level Scene** | `LevelSceneOrganizer.OrganizeLevelScene` | Regroups the open Level_01 Hierarchy by responsibility (Environment / Gameplay / Cameras / UI Canvas / EventSystem) and moves gameplay components off the Canvas. Single Undo step, safe to re-run; refuses to run in Prefab Mode or on other scenes |
+| **Tools > Organize Level Scene** | `LevelSceneOrganizer.OrganizeLevelScene` | Regroups the open `Level_*` Hierarchy by responsibility (Environment / Gameplay / Cameras / UI Canvas / EventSystem), gives gameplay scripts their own objects (`StageController`, `LevelBootstrap`, `GoalZone`) and leaves UI on the Canvas. Single Undo step, safe to re-run; refuses to run in Prefab Mode or on non-level scenes |
+| **Tools > Roguelike Kit > Extract UI Prefabs** | `LevelUIPrefabSetup.ExtractUI` | Creates `Assets/Prefabs/UI/{HUD,PausePanel,GameOverPanel,UpgradePanel}.prefab`, gives each button-bearing panel a local `GameFlowUI`, and replaces the four panels in Level_00/Level_01 with prefab instances. Existing prefabs are reused; panels already instanced are skipped |
 
 All menu actions refuse to run while entering Play Mode.
 
@@ -43,7 +44,9 @@ Generates the self-contained roguelike level: upgrade assets
 (`Assets/ScriptableObjects/Upgrades`; existing assets are re-synced from the builder
 definitions, missing ones are created), `Projectile.prefab` + `RoguelikePlayer.prefab`,
 the Level_01 arena (floor/walls/global 2D light), dummies, cameras and the full UI
-canvas. Path constants are public: `ScenePath`, `PlayerPrefabPath`, `ProjectilePrefabPath`,
+canvas. It puts `StageController` / `LevelBootstrap` on the Canvas and does not create a
+`GoalZone`; after a clean rebuild, run **Tools > Organize Level Scene** and add the exit
+trigger (see [05 — Combat](05-combat-and-enemies.md)). Path constants are public: `ScenePath`, `PlayerPrefabPath`, `ProjectilePrefabPath`,
 `UpgradesFolder`.
 
 ### JamDemoSceneBuilder (internal static)
@@ -87,8 +90,19 @@ instance, which preserves the variant link. See [12 — Enemy AI](12-enemy-ai.md
 
 ### LevelSceneOrganizer (public static)
 
-`OrganizeLevelScene()` — see table. Implementation uses `Undo.RegisterCreatedObjectUndo`
-/ grouping so the whole reorganization is one `Ctrl+Z`.
+`OrganizeLevelScene()` — see table. Works on any active `Level_*` scene, so the same
+grouping can be applied to Level_00 and Level_01. Only splits `StageController` /
+`LevelBootstrap` off the Canvas when they are still there, and reparents the `GoalZone`
+into `Gameplay/Systems`. Implementation uses `Undo.RegisterCreatedObjectUndo` / grouping
+so the whole reorganization is one `Ctrl+Z`.
+
+### LevelUIPrefabSetup (public static)
+
+`ExtractUI()` — see table. Opens both level scenes, saves existing work first, and writes
+the four panel prefabs with `PrefabUtility.SaveAsPrefabAssetAndConnect`. After conversion,
+`SceneUIManager` and `StageUpgradeUI` on the Canvas point at the prefab instances, and the
+panel prefabs each own their `GameFlowUI`. Re-running is safe: existing prefab assets are
+never overwritten and already-instanced panels are skipped.
 
 ## JamSetupUtils (internal static)
 

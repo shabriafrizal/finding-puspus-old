@@ -116,14 +116,17 @@ plumbing. For a new archetype (for example a charger):
 
 ## Add a level
 
-1. Copy Level_01 or build a scene with: a camera, a `LevelBootstrap`, a player prefab
-   instance, targets, and a UI canvas with `SceneUIManager` (+ `GameFlowUI` for buttons).
+1. Copy Level_00 or Level_01, or build a scene with: a camera, a `LevelBootstrap`, a
+   player prefab instance, targets, a `StageController` object, a `GoalZone` object, and a
+   UI canvas with `SceneUIManager` (+ `GameFlowUI` for buttons).
 2. Add it to **File > Build Settings**.
-3. Load it with `SceneLoader.Instance.LoadScene("Level_02")` or a `GameFlowUI.LoadScene`
-   button.
-4. Scene names are strings — if you rename `MainMenu`/`Level_01`, update the constants in
-   `JamStarterKitSetup`, `RoguelikeDemoBuilder`, `LevelSceneOrganizer` and the defaults
-   in `GameFlowUI`.
+3. Point the previous level's `GoalZone.nextSceneName` at it (leave the last level empty
+   to finish the run at `Victory`).
+4. `StageController` finds the targets and the `GoalZone` automatically; the exit stays
+   locked until the reward card is picked.
+5. Scene names are strings — if you rename `MainMenu`/`Level_00`/`Level_01`, update the
+   builder constants in `JamStarterKitSetup` and `RoguelikeDemoBuilder`, plus the
+   serialized `firstLevelSceneName` / `nextSceneName` fields.
 
 ## Add a UI panel
 
@@ -153,4 +156,4 @@ capped at 75%; durations scale up to +100% per level.
 1. Delete `Assets/Scenes/Level_01.unity` (the builder only creates it when missing).
 2. **Tools > Roguelike Kit > Build Level 01 (Roguelike)**
 3. **Tools > Roguelike Kit > Install Skill System**
-4. **Tools > Organize Level Scene** (optional tidy-up)
+4. **Tools > Organize Level Scene** (optional tidy-up; works on Level_00 too)

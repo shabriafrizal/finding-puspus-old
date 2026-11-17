@@ -1,18 +1,27 @@
 # 07 — UI Systems
 
 All UI code lives in `Assets/Scripts/UI`. Scene UI sits on the `UI Canvas` in each scene;
-persistent fade UI is a child of `[SYSTEMS]`; the skill HUD is authored in the scene, while
-skill menus and floating damage text are created at runtime when missing.
+persistent fade UI is a child of `[SYSTEMS]`; the skill HUD is authored in the HUD prefab
+(or the scene before extraction), while skill menus and floating damage text are created at
+runtime when missing.
 
-## Canvas organization (Level_01)
+## UI prefabs (level scenes)
+
+Run **Tools > Roguelike Kit > Extract UI Prefabs** once to turn the four Canvas children
+into prefab assets under `Assets/Prefabs/UI/` and replace them with prefab instances in both
+levels. Each button-bearing panel carries its own `GameFlowUI`, so button targets stay inside
+the prefab. After that, editing a prefab updates every level; `SceneUIManager` and
+`StageUpgradeUI` on the Canvas keep references to the instances.
+
+## Canvas organization (level scenes)
 
 ```text
 UI Canvas                     screen-space UI only
-├── UI Systems                SceneUIManager / StageUpgradeUI / GameFlowUI
-├── HUD                       health, charge bar, score, debug buttons, SkillBar
-├── PausePanel                resume / restart / menu / options sliders
-├── GameOverPanel             retry / main menu
-└── UpgradePanel              the 3-card draft (3 × UpgradeCardUI)
+├── UI Systems                SceneUIManager / StageUpgradeUI (GameFlowUI lives on the panels)
+├── HUD                       prefab instance — health, charge, score, Pause button, SkillBar
+├── PausePanel                prefab instance — resume / restart / menu / options sliders
+├── GameOverPanel             prefab instance — retry / main menu
+└── UpgradePanel              prefab instance — 3-card draft (3 × UpgradeCardUI)
 ```
 
 Gameplay managers never live on the Canvas. **Tools > Organize Level Scene** restores
