@@ -54,6 +54,8 @@ Whatever you add, follow these rules and the systems will cooperate:
    or drive a bar manually with `EnemyHealthBarUI.ApplyDamage(current, max)`.
 4. To make kills advance the stage, hook your wave manager into
    `StageUpgradeUI.OpenUpgradeScreen()` the way `StageController` does.
+5. Add `IProjectileBlocker` to the class declaration if player shots should stop on it
+   instead of piercing through (the `EnemyTanker` does this).
 
 ## Add an enemy archetype
 
@@ -146,8 +148,10 @@ capped at 75%; durations scale up to +100% per level.
 
 ## Replace the placeholder art
 
-- `Assets/Art/PlaceholderSquare.png` is the only art the systems depend on; swap in real
-  sprites on the prefabs (`RoguelikePlayer`, `Projectile`) and arena geometry.
+- `Assets/Art/PlaceholderSquare.png` is the only art the systems depend on; the player
+  (`Assets/Art/Sprite/Player`, wired into `PlayerVisualState` clips) and the enemy archetypes
+  (`EnemySpriteAnimator`) already use real sprites, and the projectile/arena can still be
+  swapped on their prefabs.
 - The Coffee UIEffect package is available for UI polish — its settings live in
   `Assets/ProjectSettings/` (do not move that folder).
 

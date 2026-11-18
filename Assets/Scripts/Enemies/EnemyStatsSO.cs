@@ -86,6 +86,33 @@ public class EnemyStatsSO : ScriptableObject
     public float Mass => mass;
     public float KnockbackResistance => knockbackResistance;
 
+    /// <summary>
+    /// Builds a tuning asset at runtime. Used by the final-boss spawner so the
+    /// fight works without a hand-authored asset; a serialized asset remains
+    /// the normal path for the placed enemy prefabs.
+    /// </summary>
+    public static EnemyStatsSO CreateRuntime(float maxHealth, float moveSpeed, float detectionRadius,
+        float deaggroRadius, float attackRange, float attackDamage, float attackCooldown,
+        float mass, float knockbackResistance)
+    {
+        EnemyStatsSO runtime = CreateInstance<EnemyStatsSO>();
+        runtime.name = "BossStats (runtime)";
+        runtime.maxHealth = Mathf.Max(1f, maxHealth);
+        runtime.moveSpeed = Mathf.Max(0f, moveSpeed);
+        runtime.roamRadius = 0f;
+        runtime.roamSpeedMultiplier = 0f;
+        runtime.roamPause = 0f;
+        runtime.detectionRadius = Mathf.Max(0f, detectionRadius);
+        runtime.deaggroRadius = Mathf.Max(0f, deaggroRadius);
+        runtime.alertBroadcastRadius = 0f;
+        runtime.attackRange = Mathf.Max(0f, attackRange);
+        runtime.attackDamage = Mathf.Max(0f, attackDamage);
+        runtime.attackCooldown = Mathf.Max(0.05f, attackCooldown);
+        runtime.mass = Mathf.Max(0.05f, mass);
+        runtime.knockbackResistance = Mathf.Clamp01(knockbackResistance);
+        return runtime;
+    }
+
     /// <summary>Keeps hand-edited assets inside sane bounds (Inspector validation).</summary>
     private void OnValidate()
     {

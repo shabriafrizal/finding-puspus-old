@@ -12,6 +12,7 @@ Maps every code area to the documents that describe it. When a file changes, upd
 | `Assets/Scripts/Core/SceneLoader.cs` | API, `03-core-systems.md`, `02-architecture.md` | Fade defaults (0.35/0.1), queue behavior |
 | `Assets/Scripts/Core/AudioManager.cs` | API, `03-core-systems.md` | Method signatures, pitch variance 0.08, mixer group names BGM/SFX |
 | `Assets/Scripts/Core/OptionsManager.cs` | API, `03-core-systems.md` | PlayerPrefs keys, DefaultVolume 0.8, MinVolume 0.0001, dB formula |
+| `Assets/Scripts/Core/SpriteYSorter.cs` | API, `07-ui-systems.md`, `12-enemy-ai.md` | CharacterBaseOrder 100, ordersPerUnit 8, HUD orders (bars 200, alert 210, damage text 300, particles 190, bullets 180) |
 | `Assets/Scripts/Stats/*` | API, `06-upgrades-and-skills.md` | StatType members, additive formula |
 | `Assets/Scripts/Combat/*` | API, `05-combat-and-enemies.md` | Interface signatures, DamageMode members, enemy code sample |
 | `Assets/Scripts/Enemies/*` | API, `05-combat-and-enemies.md`, `12-enemy-ai.md`, root README | FSM states/transitions, serialized defaults, layer masks, prefab guide, sample SO values |

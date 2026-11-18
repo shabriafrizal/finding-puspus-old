@@ -17,6 +17,12 @@ public class StageController : MonoBehaviour
     private int aliveCount;
     private bool cleared;
 
+    /// <summary>
+    /// Final-boss levels end through their own victory screen, so they turn the
+    /// upgrade draft off and leave the exit to that flow.
+    /// </summary>
+    public bool RewardOnClear { get; set; } = true;
+
     private void Start()
     {
         if (upgradeUI == null)
@@ -108,7 +114,7 @@ public class StageController : MonoBehaviour
 
         cleared = true;
 
-        if (upgradeUI != null)
+        if (RewardOnClear && upgradeUI != null)
             upgradeUI.OpenUpgradeScreen();
         else
             UnlockExit();

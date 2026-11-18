@@ -51,6 +51,10 @@ public class EnemyHealthBarUI : MonoBehaviour
 
     private static Sprite runtimeFillSprite;
 
+    // Above the character Y-sort band (SpriteYSorter), so a bar is never covered
+    // by a sprite standing in front of its enemy.
+    private const int SortingOrder = 200;
+
     private float timeSinceDamage;
     private Camera cachedCamera;
     private bool subscribed;
@@ -109,7 +113,7 @@ public class EnemyHealthBarUI : MonoBehaviour
 
         Canvas canvas = barObject.GetComponent<Canvas>();
         canvas.renderMode = RenderMode.WorldSpace;
-        canvas.sortingOrder = 10;
+        canvas.sortingOrder = SortingOrder;
 
         CanvasScaler scaler = barObject.GetComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
@@ -380,6 +384,11 @@ public class EnemyHealthBarUI : MonoBehaviour
         // fill and optional label).
         if (canvasGroup == null)
             canvasGroup = gameObject.AddComponent<CanvasGroup>();
+
+        // Prefab-authored bars keep their own canvas order; force the shared one.
+        Canvas canvas = GetComponent<Canvas>();
+        if (canvas != null)
+            canvas.sortingOrder = SortingOrder;
 
         if (healthFill == null)
         {

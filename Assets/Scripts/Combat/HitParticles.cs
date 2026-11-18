@@ -95,7 +95,7 @@ public static class HitParticles
 
         ParticleSystemRenderer renderer = host.GetComponent<ParticleSystemRenderer>();
         renderer.material = new Material(shader);
-        renderer.sortingOrder = 50;
+        renderer.sortingOrder = 190;
 
         particles.Play();
         created = particles;

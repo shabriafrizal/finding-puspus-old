@@ -136,7 +136,7 @@ internal static class JamSetupUtils
             return TMP_Settings.defaultFontAsset;
 
         return AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(
-            "Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset");
+            "Assets/Font/MochiyPopPOne-Regular.asset");
     }
 
     /// <summary>Creates a 1x1-metre white sprite asset used by the demo scene.</summary>

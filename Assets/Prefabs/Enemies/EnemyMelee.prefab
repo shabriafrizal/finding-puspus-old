@@ -20,17 +20,33 @@ PrefabInstance:
       propertyPath: m_LocalScale.z
       value: 0.28
       objectReference: {fileID: 0}
+    - target: {fileID: 119724959698525206, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
+      propertyPath: m_AdditionalShaderChannelsFlag
+      value: 25
+      objectReference: {fileID: 0}
+    - target: {fileID: 2786015870044385657, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
+      propertyPath: m_Sprite
+      value: 
+      objectReference: {fileID: -855298285791758126, guid: 9685ff4a156805f4ebecfabe3a11a65f, type: 3}
     - target: {fileID: 2786015870044385657, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
       propertyPath: m_Color.b
-      value: 0.28
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2786015870044385657, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
       propertyPath: m_Color.g
-      value: 0.25
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2786015870044385657, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
       propertyPath: m_Color.r
-      value: 0.88
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3497211819676086869, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
+      propertyPath: m_fontColor32.rgba
+      value: 4279917055
+      objectReference: {fileID: 0}
+    - target: {fileID: 3497211819676086869, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
       objectReference: {fileID: 0}
     - target: {fileID: 3638665699858840000, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
       propertyPath: m_LocalPosition.x
@@ -76,6 +92,18 @@ PrefabInstance:
       propertyPath: enemy
       value: 
       objectReference: {fileID: 5883815220788825238}
+    - target: {fileID: 8005288483765530075, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
+      propertyPath: m_PresetInfoIsWorld
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8723314365042328055, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8723314365042328055, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 9112791938334132313, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
       propertyPath: m_Name
       value: EnemyMelee
@@ -114,7 +142,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyMelee
   stats: {fileID: 11400000, guid: 9955aa6c1c6c4e540840d72aac4852e5, type: 2}
-  attackWindUp: 0.42
   playerTarget: {fileID: 0}
   enemyLayerMask:
     serializedVersion: 2
@@ -125,11 +152,30 @@ MonoBehaviour:
   visualRoot: {fileID: 3982836981301435010}
   avoidanceLookAhead: 1.2
   avoidanceStrength: 1
+  rotateVisual: 0
+  moveAcceleration: 60
+  stopAcceleration: 90
+  alertIndicatorDuration: 0.3
+  standbyHoldDuration: 0.15
+  standbyTurnSpeed: 720
+  aggroLeashBuffer: 4
+  knockbackScale: 1
+  showHealthBar: 1
   showDamageText: 1
-  damageTextOffset: {x: 0, y: 0.6, z: 0}
+  damageTextOffset: {x: 0.5, y: 0.6, z: 0}
   hurtSFX: {fileID: 0}
   deathSFX: {fileID: 0}
   deathDestroyDelay: 0.35
+  hitFlashColor: {r: 1, g: 0.25, b: 0.2, a: 1}
+  hitFlashDuration: 0.1
+  hitScale: 1.2
+  hitScaleDuration: 0.15
+  attackWindUp: 0.42
+  hitOnAnimationEvent: 0
+  tintStateColors: 1
+  walkColor: {r: 0.65, g: 0.85, b: 1, a: 1}
+  attackColor: {r: 1, g: 0.35, b: 0.3, a: 1}
+  dieColor: {r: 0.25, g: 0.25, b: 0.3, a: 1}
   drawGizmos: 1
   attackSFX: {fileID: 0}
 --- !u!114 &7429815630492718361
@@ -145,9 +191,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemySpriteAnimator
   idleFrames:
-  - {fileID: -5966878471107653870, guid: ee373740181ce1b4e8de0b4bb5ca287c, type: 3}
-  - {fileID: 7221042278984778660, guid: e58c10654fab28048a1f04cda57f44de, type: 3}
-  - {fileID: 514215159280882557, guid: 133bee79adb702b489b0c5ba7ddfeb64, type: 3}
+  - {fileID: -855298285791758126, guid: 9685ff4a156805f4ebecfabe3a11a65f, type: 3}
+  - {fileID: 6937817954938267909, guid: 65a8c98541e17c14e99372c7e22428c8, type: 3}
+  - {fileID: -6470460504253458178, guid: b071c1e25e6894745928d8f9ce82466d, type: 3}
+  - {fileID: -4178046375966092550, guid: 7cfa7e3599b1aeb46a75d47713ba41a4, type: 3}
+  - {fileID: -855298285791758126, guid: 9685ff4a156805f4ebecfabe3a11a65f, type: 3}
   walkFrames:
   - {fileID: -855298285791758126, guid: 2abe6cab5ff8d694dbb5bc002bd23b33, type: 3}
   - {fileID: 6937817954938267909, guid: ae4e36ee8cfa7524694fb735134428c1, type: 3}
@@ -161,3 +209,4 @@ MonoBehaviour:
   - {fileID: -1885566056237967409, guid: d0247c0d5ddd70e47802f3889f368a07, type: 3}
   framesPerSecond: 12
   walkSpeedThreshold: 0.15
+  targetRenderer: {fileID: 0}

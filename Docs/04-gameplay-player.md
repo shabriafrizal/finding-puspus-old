@@ -11,12 +11,13 @@ RoguelikePlayer (tag: Player)
  ├── CircleCollider2D
  ├── PlayerInputReader      [DefaultExecutionOrder(-100)]
  ├── PlayerStats            base stats + additive bonuses + health
- ├── PlayerTopDownMovement  Character Sprite / Aim Pivot assigned
+ ├── PlayerTopDownMovement  Character Sprite (Visual child) / Aim Pivot assigned
  ├── PlayerChargeShooter    Fire Point / Projectile Prefab assigned
  ├── SkillSlotController    added by the installer, or at runtime by PlayerStats
- └── AimPivot
-      ├── Gun (sprite)
-      └── FirePoint
+ ├── Visual (sprite, scale 0.28) — animated by PlayerVisualState on the root
+ ├── AimPivot
+ │    ├── Gun (sprite)
+ │    └── FirePoint
 ```
 
 Component order matters: `PlayerInputReader` runs first (`-100`), then movement reads
@@ -56,7 +57,7 @@ Dependency-free input sampling (new Input System, direct device reads).
 | Public API | Used by |
 | --- | --- |
 | `Vector2 AimDirection { get; }` | Charge shooter (recoil direction), Dash fallback |
-| `SetChargeSpeedMultiplier(float)` | `PlayerChargeShooter` while charging |
+| `SetChargeSpeedMultiplier(float)` | `PlayerChargeShooter` while charging or reloading |
 | `ApplyKnockback(Vector2, float, float)` | Shot recoil |
 | `Dash(Vector2, float, float)` | Dash skill |
 
@@ -90,15 +91,23 @@ Hold LMB to charge, release to fire toward the cursor. `[RequireComponent]` pull
 - **Recoil** — applied once per shot (not per bullet), opposite the aim direction. The
   charge tier's `enemyKnockbackDistances` value travels with each bullet instead.
 - **Pierce** — High-tier bullets pass through up to **3** enemies; Low/Medium stop on the
-  first hit. Walls always stop the bullet.
+  first hit. The first enemy takes full damage; every pierce after it takes **half** the
+  bullet's main damage. Walls always stop the bullet, and the `EnemyTanker`
+  (`IProjectileBlocker`) stops it too, even on a High-tier shot.
+- **Quill cost** — the player is the hedgehog and every shot throws one of her quills: it
+  spends `quillHealthCost` (5) HP through `PlayerStats.TrySpendHealth`, once per shot
+  (Multi Shot still costs 5 total). The cost ignores i-frames and Bubble Shield. A shot that
+  would leave her at 0 HP is refused, and dropping to that range mid-charge cancels the
+  charge, so her own quills can never kill her.
 - Fires `fireSFX` through `AudioManager`.
 - Losing focus mid-charge (button no longer held without a release edge) fires the shot
   instead of leaving the player permanently slowed; `OnDisable` also resets the charge.
 
-**Ammo & reload** (serialized): `magazineSize` = 1 and `reloadDuration` = 2 s. Every shot
-(including Multi Shot) spends one ammo. At zero the automatic reload starts; movement stays
-free but attack input is ignored until it finishes. Exposed as `Ammo`, `MagazineSize`,
-`IsReloading`, `ReloadProgress`; `OnAmmoChanged(current, max)` and `OnFired` notify listeners.
+**Ammo & reload** (serialized): `magazineSize` = 1, `reloadDuration` = 2 s and
+`reloadMoveSpeedMultiplier` = 0.5. Every shot (including Multi Shot) spends one ammo. At zero
+the automatic reload starts; attack input is ignored and movement is slowed to 0.5× until it
+finishes. Exposed as `Ammo`, `MagazineSize`, `IsReloading`, `ReloadProgress` (the latter
+drives `ReloadBarUI`); `OnAmmoChanged(current, max)` and `OnFired` notify listeners.
 
 **Event:** `OnChargeProgress(ChargeTier tier, float progress)` — drives `ChargeBarUI`.
 Fires with `(ChargeTier.None, 0)` on reset.
@@ -121,7 +130,8 @@ public void Initialize(float finalDamage, float finalSpeed, float scaleMultiplie
 - Sets `Damage` / `IsCritical` / `KnockbackDistance` / `KnockbackDuration`, scales the
   transform, launches along `transform.right`, self-destructs after `lifeTime` (3 s). The
   short overload is kept for callers that do not want knockback. `maxHits` (1..3) controls
-  piercing; each distinct `IDamageable` is damaged once.
+  piercing; each distinct `IDamageable` is damaged once. The first target takes the full
+  `Damage`; each pierced target beyond it takes half (`PierceDamageMultiplier` 0.5).
 - **No tunnelling:** every `FixedUpdate` sweeps a `CircleCast` from the previous physics
   position to the current one and processes hits in order. The trigger callback is kept as
   a fallback, and a per-target duplicate guard prevents double damage.
@@ -135,19 +145,33 @@ public void Initialize(float finalDamage, float finalSpeed, float scaleMultiplie
 
 ---
 
-## Player visual state (debug)
+## Player visual state
 
-`PlayerVisualState` is added at runtime by `PlayerStats` when the prefab lacks it. It tints
-the body sprite for **Idle / Walk / Charge / Attack / Reload** (priority: Attack flash >
-Reload > Charge > Walk > Idle). Colors are serialized on the component; `PlayerAnimState
-Current` exposes the state. Replace the color write with Animator state calls once clips exist.
+`PlayerVisualState` is added at runtime by `PlayerStats` when the prefab lacks it. It plays
+the player's sprite flipbook for **Idle / Walk / Charge / Attack / Reload** (priority:
+Attack > Reload > Charge > Walk > Idle), with `PlayerAnimState Current` exposing the state.
+Idle, Walk, Charge and Reload loop; Attack plays once per shot and holds its last frame.
+
+- **Clips** — `idleFrames` (4) · `walkFrames` (4) · `chargeFrames` (2) · `attackFrames` (4) ·
+  `reloadFrames` (3) on the player prefab. Idle is also the death pose. Charge uses its own
+  aim/strained attack poses (pulling the quill back), so it never shows a reload frame; there
+  is no dedicated charge art yet. Reload loops for the whole 2 s reload and keeps playing even
+  while the player moves — the same clip logic as Charge.
+- **Frame rates** — `framesPerSecond` (10) for idle/walk/attack, `chargeFramesPerSecond` (4)
+  and `reloadFramesPerSecond` (5) for the slower, deliberate charge and reload loops.
+- **Attack window** — `OnFired` extends the Attack state to the clip's own length
+  (`attackFrames.Length / framesPerSecond`, at least `attackFlashDuration`) and restarts the
+  clip, so a shot always shows the full recoil sequence.
+- **Fallback** — when no clips are assigned, the component keeps the color placeholder:
+  `walkColor` · `chargeColor` · `attackColor` · `reloadColor` · `deadColor` (state tints).
+  The shipped prefab uses a `Visual` child (scale 0.28) so the 100-PPU art renders at about
+  1.3 units tall, matching the enemy sprites.
 
 **Hit feedback** — `PlayerStats.TakeDamage` calls `PlayerVisualState.Flash()`: the sprite
-blends `hitColor` over the current state color for `hitFlashDuration` (0.1 s), pops to
+blends `hitColor` over the current clip for `hitFlashDuration` (0.1 s), pops to
 `hitScale` (1.12×) before returning over `hitScaleDuration` (0.15 s), and fires
-`HitParticles.Burst` on the body. The pop writes the body
-sprite's transform scale, which on the shipped prefab is the player root (collider included),
-so keep `hitScale` small.
+`HitParticles.Burst` on the body. The pop writes the visual sprite's transform scale, so on
+the shipped prefab it only pops the `Visual` child, not the collider.
 
 ---
 
@@ -198,6 +222,14 @@ used by player projectiles.
 **Base stats (serialized):** Max Health 100, Attack Damage 10, Move Speed 6,
 Bullet Speed 12, Bullet Size 1, Crit Rate 10%, Crit Damage 150%.
 
+**Regeneration (serialized):** `regenAmount` 1 HP every `regenInterval` 5 s while
+injured. The timer only runs below max health (a full-health player waits a fresh
+interval after the next hit) and freezes during pauses because it uses `Time.deltaTime`.
+
+**Kill reward (serialized):** `healthPerKill` 10 HP restored per kill, capped at max
+health. `PlayerStats` listens to the global `KillEvents.EnemyKilled` (subscribed in
+`OnEnable`), so every target counts — enemies, runtime-spawned bosses and training dummies.
+
 **Dynamic getters** — `base × (1 + Σ picked bonuses)`, except Crit Rate which is flat
 `base + Σ picked bonuses`:
 
@@ -220,6 +252,7 @@ Bullet Speed 12, Bullet Size 1, Crit Rate 10%, Crit Damage 150%.
 | `ApplyUpgrade(UpgradeData)` | Stat cards only (active skills are handled by `StageUpgradeUI`). A **Max Health** pick also heals the gained amount immediately; the bonus is saved to `RunState` so it survives the next level |
 | `TakeDamage(float)` / `TakeDamage(DamageInfo)` | Ignored while dead, during `invulnerabilityDuration` (0.5 s), or absorbed by a **Shield Charge** (one per hit). Plays `hurtSFX`; death plays `deathSFX` and triggers `GameManager.TriggerGameOver()`. A `DamageInfo` with knockback also pushes the player through `PlayerTopDownMovement.ApplyKnockback` |
 | `Heal(float)` / `ResetHealth()` | Clamp to max; reset also clears shields/multishot and invulnerability |
+| `TrySpendHealth(float)` | Pays an attack cost (quill: 5 HP). Bypasses i-frames and shields; returns `false` when the cost would leave 0 HP (or she is already dead), so the shot is never taken |
 | `SetShieldCharges(int)` / `SetMultiShotCount(int)` | Written by `SkillSlotController` |
 
 `Awake` also calls `EnsureSkillSlots()` — adds a `SkillSlotController` when the prefab

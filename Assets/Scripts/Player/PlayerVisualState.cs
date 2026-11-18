@@ -1,6 +1,6 @@
 using UnityEngine;
 
-/// <summary>Debug visual states for the player; swap the tint for Animator states later.</summary>
+/// <summary>Player animation states, highest priority first: Attack, Reload, Charge, Walk, Idle.</summary>
 public enum PlayerAnimState
 {
     Idle,
@@ -11,21 +11,50 @@ public enum PlayerAnimState
 }
 
 /// <summary>
-/// Color placeholder for the player's animation states because there are no
-/// clips yet. Priority: Attack (brief shot flash) > Reload > Charge > Walk > Idle.
-/// Replace <see cref="Apply"/>'s color write with Animator.Play/CrossFade when
-/// sprite animations are added.
+/// Drives the player's sprite flipbook: Idle / Walk / Charge / Attack / Reload
+/// each play their own clip (charge uses the aim/strain poses, separate from the
+/// reload poses), and death freezes on the idle clip tinted dark. Attack plays
+/// once per shot and holds its last frame; the rest loop. With no clips assigned
+/// the component keeps the old color-tint placeholder, so unsculpted prefabs
+/// still work.
 /// </summary>
 public class PlayerVisualState : MonoBehaviour
 {
+    [Header("Sprite Clips (optional)")]
+    [Tooltip("Loops while the player stands still (also used for death).")]
+    [SerializeField] private Sprite[] idleFrames;
+    [SerializeField] private Sprite[] walkFrames;
+
+    [Tooltip("Loops while the attack button is held. Falls back to idle/walk when empty.")]
+    [SerializeField] private Sprite[] chargeFrames;
+
+    [Tooltip("Plays once per shot and holds the last frame until the shot state ends.")]
+    [SerializeField] private Sprite[] attackFrames;
+
+    [Tooltip("Loops for the whole reload, like the charge loop.")]
+    [SerializeField] private Sprite[] reloadFrames;
+
+    [Header("Playback")]
+    [Min(1f)]
+    [SerializeField] private float framesPerSecond = 10f;
+
+    [Tooltip("Slower rate for the held-charge effort loop.")]
+    [Min(1f)]
+    [SerializeField] private float chargeFramesPerSecond = 5f;
+
+    [Tooltip("Slower rate so the reload reads as one deliberate cycle.")]
+    [Min(1f)]
+    [SerializeField] private float reloadFramesPerSecond = 5f;
+
     [Header("Colors")]
+    [Tooltip("Fallback tints used only when the matching clip is empty.")]
     [SerializeField] private Color walkColor = new Color(0.65f, 0.85f, 1f);
     [SerializeField] private Color chargeColor = new Color(1f, 0.9f, 0.35f);
     [SerializeField] private Color attackColor = new Color(1f, 0.35f, 0.3f);
     [SerializeField] private Color reloadColor = new Color(0.55f, 0.55f, 0.6f);
     [SerializeField] private Color deadColor = new Color(0.25f, 0.25f, 0.3f);
 
-    [Tooltip("How long the shot flash stays red after firing.")]
+    [Tooltip("How long the shot flash stays red after firing when no attack clip is assigned.")]
     [Min(0f)]
     [SerializeField] private float attackFlashDuration = 0.12f;
 
@@ -54,8 +83,21 @@ public class PlayerVisualState : MonoBehaviour
     private float hitScaleTimeRemaining;
     private Transform scaleTarget;
     private Vector3 baseScale = Vector3.one;
+    private Sprite[] clip;
+    private float frameDuration = 0.1f;
+    private float frameTimer;
+    private int frameIndex;
+    private bool oneShot;
 
     public PlayerAnimState Current { get; private set; }
+
+    /// <summary>True once any clip has frames. Without clips the tint placeholder is used.</summary>
+    public bool HasClips =>
+        (idleFrames != null && idleFrames.Length > 0) ||
+        (walkFrames != null && walkFrames.Length > 0) ||
+        (chargeFrames != null && chargeFrames.Length > 0) ||
+        (attackFrames != null && attackFrames.Length > 0) ||
+        (reloadFrames != null && reloadFrames.Length > 0);
 
     private void Awake()
     {
@@ -71,7 +113,11 @@ public class PlayerVisualState : MonoBehaviour
 
         if (body != null)
         {
-            idleColor = body.color;
+            // Clip art is drawn with its own colors; the tint only stays for hit/death.
+            idleColor = HasClips ? Color.white : body.color;
+            if (HasClips)
+                body.color = Color.white;
+
             scaleTarget = body.transform;
             baseScale = scaleTarget.localScale;
         }
@@ -97,25 +143,33 @@ public class PlayerVisualState : MonoBehaviour
 
         if (stats.IsDead)
         {
-            Apply(PlayerAnimState.Idle, deadColor);
+            Apply(PlayerAnimState.Idle);
+            body.color = Tint(deadColor);
             return;
         }
 
+        AdvanceFrames(Time.deltaTime);
+
         if (Time.time < attackUntil)
-            Apply(PlayerAnimState.Attack, attackColor);
+            Apply(PlayerAnimState.Attack);
         else if (shooter != null && shooter.IsReloading)
-            Apply(PlayerAnimState.Reload, reloadColor);
+            Apply(PlayerAnimState.Reload);
         else if (shooter != null && shooter.IsCharging)
-            Apply(PlayerAnimState.Charge, chargeColor);
-        else if (input != null && input.Move.sqrMagnitude > 0.01f)
-            Apply(PlayerAnimState.Walk, walkColor);
+            Apply(PlayerAnimState.Charge);
+        else if (IsMoving)
+            Apply(PlayerAnimState.Walk);
         else
-            Apply(PlayerAnimState.Idle, idleColor);
+            Apply(PlayerAnimState.Idle);
     }
 
     private void HandleFired()
     {
-        attackUntil = Time.time + attackFlashDuration;
+        attackUntil = Time.time + AttackDuration;
+
+        // Restart on every shot; Update's repeated Apply would otherwise keep
+        // the clip that already finished.
+        if (HasClips)
+            SetClip(attackFrames, true);
     }
 
     /// <summary>Red flash and scale pop for one hit. Called by PlayerStats.</summary>
@@ -141,17 +195,136 @@ public class PlayerVisualState : MonoBehaviour
         scaleTarget.localScale = baseScale * (1f + (hitScale - 1f) * Mathf.Sin(progress * Mathf.PI));
     }
 
-    private void Apply(PlayerAnimState state, Color? color = null)
+    private void Apply(PlayerAnimState state)
     {
         Current = state;
 
         if (body == null)
             return;
 
-        Color baseColor = color ?? idleColor;
+        if (!HasClips)
+        {
+            body.color = Tint(ColorFor(state));
+            return;
+        }
+
+        SetClip(ClipFor(state));
+        body.color = Tint(Color.white);
+    }
+
+    private Sprite[] ClipFor(PlayerAnimState state)
+    {
+        switch (state)
+        {
+            case PlayerAnimState.Walk:
+                return walkFrames;
+            case PlayerAnimState.Attack:
+                return attackFrames;
+            case PlayerAnimState.Reload:
+                return reloadFrames != null && reloadFrames.Length > 0
+                    ? reloadFrames
+                    : LocomotionClip;
+            case PlayerAnimState.Charge:
+                return chargeFrames != null && chargeFrames.Length > 0
+                    ? chargeFrames
+                    : LocomotionClip;
+            default:
+                return idleFrames;
+        }
+    }
+
+    private Sprite[] LocomotionClip =>
+        IsMoving ? walkFrames : idleFrames;
+
+    private bool IsMoving =>
+        input != null && input.Move.sqrMagnitude > 0.01f;
+
+    private Color ColorFor(PlayerAnimState state)
+    {
+        switch (state)
+        {
+            case PlayerAnimState.Walk:
+                return walkColor;
+            case PlayerAnimState.Charge:
+                return chargeColor;
+            case PlayerAnimState.Attack:
+                return attackColor;
+            case PlayerAnimState.Reload:
+                return reloadColor;
+            default:
+                return idleColor;
+        }
+    }
+
+    private float AttackDuration
+    {
+        get
+        {
+            if (!HasClips || attackFrames == null)
+                return attackFlashDuration;
+
+            return Mathf.Max(attackFlashDuration, attackFrames.Length / Mathf.Max(1f, framesPerSecond));
+        }
+    }
+
+    private void SetClip(Sprite[] frames, bool restart = false)
+    {
+        if (body == null || frames == null || frames.Length == 0 || (!restart && frames == clip))
+            return;
+
+        clip = frames;
+        frameIndex = 0;
+        frameTimer = 0f;
+        frameDuration = 1f / Mathf.Max(1f, FrameRateFor(frames));
+        oneShot = frames == attackFrames;
+        body.sprite = clip[0];
+    }
+
+    /// <summary>Charge and reload run slower than the locomotion/attack clips.</summary>
+    private float FrameRateFor(Sprite[] frames)
+    {
+        if (frames != null && frames == chargeFrames)
+            return chargeFramesPerSecond;
+
+        if (frames != null && frames == reloadFrames)
+            return reloadFramesPerSecond;
+
+        return framesPerSecond;
+    }
+
+    private void AdvanceFrames(float deltaTime)
+    {
+        if (clip == null || clip.Length <= 1)
+            return;
+
+        frameTimer += deltaTime;
+
+        while (frameTimer >= frameDuration)
+        {
+            frameTimer -= frameDuration;
+            frameIndex++;
+
+            if (frameIndex >= clip.Length)
+            {
+                if (oneShot)
+                {
+                    frameIndex = clip.Length - 1;
+                    frameTimer = 0f;
+                    break;
+                }
+
+                frameIndex = 0;
+            }
+
+            body.sprite = clip[frameIndex];
+        }
+    }
+
+    private Color Tint(Color baseColor)
+    {
         float flash = hitFlashDuration > 0f ? (hitFlashUntil - Time.time) / hitFlashDuration : 0f;
 
-        body.color = flash > 0f
+        return flash > 0f
             ? Color.Lerp(baseColor, hitColor, Mathf.Clamp01(flash))
             : baseColor;
     }

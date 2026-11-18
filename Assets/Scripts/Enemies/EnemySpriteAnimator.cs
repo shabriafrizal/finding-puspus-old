@@ -8,7 +8,9 @@ using UnityEngine;
 ///
 /// There is no death art, so <see cref="EnemyVisualState.Die"/> freezes on the
 /// current frame until the object is destroyed. Assign the frame arrays on the
-/// prefab variant: Cacing on EnemyMelee, Kelinci on EnemyRanged.
+/// prefab variant: Cacing on EnemyMelee, Kelinci on EnemyRanged. The boss keeps
+/// this component on its visual child (Resources/Boss/BossVisual) with the Kura
+/// Kura clips, so the Rigidbody2D is looked up on the parent.
 /// </summary>
 public class EnemySpriteAnimator : MonoBehaviour
 {
@@ -41,6 +43,10 @@ public class EnemySpriteAnimator : MonoBehaviour
     private void Awake()
     {
         body = GetComponent<Rigidbody2D>();
+
+        // The boss keeps this on the visual child; its Rigidbody2D is on the root.
+        if (body == null)
+            body = GetComponentInParent<Rigidbody2D>();
 
         if (targetRenderer == null)
             targetRenderer = GetComponentInChildren<SpriteRenderer>();

@@ -60,16 +60,20 @@ PrefabInstance:
       value: 0.32
       objectReference: {fileID: 0}
     - target: {fileID: 2786015870044385657, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
+      propertyPath: m_Sprite
+      value: 
+      objectReference: {fileID: -855298285791758126, guid: 5855c20bf35c7f249a08a68cb960bc7c, type: 3}
+    - target: {fileID: 2786015870044385657, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
       propertyPath: m_Color.b
-      value: 0.96
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2786015870044385657, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
       propertyPath: m_Color.g
-      value: 0.42
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2786015870044385657, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
       propertyPath: m_Color.r
-      value: 0.66
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3497211819676086869, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
       propertyPath: m_fontColor32.rgba
@@ -123,6 +127,26 @@ PrefabInstance:
       propertyPath: enemy
       value: 
       objectReference: {fileID: 72099792856518973}
+    - target: {fileID: 7529635636915495405, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
+      propertyPath: worldOffset.x
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 7529635636915495405, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
+      propertyPath: worldOffset.y
+      value: 0.6
+      objectReference: {fileID: 0}
+    - target: {fileID: 8005288483765530075, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
+      propertyPath: m_PresetInfoIsWorld
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8723314365042328055, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8723314365042328055, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 9112791938334132313, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
       propertyPath: m_Name
       value: EnemyRanged
@@ -183,6 +207,10 @@ MonoBehaviour:
   hurtSFX: {fileID: 0}
   deathSFX: {fileID: 0}
   deathDestroyDelay: 0.35
+  hitFlashColor: {r: 1, g: 0.25, b: 0.2, a: 1}
+  hitFlashDuration: 0.1
+  hitScale: 1.2
+  hitScaleDuration: 0.15
   attackWindUp: 0.42
   hitOnAnimationEvent: 0
   tintStateColors: 1

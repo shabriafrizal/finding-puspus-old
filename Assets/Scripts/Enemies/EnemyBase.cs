@@ -172,6 +172,10 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, IDamageableWithInf
     private const float RoamArriveDistance = 0.3f;
     private const float MaxKnockbackSpeed = 40f;
 
+    // Vertical-ish aim: below this |x| the sprite keeps its last facing. Without
+    // it, physics jitter around x = 0 flips the sprite every frame.
+    private const float FacingFlipDeadzone = 0.15f;
+
     // Player hit knockback: a 20-damage hit shoves ~4.8 units (2x the old 0.12).
     private const float KnockbackPerDamage = 0.24f;
     private const float HitKnockbackDuration = 0.15f;
@@ -213,8 +217,26 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, IDamageableWithInf
     // Knockback.
     private float knockbackTimeRemaining;
 
+    // Wall-slide side. Remembered so a head-on approach (dot ≈ 0) cannot flip
+    // the avoidance tangent every frame and make the enemy shake left/right.
+    private float avoidanceSide = 1f;
+
     /// <summary>Tuning asset assigned in the Inspector.</summary>
     public EnemyStatsSO Stats => stats;
+
+    /// <summary>Runtime spawners inject tuning here while the object is still inactive.</summary>
+    public void SetStatsForRuntime(EnemyStatsSO runtimeStats)
+    {
+        stats = runtimeStats;
+    }
+
+    /// <summary>Runtime spawners can restyle the placeholder tint per visual state.</summary>
+    protected void SetStateColors(Color walk, Color attack, Color die)
+    {
+        walkColor = walk;
+        attackColor = attack;
+        dieColor = die;
+    }
 
     /// <summary>Current state of the finite state machine.</summary>
     public EnemyState State { get; private set; } = EnemyState.Idle;
@@ -302,12 +324,17 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, IDamageableWithInf
 
         ResolveVisualRoot();
 
-        visualAnimator = GetComponent<EnemySpriteAnimator>();
+        // Search children too: the boss keeps its animator on the visual child.
+        visualAnimator = GetComponentInChildren<EnemySpriteAnimator>();
 
         if (visualRenderer != null)
         {
             idleColor = visualRenderer.color;
             visualBaseScale = visualRenderer.transform.localScale;
+
+            // Player and enemies share one order band so their sprites overlap
+            // by Y instead of the player always winning at a fixed order.
+            SpriteYSorter.Attach(visualRenderer, transform, SpriteYSorter.CharacterBaseOrder);
         }
 
         SetVisualState(EnemyVisualState.Idle);
@@ -708,6 +735,7 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, IDamageableWithInf
 
         SetState(EnemyState.Dead);
         Died?.Invoke(this);
+        KillEvents.RaiseEnemyKilled();
 
         if (AudioManager.Instance != null && deathSFX != null)
             AudioManager.Instance.PlaySFX(deathSFX);
@@ -837,7 +865,8 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, IDamageableWithInf
         // Default: upright sprite, mirror only. No 360° spin.
         if (!rotateVisual)
         {
-            if (visualRenderer != null && Mathf.Abs(direction.x) > 0.0001f)
+            // A near-vertical aim keeps the last facing instead of flickering.
+            if (visualRenderer != null && Mathf.Abs(direction.x) > FacingFlipDeadzone)
                 visualRenderer.flipX = direction.x < 0f;
 
             return;
@@ -1176,8 +1205,15 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, IDamageableWithInf
 
         Vector2 tangent = Vector2.Perpendicular(hit.normal);
 
-        // Pick the tangent that keeps the enemy moving toward its goal.
-        if (Vector2.Dot(tangent, desired) < 0f)
+        // Pick the tangent that keeps the enemy moving toward its goal. A
+        // head-on approach gives a dot near zero where per-frame noise would
+        // flip the side, so keep the last one until the geometry clears up.
+        float side = Vector2.Dot(tangent, desired);
+
+        if (Mathf.Abs(side) > 0.05f)
+            avoidanceSide = Mathf.Sign(side);
+
+        if (avoidanceSide < 0f)
             tangent = -tangent;
 
         return (desired + tangent * avoidanceStrength).normalized;

@@ -15,6 +15,251 @@ Format per entry:
 
 ---
 
+## 2026-11-19 — Movement slows while reloading
+**Code changes:** `Assets/Scripts/Player/PlayerChargeShooter.cs` (`reloadMoveSpeedMultiplier=0.5`, applied in `StartReload`, kept by `ResetCharge` when the reload begins on the last shot, restored in `FinishReload`), `Assets/Scripts/Player/PlayerTopDownMovement.cs` (comment only)
+**Docs updated:** `Docs/04-gameplay-player.md`, `Docs/09-api-reference.md`
+**Summary:** Reloading now slows the player to 0.5× move speed (reusing the existing charge speed multiplier) instead of leaving full speed; firing locks attack input and slows movement until the magazine refills.
+
+## 2026-11-19 — Reload bar wired to the player prefab
+**Code changes:** `Assets/Scripts/UI/ReloadBarUI.cs` (new; polls `PlayerChargeShooter.IsReloading`/`ReloadProgress`, `fadeDuration=0.35`), `Assets/Prefabs/Player/RoguelikePlayer.prefab` (`ReloadBarUI` on `Canvas/ReloadingBar`, fill = `Reloading` image)
+**Docs updated:** `Docs/09-api-reference.md`, `Docs/07-ui-systems.md`, `Docs/04-gameplay-player.md`, `Docs/10-project-structure.md`, `README.md`
+**Summary:** `ReloadingBar` existed in the player prefab with a filled image but no component driving it, so it never moved. `ReloadBarUI` now fills the bar with reload progress and fades the whole bar in while the magazine refills and out when it is ready.
+
+## 2026-11-19 — Charge and reload use different poses
+**Code changes:** `Assets/Prefabs/Player/RoguelikePlayer.prefab` (`chargeFrames` no longer
+borrows `MC Reload 2`; it alternates the aim/strain attack poses), `Docs` note in
+`Assets/Scripts/Player/PlayerVisualState.cs`
+**Docs updated:** `Docs/04-gameplay-player.md`
+**Summary:** The charge loop shared a reload frame, so charging and reloading looked like the
+same animation. Charge now alternates the quill-aim and strained attack poses while Reload
+keeps its three hand-to-face frames, making the two states read differently.
+
+## 2026-11-19 — Reload plays like charge while moving
+**Code changes:** `Assets/Scripts/Player/PlayerVisualState.cs` (`ClipFor(Reload)` always
+returns `reloadFrames` when assigned, same as `ClipFor(Charge)`, instead of switching to the
+walk clip while moving)
+**Docs updated:** `Docs/04-gameplay-player.md`, `Docs/09-api-reference.md`
+**Summary:** Reload now follows the same clip-selection logic as Charge: its own looping clip
+plays for the whole reload even while the player walks, and the locomotion clip is only the
+fallback when the reload clip is empty.
+
+## 2026-11-19 — Slower player reload, dedicated charge loop
+**Code changes:** `Assets/Scripts/Player/PlayerVisualState.cs` (new `chargeFrames` +
+`chargeFramesPerSecond=4` / `reloadFramesPerSecond=5`, per-clip frame duration, reload now
+loops instead of holding its last frame), `Assets/Prefabs/Player/RoguelikePlayer.prefab`
+(charge clip = reload/quill-draw + strained attack poses, reload at 5 fps)
+**Docs updated:** `Docs/04-gameplay-player.md`, `Docs/09-api-reference.md`
+**Summary:** The reload flipbook now runs at half speed and loops for the whole 2 s reload
+instead of freezing on its last frame, and Charge no longer reuses the idle/walk clip — it
+plays a slower two-pose effort loop built from the existing quill-draw and strained-face
+frames until dedicated charge art exists.
+
+## 2026-11-19 — Player sprite flipbook
+**Code changes:** `Assets/Scripts/Player/PlayerVisualState.cs` (new `idleFrames` /
+`walkFrames` / `attackFrames` / `reloadFrames` clips + `framesPerSecond`, one-shot
+attack/reload, charge fallback to the locomotion clip, `HasClips`), and
+`Assets/Prefabs/Player/RoguelikePlayer.prefab` (new `Visual` child at scale 0.28 holding the
+`SpriteRenderer`; the player's 15 art frames wired into `PlayerVisualState`;
+`characterSprite` now points at the child)
+**Docs updated:** `Docs/04-gameplay-player.md`, `Docs/09-api-reference.md`,
+`Docs/10-project-structure.md`, `Docs/11-extending-the-game.md`, `README.md`
+**Summary:** The player hedgehog now animates with real art instead of the teal tint
+placeholder. Idle, walk, attack and reload each play their own frames; attack and reload
+play once and hold, while charge (which has no art) reuses walk/idle and reload uses walk
+while moving (so the standing pose only shows when standing still). The sprite moved to a
+`Visual` child so the hit pop scales the art, not the collider. The tint colors remain as a
+fallback for prefabs without clips.
+
+## 2026-11-19 — Upgrade card labels trimmed to category
+**Code changes:** `Assets/Scripts/UI/StageUpgradeUI.cs` (`GetCardLabel` returns just
+`STAT` / `ACTIVE`; skill descriptions use `->` instead of `→`)
+**Docs updated:** `Docs/06-upgrades-and-skills.md`
+**Summary:** Cards no longer append `• NEW` or `• LV n → n+1` to the category label;
+the label is the category only, freeing the header for the upgrade name. The arrow glyph
+was also swapped for ASCII `->` because the project's card font has no `→`/`•` glyphs and
+silently rendered them as spaces.
+
+## 2026-11-18 — Boss scaled up slightly
+**Code changes:** `Assets/Scripts/Demo/BossEncounter.cs` (`BossVisualScale` 1.2× on the Kura
+Kura visual, collider radius 0.9 → 1.05), `Assets/Scripts/Enemies/BossEnemy.cs`
+(`muzzleOffset` 1.6 → 1.9 so shots clear the bigger body)
+**Docs updated:** `Docs/09-api-reference.md`, `Docs/12-enemy-ai.md`
+**Summary:** The boss now instantiates its visual at 1.2× the authored prefab scale (and the
+missing-art fallback square grows to match), with a slightly larger hitbox and muzzle offset.
+
+## 2026-11-18 — Boss plays the Kura Kura flipbook
+**Code changes:** `Assets/Resources/Boss/BossVisual.prefab` (new: `SpriteRenderer` +
+`EnemySpriteAnimator` with the Kura Kura idle 1–4 / walk J1–J5 / attack 1–3 frames, scale
+0.42), `Assets/Scripts/Demo/BossEncounter.cs` (new `CreateBossVisual` loads the prefab via
+`Resources.Load` and keeps the white-square fallback), `Assets/Scripts/Enemies/EnemyBase.cs`
+(looks up the animator with `GetComponentInChildren`), `Assets/Scripts/Enemies/EnemySpriteAnimator.cs`
+(falls back to the parent `Rigidbody2D` when it sits on a visual child)
+**Docs updated:** `Docs/09-api-reference.md`, `Docs/12-enemy-ai.md`,
+`Docs/05-combat-and-enemies.md`, `Docs/10-project-structure.md`, `README.md`
+**Summary:** The final boss no longer renders as a purple square: `BossEncounter` instantiates
+`Resources/Boss/BossVisual.prefab`, which carries the Kura Kura art and its three clips, so
+`EnemyBase` states now drive idle, walk and attack animations (with the usual red hit flash).
+The animator lives on the visual child, hence the parent-body and `GetComponentInChildren`
+fallbacks; the old tinted square remains as the missing-asset fallback. While editing the
+enemy docs, `maxLiveMinions` was corrected to 4 (code value) and the Cacing idle clip names to
+`1–4`.
+
+## 2026-11-18 — GoalZone off-screen arrow
+**Code changes:** `Assets/Scripts/Demo/GoalZone.cs` (runtime HUD arrow when the exit is
+off-screen, pulse scaling, rotation toward the exit, generated triangle placeholder)
+**Docs updated:** `Docs/09-api-reference.md`, `Docs/05-combat-and-enemies.md`
+**Summary:** Once `StageController` unlocks the exit, `GoalZone` builds a HUD arrow on the
+shared canvas and points it at the exit whenever the exit is off-screen, pulsing its scale.
+The arrow hides when the exit is visible, during pause, or after the zone fires. An
+`arrowSprite` drawn pointing up can be assigned; until then a generated triangle is used.
+
+## 2026-11-18 — Boss summons random prefab minions and shoots less
+**Code changes:** `Assets/Scripts/Enemies/BossEnemy.cs` (summon wave on each idle breather,
+prefab instantiation, minion list/pruning), `Assets/Scripts/Enemies/BossMinionCatalog.cs`
+(new: Resources-loaded prefab list), `Assets/Resources/Boss/BossMinionCatalog.asset` (new:
+references `EnemyMelee`, `EnemyRanged`, `EnemyTanker`), `Assets/Scripts/Enemies/EnemyShots.cs`
+(new: runtime boss bullet builder), `Assets/Scripts/Enemies/EnemyBase.cs`
+(`SetStatsForRuntime` is now public), `Assets/Scripts/Demo/BossEncounter.cs` (boss cooldown
+0.32 → 0.55)
+**Docs updated:** `Docs/09-api-reference.md`, `Docs/12-enemy-ai.md`,
+`Docs/05-combat-and-enemies.md`, `Docs/01-overview.md`, `Docs/10-project-structure.md`,
+`README.md`
+**Summary:** Every idle breather now summons 1–2 random minions from the shipped
+`EnemyMelee` / `EnemyRanged` / `EnemyTanker` prefabs (capped at 3 alive). The prefabs are
+referenced by a `BossMinionCatalog` asset under `Resources/Boss`, so they keep their art,
+stats, alert UI and projectiles without being moved or duplicated. The boss's own fire rate
+was lowered (0.55 s cooldown, ~2 shots/s) so the minions carry more of the pressure.
+
+## 2026-11-18 — Stats HUD refreshes after level load
+**Code changes:** `Assets/Scripts/UI/StatsDebugUI.cs` (resolve `PlayerStats` through a helper and refresh again in `Start`)
+**Docs updated:** `Docs/07-ui-systems.md`, `Docs/09-api-reference.md`
+**Summary:** `PlayerStats.Awake` copies the carried `RunState` bonuses, but on a freshly loaded level the HUD's `OnEnable` can run first and paint the pre-upgrade values. The readout now refreshes once more in `Start`, after every `Awake`, so the stats text matches the upgrades carried into that level.
+
+## 2026-11-18 - Kill reward: +10 HP per kill (dummies included)
+**Code changes:** `Assets/Scripts/Combat/KillEvents.cs` (new global `EnemyKilled` broadcast),
+`Assets/Scripts/Enemies/EnemyBase.cs` (`Die` raises it), `Assets/Scripts/Demo/TrainingDummy.cs`
+(death raises it), `Assets/Scripts/Player/PlayerStats.cs` (`healthPerKill=10`, subscribes in
+`OnEnable`)
+**Docs updated:** `Docs/09-api-reference.md`, `Docs/04-gameplay-player.md`,
+`Docs/05-combat-and-enemies.md`, `Docs/10-project-structure.md`, `Docs/12-enemy-ai.md`
+**Summary:** Every kill now restores 10 HP to the top-down player, capped at max health.
+Enemies and training dummies report the kill through one global `KillEvents.EnemyKilled`
+event, so runtime-spawned targets (the boss) count without a scene scan. The reward is a
+serialized `healthPerKill` field on `PlayerStats`, and the `SubsystemRegistration` hook
+clears stale subscribers between Play sessions.
+
+## 2026-11-18 - Tanker blocks piercing shots
+**Code changes:** `Assets/Scripts/Combat/IDamageable.cs` (new `IProjectileBlocker` marker
+interface), `Assets/Scripts/Player/Projectile.cs` (a blocker ends the shot even with
+pierces left), `Assets/Scripts/Enemies/EnemyTanker.cs` (implements the interface)
+**Docs updated:** `Docs/09-api-reference.md`, `Docs/05-combat-and-enemies.md`,
+`Docs/04-gameplay-player.md`, `Docs/12-enemy-ai.md`, `Docs/11-extending-the-game.md`,
+`Docs/10-project-structure.md`
+**Summary:** A piercing bullet that hits an `EnemyTanker` still damages it but stops there
+instead of continuing to enemies behind it. Every other damageable keeps the old pierce
+behavior, so only the heavy archetype trades reach for body-blocking.
+
+## 2026-11-18 — Boss close-up, idle phases, easier tuning and HUD boss bar
+**Code changes:** `Assets/Scripts/Demo/BossEncounter.cs` (Cinemachine close-up intro, player
+control lock, post-cutscene idle delay, large HUD boss bar, easier boss stats),
+`Assets/Scripts/Enemies/BossEnemy.cs` (`BeginFight`, idle/rest cycle, predictable movement,
+colour state feedback, slower shots)
+**Docs updated:** `Docs/09-api-reference.md`, `Docs/12-enemy-ai.md`, `Docs/07-ui-systems.md`,
+`Docs/05-combat-and-enemies.md`, `Docs/01-overview.md`, `README.md`
+**Summary:** The Level_10 intro now pans/zooms the Cinemachine rig to a boss close-up while
+the player is locked, then pulls back. The boss starts in a real Idle state, waits a beat
+after the cutscene, cycles 4.5 s attack phases with 1.4 s idle breathers, moves in a simple
+in/out/orbit pattern, and uses player-style colour states. Difficulty dropped (160 HP, 6
+damage, 0.32 s cooldown, slower bullets), and a 1000×64 boss health bar with name and
+current/max HP is built at the top of the HUD for this level only.
+
+## 2026-11-18 — Enemy stutter fix and Y-based character layering
+**Code changes:** `Assets/Scripts/Core/SpriteYSorter.cs` (new) · `EnemyBase.cs`
+(`FacingFlipDeadzone` 0.15, remembered `avoidanceSide`, runtime sorter) ·
+`PlayerTopDownMovement.cs` (body + gun sorters) · `TrainingDummy.cs` (sorter) ·
+`EnemyAlertUI.cs` (`sortingOrder` 210) · `BossEnemy.cs` (shot order 180) ·
+`EnemyHealthBarUI.cs` (canvas 200) · `FloatingDamageTextSystem.cs` (canvas 300) ·
+`HitParticles.cs` (190) · `SkillSlotController.cs` (bubble 175) ·
+`Assets/Prefabs/Enemies/EnemyBase.prefab`, `Assets/Prefabs/Enemies/EnemyProjectile.prefab`,
+`Assets/Prefabs/Projectiles/Projectile.prefab` · `Assets/Editor/EnemyAISetup.cs`,
+`Assets/Editor/RoguelikeDemoBuilder.cs`
+**Docs updated:** `Docs/09-api-reference.md`, `Docs/12-enemy-ai.md`,
+`Docs/05-combat-and-enemies.md`, `Docs/07-ui-systems.md`,
+`Docs/10-project-structure.md`, `README.md`
+**Summary:** Two fixes. (1) Enemies no longer stutter left/right: the sprite only mirrors on X
+when the horizontal component of the aim is meaningful (0.15 deadzone), and the `CircleCast2D`
+wall slide keeps the side it chose when it hits a wall head-on instead of flipping the tangent
+each frame. (2) The player, enemies and training dummies now share one Y-sorted order band
+(`SpriteYSorter`, `CharacterBaseOrder` 100, 8 orders per unit) so a character standing lower on
+screen draws in front, replacing the fixed player 10 / enemy 5 orders. The player's gun sorts
+one order above the body, and all world-space HUD moved above the band: health bars 200, alert
+icons 210, damage text 300, hit particles 190, shield bubble 175, bullets 180.
+
+## 2026-11-18 — Training dummy hit reaction
+**Code changes:** `Assets/Scripts/Demo/TrainingDummy.cs` (`hitFlashColor`, `hitFlashDuration`
+= 0.1, `hitScale` = 1.15, `hitTiltAngle` = 12, `hitAnimationDuration` = 0.15, `Update` feedback
+tick)
+**Docs updated:** `Docs/05-combat-and-enemies.md`, `Docs/09-api-reference.md`
+**Summary:** Training dummies now react to every hit like enemies do: a red blink over the
+health tint, a small scale pop, and a Z tilt that returns to the rest pose. The tilt leans
+away from the incoming knockback direction when the damage payload carries one and
+alternates sides otherwise.
+
+## 2026-11-18 — Passive player health regeneration
+**Code changes:** `Assets/Scripts/Player/PlayerStats.cs` (`regenAmount` = 1, `regenInterval` = 5,
+`Update` timer calling `Heal`)
+**Docs updated:** `Docs/04-gameplay-player.md`, `Docs/09-api-reference.md`
+**Summary:** The roguelike player now regenerates 1 HP every 5 seconds while injured. The
+timer only counts below max health (so a hit always starts a fresh 5 s wait), stops when
+dead, and freezes during pauses because it advances with `Time.deltaTime`.
+
+## 2026-11-18 — Level_10 final boss with cutscene and victory summary
+**Code changes:** `Assets/Scripts/Enemies/BossEnemy.cs` (new), `Assets/Scripts/Demo/BossEncounter.cs`
+(new), `Assets/Scripts/Enemies/EnemyBase.cs` (`SetStatsForRuntime`, `SetStateColors`),
+`Assets/Scripts/Enemies/EnemyStatsSO.cs` (`CreateRuntime`),
+`Assets/Scripts/Demo/StageController.cs` (`RewardOnClear`),
+`Assets/Scenes/Level_03.unity` (`GoalZone.nextSceneName = Level_10`)
+**Docs updated:** `Docs/09-api-reference.md`, `Docs/05-combat-and-enemies.md`,
+`Docs/12-enemy-ai.md`, `Docs/07-ui-systems.md`, `Docs/01-overview.md`,
+`Docs/10-project-structure.md`, `README.md`
+**Summary:** `Level_10` now auto-spawns a runtime-built final boss (`THE WARDEN`, 320 HP,
+strafing ranged AI, ~5 shots/s), plays a letterboxed title-card cutscene before the fight,
+and on its death shows a frozen victory summary (stats, skills/keybinds, score/time) whose
+Main Menu button returns to `MainMenu`. The final level turns the stage upgrade draft off
+through `StageController.RewardOnClear`, and the boss needs no prefab or authored stat asset.
+`Level_03`'s `GoalZone` now points at `Level_10`, so the boss is the campaign finale.
+
+## 2026-11-18 — Pierce hits deal half damage
+**Code changes:** `Assets/Scripts/Player/Projectile.cs` (`PierceDamageMultiplier` = 0.5,
+per-hit damage in `ProcessCollider`)
+**Docs updated:** `Docs/04-gameplay-player.md`, `Docs/09-api-reference.md`
+**Summary:** A piercing bullet's first target still takes the full rolled `Damage`; each
+enemy pierced after that takes half of it, so High-tier shots trade per-target damage for
+reach.
+
+## 2026-11-18 — Hedgehog quills cost 5 HP per shot
+**Code changes:** `Assets/Scripts/Player/PlayerChargeShooter.cs` (`quillHealthCost` = 5,
+cost gate before charging/firing), `Assets/Scripts/Player/PlayerStats.cs`
+(`TrySpendHealth(float)`)
+**Docs updated:** `Docs/04-gameplay-player.md`, `Docs/09-api-reference.md`,
+`Docs/01-overview.md`, `README.md`
+**Summary:** The player is now framed as a hedgehog whose shots are her quills: each shot
+spends 5 HP once (Multi Shot included), bypassing i-frames and Bubble Shield. A shot that
+would reduce her to 0 HP is refused and cancels an in-progress charge, so her own quills
+never kill her.
+
+## 2026-11-18 — Mochiy Pop P One becomes the default font
+**Code changes:** `Assets/TextMesh Pro/Resources/TMP Settings.asset` (default font asset
++ material), scene/prefab TMP texts in `Assets/Scenes/MainMenu.unity`,
+`Assets/Prefabs/UI/{HUD,PausePanel,GameOverPanel,UpgradePanel}.prefab`,
+`Assets/Prefabs/Enemies/EnemyBase.prefab`, `Assets/Editor/JamSetupUtils.cs`
+(`GetFont` fallback path)
+**Docs updated:** `Docs/07-ui-systems.md`, `Docs/10-project-structure.md`
+**Summary:** All TextMeshPro text now renders in Mochiy Pop P One. Scene and prefab text
+components reference `Assets/Font/MochiyPopPOne-Regular.asset` (and its material), and
+`TMP Settings.defaultFontAsset` points at the same asset so runtime-created labels,
+damage numbers and enemy health bars inherit it automatically.
+
 ## 2026-11-18 — Hit sparks on top of the flash/scale feedback
 **Code changes:** `Assets/Scripts/Combat/HitParticles.cs` (new shared burst emitter),
 `Assets/Scripts/Player/PlayerVisualState.cs` and `Assets/Scripts/Enemies/EnemyBase.cs`

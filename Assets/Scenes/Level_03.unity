@@ -358,6 +358,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5705818468492247185, guid: ac1be590d5dca184b926e07cbadcad71, type: 3}
+      propertyPath: m_text
+      value: Stage 3
+      objectReference: {fileID: 0}
     - target: {fileID: 7398624175354666983, guid: ac1be590d5dca184b926e07cbadcad71, type: 3}
       propertyPath: shooter
       value: 
@@ -2362,7 +2366,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d7a467106eaad854ca3f53ff8303f7ec, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GoalZone
-  nextSceneName: 
+  nextSceneName: Level_04
   onlyOnce: 1
 --- !u!1 &2061245648
 GameObject:
