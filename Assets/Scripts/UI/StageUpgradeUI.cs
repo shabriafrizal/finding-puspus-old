@@ -174,15 +174,7 @@ public class StageUpgradeUI : MonoBehaviour
 
     private string GetCardLabel(UpgradeData upgrade)
     {
-        SkillData skill = ResolveSkill(upgrade);
-        if (skill == null)
-            return upgrade.category.ToString().ToUpper();
-
-        if (skillSlots == null || !skillSlots.IsOwned(skill))
-            return "ACTIVE  •  NEW";
-
-        int level = skillSlots.GetLevel(skill);
-        return $"ACTIVE  •  LV {level} → {level + 1}";
+        return upgrade.category.ToString().ToUpper();
     }
 
     private string GetCardDescription(UpgradeData upgrade)
@@ -200,16 +192,16 @@ public class StageUpgradeUI : MonoBehaviour
         switch (skill.type)
         {
             case SkillType.Dash:
-                return $"Dash distance {skill.GetValue(level):0.#} → {skill.GetValue(next):0.#}. " +
+                return $"Dash distance {skill.GetValue(level):0.#} -> {skill.GetValue(next):0.#}. " +
                        $"Cooldown {skill.GetCooldown(next):0}s.";
 
             case SkillType.BubbleShield:
-                return $"Covers 1 hit. Duration {skill.GetDuration(level):0.#}s → {skill.GetDuration(next):0.#}s. " +
+                return $"Covers 1 hit. Duration {skill.GetDuration(level):0.#}s -> {skill.GetDuration(next):0.#}s. " +
                        $"Cooldown {skill.GetCooldown(next):0}s.";
 
             default:
-                return $"Bullets per shot {skill.GetIntValue(level)} → {skill.GetIntValue(next)}. " +
-                       $"Duration {skill.GetDuration(level):0.#}s → {skill.GetDuration(next):0.#}s. " +
+                return $"Bullets per shot {skill.GetIntValue(level)} -> {skill.GetIntValue(next)}. " +
+                       $"Duration {skill.GetDuration(level):0.#}s -> {skill.GetDuration(next):0.#}s. " +
                        $"Cooldown {skill.GetCooldown(next):0}s.";
         }
     }

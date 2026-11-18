@@ -20,6 +20,10 @@ PrefabInstance:
       propertyPath: m_LocalScale.z
       value: 1.25
       objectReference: {fileID: 0}
+    - target: {fileID: 119724959698525206, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
+      propertyPath: m_AdditionalShaderChannelsFlag
+      value: 25
+      objectReference: {fileID: 0}
     - target: {fileID: 1777941759380605872, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
       propertyPath: m_Radius
       value: 0.58
@@ -31,6 +35,14 @@ PrefabInstance:
     - target: {fileID: 2786015870044385657, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
       propertyPath: m_Color.r
       value: 0.28
+      objectReference: {fileID: 0}
+    - target: {fileID: 3497211819676086869, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
+      propertyPath: m_fontColor32.rgba
+      value: 4279917055
+      objectReference: {fileID: 0}
+    - target: {fileID: 3497211819676086869, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
       objectReference: {fileID: 0}
     - target: {fileID: 3638665699858840000, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
       propertyPath: m_LocalPosition.x
@@ -76,6 +88,10 @@ PrefabInstance:
       propertyPath: enemy
       value: 
       objectReference: {fileID: 4163502944270535601}
+    - target: {fileID: 8005288483765530075, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
+      propertyPath: m_PresetInfoIsWorld
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 9112791938334132313, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
       propertyPath: m_Name
       value: EnemyTanker
@@ -121,11 +137,30 @@ MonoBehaviour:
   visualRoot: {fileID: 3926249918535078897}
   avoidanceLookAhead: 1.2
   avoidanceStrength: 1
+  rotateVisual: 0
+  moveAcceleration: 60
+  stopAcceleration: 90
+  alertIndicatorDuration: 0.3
+  standbyHoldDuration: 0.15
+  standbyTurnSpeed: 720
+  aggroLeashBuffer: 4
+  knockbackScale: 1
+  showHealthBar: 1
   showDamageText: 1
-  damageTextOffset: {x: 0, y: 0.6, z: 0}
+  damageTextOffset: {x: 0.5, y: 0.6, z: 0}
   hurtSFX: {fileID: 0}
   deathSFX: {fileID: 0}
   deathDestroyDelay: 0.35
+  hitFlashColor: {r: 1, g: 0.25, b: 0.2, a: 1}
+  hitFlashDuration: 0.1
+  hitScale: 1.2
+  hitScaleDuration: 0.15
+  attackWindUp: 0.25
+  hitOnAnimationEvent: 0
+  tintStateColors: 1
+  walkColor: {r: 0.65, g: 0.85, b: 1, a: 1}
+  attackColor: {r: 1, g: 0.35, b: 0.3, a: 1}
+  dieColor: {r: 0.25, g: 0.25, b: 0.3, a: 1}
   drawGizmos: 1
   attackSFX: {fileID: 0}
   windUpDuration: 0.7

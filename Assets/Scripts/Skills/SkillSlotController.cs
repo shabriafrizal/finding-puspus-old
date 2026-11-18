@@ -302,7 +302,8 @@ public class SkillSlotController : MonoBehaviour
             bubble.transform.SetParent(transform, false);
             bubble.transform.localScale = Vector3.one * shieldScale;
             shieldVisual = bubble.AddComponent<SpriteRenderer>();
-            shieldVisual.sortingOrder = 11;
+            // Above the character Y-sort band so the bubble is never hidden by a sprite.
+            shieldVisual.sortingOrder = 175;
         }
 
         shieldVisual.sprite = skill.icon != null ? skill.icon : GetFallbackSprite();

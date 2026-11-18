@@ -25,9 +25,33 @@ public class TrainingDummy : MonoBehaviour, IDamageable, IDamageableWithInfo
     [SerializeField] private bool showDamageText = true;
     [SerializeField] private Vector3 damageTextOffset = new Vector3(0f, 0.15f, 0f);
 
+    [Header("Hit Feedback")]
+    [Tooltip("Tint blended in when the dummy takes a hit.")]
+    [SerializeField] private Color hitFlashColor = new Color(1f, 0.25f, 0.2f);
+
+    [Tooltip("How long the hit tint takes to fade back to the health color.")]
+    [Min(0f)]
+    [SerializeField] private float hitFlashDuration = 0.1f;
+
+    [Tooltip("Peak scale of the hit pop on the visual. 1 = no pop.")]
+    [Min(1f)]
+    [SerializeField] private float hitScale = 1.15f;
+
+    [Tooltip("Peak tilt, in degrees, of the hit wobble.")]
+    [SerializeField] private float hitTiltAngle = 12f;
+
+    [Min(0f)]
+    [SerializeField] private float hitAnimationDuration = 0.15f;
+
     public float CurrentHealth { get; private set; }
     public float MaxHealth => maxHealth;
     public bool IsAlive => CurrentHealth > 0f;
+
+    private Vector3 visualBaseScale = Vector3.one;
+    private Quaternion visualBaseRotation = Quaternion.identity;
+    private float hitFlashTimeRemaining;
+    private float hitAnimationTimeRemaining;
+    private float tiltDirection = 1f;
 
     private void Awake()
     {
@@ -35,6 +59,16 @@ public class TrainingDummy : MonoBehaviour, IDamageable, IDamageableWithInfo
 
         if (body == null)
             body = GetComponentInChildren<SpriteRenderer>();
+
+        if (body != null)
+        {
+            visualBaseScale = body.transform.localScale;
+            visualBaseRotation = body.transform.localRotation;
+
+            // Dummies share the character order band so they overlap the player
+            // and enemies the same way.
+            SpriteYSorter.Attach(body, transform, SpriteYSorter.CharacterBaseOrder);
+        }
 
         UpdateVisual();
 
@@ -55,6 +89,7 @@ public class TrainingDummy : MonoBehaviour, IDamageable, IDamageableWithInfo
             return;
 
         CurrentHealth = Mathf.Max(0f, CurrentHealth - damage.Amount);
+        PlayHitFeedback(damage);
         UpdateVisual();
         Damaged?.Invoke(this, CurrentHealth, maxHealth);
 
@@ -65,6 +100,7 @@ public class TrainingDummy : MonoBehaviour, IDamageable, IDamageableWithInfo
             return;
 
         Killed?.Invoke(this);
+        KillEvents.RaiseEnemyKilled();
 
         Collider2D collider = GetComponent<Collider2D>();
         if (collider != null)
@@ -83,12 +119,56 @@ public class TrainingDummy : MonoBehaviour, IDamageable, IDamageableWithInfo
         return new Vector3(bounds.center.x, bounds.max.y, transform.position.z) + damageTextOffset;
     }
 
+    /// <summary>Starts the red blink and the scale/tilt reaction for one hit.</summary>
+    private void PlayHitFeedback(DamageInfo damage)
+    {
+        hitFlashTimeRemaining = hitFlashDuration;
+        hitAnimationTimeRemaining = hitAnimationDuration;
+
+        // Tilt away from the push; otherwise alternate sides so repeat hits read differently.
+        tiltDirection = damage.HasKnockback && Mathf.Abs(damage.KnockbackDirection.x) > 0.01f
+            ? -Mathf.Sign(damage.KnockbackDirection.x)
+            : -tiltDirection;
+    }
+
+    private void Update()
+    {
+        // Keeps running while the dummy is dying so the reaction always lands back on the base pose.
+        UpdateHitFeedback(Time.deltaTime);
+    }
+
+    private void UpdateHitFeedback(float deltaTime)
+    {
+        if (body == null)
+            return;
+
+        if (hitFlashTimeRemaining > 0f)
+        {
+            hitFlashTimeRemaining = Mathf.Max(0f, hitFlashTimeRemaining - deltaTime);
+            UpdateVisual();
+        }
+
+        if (hitAnimationTimeRemaining <= 0f)
+            return;
+
+        hitAnimationTimeRemaining = Mathf.Max(0f, hitAnimationTimeRemaining - deltaTime);
+
+        float progress = 1f - hitAnimationTimeRemaining / Mathf.Max(0.01f, hitAnimationDuration);
+
+        // Sin(0..pi) rises to the peak and lands exactly back on the base pose.
+        float pulse = Mathf.Sin(progress * Mathf.PI);
+        body.transform.localScale = visualBaseScale * (1f + (hitScale - 1f) * pulse);
+        body.transform.localRotation = visualBaseRotation * Quaternion.Euler(0f, 0f, hitTiltAngle * tiltDirection * pulse);
+    }
+
     private void UpdateVisual()
     {
         if (body == null)
             return;
 
         float ratio = maxHealth > 0f ? CurrentHealth / maxHealth : 0f;
-        body.color = Color.Lerp(deadColor, healthyColor, ratio);
+        Color healthColor = Color.Lerp(deadColor, healthyColor, ratio);
+        float flash = hitFlashDuration > 0f ? hitFlashTimeRemaining / hitFlashDuration : 0f;
+        body.color = Color.Lerp(healthColor, hitFlashColor, Mathf.Clamp01(flash));
     }
 }

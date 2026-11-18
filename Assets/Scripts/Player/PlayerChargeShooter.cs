@@ -9,6 +9,10 @@ public enum ChargeTier { None, Low, Medium, High }
 /// but the player is slowed more while holding and kicked back harder by
 /// recoil. Damage and speed are read from PlayerStats so upgrades apply
 /// immediately.
+///
+/// The player is the hedgehog: every shot throws one of her quills and costs
+/// quillHealthCost HP, win or miss. A shot that would drop her to 0 HP is
+/// refused, so her own quills can never kill her.
 /// </summary>
 [RequireComponent(typeof(PlayerStats))]
 [RequireComponent(typeof(PlayerTopDownMovement))]
@@ -52,6 +56,11 @@ public class PlayerChargeShooter : MonoBehaviour
     [Min(0.01f)]
     [SerializeField] private float enemyKnockbackDuration = 0.14f;
 
+    [Header("Quill Cost")]
+    [Tooltip("Health the hedgehog spends on every shot, win or miss. 0 = quills are free.")]
+    [Min(0f)]
+    [SerializeField] private float quillHealthCost = 5f;
+
     [Header("Ammo & Reload")]
     [Tooltip("Bullets per magazine. 1 = fire once, then the automatic reload starts.")]
     [Min(1)]
@@ -60,6 +69,10 @@ public class PlayerChargeShooter : MonoBehaviour
     [Tooltip("Seconds the automatic reload takes.")]
     [Min(0.1f)]
     [SerializeField] private float reloadDuration = 2f;
+
+    [Tooltip("Movement speed multiplier while the magazine refills.")]
+    [Range(0f, 1f)]
+    [SerializeField] private float reloadMoveSpeedMultiplier = 0.5f;
 
     private PlayerStats stats;
     private PlayerTopDownMovement movement;
@@ -79,6 +92,8 @@ public class PlayerChargeShooter : MonoBehaviour
     public bool IsReloading => reloadRemaining > 0f;
     public float ReloadProgress => reloadDuration > 0f ? Mathf.Clamp01(1f - reloadRemaining / reloadDuration) : 1f;
 
+    private bool CanPayQuillCost => quillHealthCost <= 0f || stats.CurrentHealth > quillHealthCost;
+
     private void Awake()
     {
         stats = GetComponent<PlayerStats>();
@@ -91,6 +106,10 @@ public class PlayerChargeShooter : MonoBehaviour
     {
         if (Time.timeScale == 0f || stats.IsDead)
             return;
+
+        // Losing health mid-charge (or already being too low) cancels the shot.
+        if (isCharging && !CanPayQuillCost)
+            ResetCharge();
 
         // Automatic reload: movement stays free, charging is locked.
         if (reloadRemaining > 0f)
@@ -110,7 +129,7 @@ public class PlayerChargeShooter : MonoBehaviour
         }
 
         // Start holding the attack button.
-        if (input.AttackPressed)
+        if (input.AttackPressed && CanPayQuillCost)
         {
             isCharging = true;
             holdTimer = 0f;
@@ -163,6 +182,10 @@ public class PlayerChargeShooter : MonoBehaviour
     private void FireProjectile(ChargeTier tier)
     {
         if (projectilePrefab == null || firePoint == null || ammo <= 0)
+            return;
+
+        // The quill is part of her: pay the health cost before spawning bullets.
+        if (!stats.TrySpendHealth(quillHealthCost))
             return;
 
         int tierIndex = Mathf.Clamp((int)tier - 1, 0, 2);
@@ -218,6 +241,7 @@ public class PlayerChargeShooter : MonoBehaviour
             return;
 
         reloadRemaining = Mathf.Max(0.1f, reloadDuration);
+        movement.SetChargeSpeedMultiplier(reloadMoveSpeedMultiplier);
         OnAmmoChanged?.Invoke(ammo, MagazineSize);
     }
 
@@ -225,6 +249,7 @@ public class PlayerChargeShooter : MonoBehaviour
     {
         reloadRemaining = 0f;
         ammo = MagazineSize;
+        movement.SetChargeSpeedMultiplier(1f);
         OnAmmoChanged?.Invoke(ammo, MagazineSize);
     }
 
@@ -243,7 +268,7 @@ public class PlayerChargeShooter : MonoBehaviour
         currentTier = ChargeTier.None;
 
         if (movement != null)
-            movement.SetChargeSpeedMultiplier(1f); // Restore 100% move speed.
+            movement.SetChargeSpeedMultiplier(IsReloading ? reloadMoveSpeedMultiplier : 1f);
 
         OnChargeProgress?.Invoke(ChargeTier.None, 0f);
     }

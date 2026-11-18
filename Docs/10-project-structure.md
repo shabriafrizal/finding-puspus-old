@@ -7,6 +7,7 @@ finding-puspus/
 ├── Assets/
 │   ├── Art/                         PlaceholderSquare.png + UI sprites + Sprite/Enemy flipbooks
 │   ├── Audio/                       GameMixer.mixer (Master / BGM / SFX + exposed volumes)
+│   ├── Font/                        MochiyPopPOne-Regular TMP font asset (project default)
 │   ├── Editor/                      Editor-only tooling (Assembly-CSharp-Editor)
 │   │   ├── JamStarterKitSetup.cs      Setup Project menu + JamAutoSetup ([InitializeOnLoad])
 │   │   ├── JamDemoSceneBuilder.cs     Legacy platformer scene generator
@@ -26,6 +27,7 @@ finding-puspus/
 │   ├── ProjectSettings/             Owned by the Coffee UIEffect package (hard-coded path)
 │   ├── Resources/
 │   │   ├── [SYSTEMS].prefab         Persistent managers — MUST stay in Resources
+│   │   ├── Boss/                    BossMinionCatalog.asset (summon prefab list)
 │   │   └── Skills/                  SkillData assets (created by Install Skill System)
 │   ├── Scenes/
 │   │   ├── MainMenu.unity           Build index 0
@@ -37,15 +39,15 @@ finding-puspus/
 │   │       ├── Stats/               Upgrade_{MaxHealth, AttackDamage, MoveSpeed, …}.asset
 │   │       └── Active/              Upgrade_{Dash, BubbleShield, MultiShot}.asset
 │   ├── Scripts/                     Runtime code (Assembly-CSharp, global namespace)
-│   │   ├── Core/        GameState · Singleton · JamBootstrapper · GameManager · SceneLoader · AudioManager · OptionsManager · RunState
+│   │   ├── Core/        GameState · Singleton · JamBootstrapper · GameManager · SceneLoader · AudioManager · OptionsManager · RunState · SpriteYSorter
 │   │   ├── Stats/       StatType · StatBlock
-│   │   ├── Combat/      IDamageable (+IDamageableWithInfo) · DamageInfo (+DamageMode) · HitParticles
-│   │   ├── Enemies/     EnemyState · EnemyStatsSO · EnemyBase · EnemySpriteAnimator · EnemyMelee · EnemyTanker · EnemyRanged · EnemyProjectile · EnemyAlertUI
+│   │   ├── Combat/      IDamageable (+IDamageableWithInfo, IProjectileBlocker) · DamageInfo (+DamageMode) · HitParticles · KillEvents
+│   │   ├── Enemies/     EnemyState · EnemyStatsSO · EnemyBase · EnemySpriteAnimator · EnemyMelee · EnemyTanker · EnemyRanged · BossEnemy · BossMinionCatalog · EnemyShots · EnemyProjectile · EnemyAlertUI
 │   │   ├── Player/      PlayerInputReader · PlayerStats · PlayerTopDownMovement · PlayerChargeShooter (+ChargeTier) · Projectile · AimCameraTarget · PlayerVisualState · PlayerMovement* · PlayerHealth*
 │   │   ├── Skills/      SkillType+SkillDefinition · SkillData · SkillMath · SkillLibrary · SkillSlotController (+SkillSlotState) · SkillBinding
 │   │   ├── Upgrades/    UpgradeData (+UpgradeCategory) · StatUpgradeDefinition · UpgradeLibrary
-│   │   ├── Demo/        TrainingDummy · StageController · LevelBootstrap · GoalZone · DamageOnTouch* · DemoDebugButtons*
-│   │   └── UI/          SceneUIManager · GameFlowUI · OptionsUI · PlayerStatsUI · PlayerHealthUI* · StatsDebugUI · ChargeBarUI · StageUpgradeUI · UpgradeCardUI · SkillBarUI · SkillSlotPickerUI · SkillUIUtility · FloatingDamageTextSystem · FloatingDamageText (+DamageTextStyle) · EnemyHealthBarUI
+│   │   ├── Demo/        TrainingDummy · StageController · BossEncounter · LevelBootstrap · GoalZone · DamageOnTouch* · DemoDebugButtons*
+│   │   └── UI/          SceneUIManager · GameFlowUI · OptionsUI · PlayerStatsUI · PlayerHealthUI* · StatsDebugUI · ChargeBarUI · ReloadBarUI · StageUpgradeUI · UpgradeCardUI · SkillBarUI · SkillSlotPickerUI · SkillUIUtility · FloatingDamageTextSystem · FloatingDamageText (+DamageTextStyle) · EnemyHealthBarUI
 │   ├── Settings/
 │   │   ├── Rendering/   UniversalRP.asset (active), Renderer2D.asset, DefaultVolumeProfile.asset, URP GlobalSettings
 │   │   ├── Input/       InputSystem_Actions.inputactions
@@ -65,8 +67,10 @@ finding-puspus/
 | --- | --- | --- |
 | `Assets/Resources/[SYSTEMS].prefab` | `JamBootstrapper` | Loaded by name at boot |
 | `Assets/Resources/Skills/` | `SkillLibrary` | Scanned via `Resources.LoadAll<SkillData>("Skills")` |
+| `Assets/Resources/Boss/BossMinionCatalog.asset` | `BossEnemy` | Loaded via `Resources.Load<BossMinionCatalog>("Boss/BossMinionCatalog")` |
+| `Assets/Resources/Boss/BossVisual.prefab` | `BossEncounter` | Loaded via `Resources.Load<GameObject>("Boss/BossVisual")` |
 | `Assets/ProjectSettings/` | Coffee UIEffect package | Preset path is hard-coded in the package |
-| `Assets/Scenes/MainMenu.unity`, `Level_00.unity`, `Level_01.unity` | Builders / `GameFlowUI` / `GoalZone` | Scene names are serialized strings (`firstLevelSceneName`, `nextSceneName`) and builder constants |
+| `Assets/Scenes/MainMenu.unity`, `Level_00.unity`, `Level_01.unity`, `Level_10.unity` | Builders / `GameFlowUI` / `GoalZone` / `BossEncounter` | Scene names are serialized strings (`firstLevelSceneName`, `nextSceneName`, `BossEncounter.BossSceneName`) and builder constants |
 | `Assets/Art/PlaceholderSquare.png` | `JamSetupUtils.PlaceholderSpritePath` | Recreated when missing |
 
 ## Scenes
@@ -75,9 +79,11 @@ finding-puspus/
 | --- | --- | --- |
 | `MainMenu` | 0 | Start / Quit via `GameFlowUI` (Start loads `Level_00`) |
 | `Level_00` | 1 | Tutorial arena: player + 3 training dummies + full UI. Clearing opens the reward, then the `GoalZone` loads `Level_01` |
-| `Level_01` | 2 | Roguelike arena: player + 3 `EnemyMelee` + full UI. Clearing opens the reward, then the exit finishes the run (no next scene yet) |
+| `Level_01` | 2 | Roguelike arena: player + 3 `EnemyMelee` + full UI. Clearing opens the reward, then the exit loads `Level_02` |
+| `Level_10` | 5 | Final-boss arena: the same room layout, but `BossEncounter` spawns `THE WARDEN` at runtime, plays the title-card cutscene and shows the victory summary → Main Menu |
 
-Both level scenes share the same layout: each gameplay script sits on its own root object
+`Level_02` and `Level_03` continue the campaign arenas (`Level_02` → `Level_03` → `Level_10`).
+All level scenes share the same layout: each gameplay script sits on its own root object
 (`StageController`, `LevelBootstrap`, `GoalZone`) and UI scripts stay on the Canvas.
 **Tools > Organize Level Scene** optionally groups them into
 Environment / Gameplay / Cameras / UI Canvas / EventSystem — see the tree in
@@ -88,7 +94,8 @@ Environment / Gameplay / Cameras / UI Canvas / EventSystem — see the tree in
 | Prefab | Contents |
 | --- | --- |
 | `Resources/[SYSTEMS].prefab` | GameManager · SceneLoader (+fade canvas) · AudioManager · OptionsManager — `DontDestroyOnLoad` |
-| `Prefabs/Player/RoguelikePlayer.prefab` | Rigidbody2D + CircleCollider2D + input/stats/movement/shooter(/skills) + AimPivot(Gun, FirePoint) — `Player` layer |
+| `Resources/Boss/BossVisual.prefab` | The boss `Visual` child: SpriteRenderer + `EnemySpriteAnimator` with the Kura Kura idle/walk/attack clips (scale 0.42) |
+| `Prefabs/Player/RoguelikePlayer.prefab` | Rigidbody2D + CircleCollider2D + input/stats/movement/shooter(/skills) + `Visual` child (SpriteRenderer, `PlayerVisualState` flipbook) + AimPivot(Gun, FirePoint) - `Player` layer |
 | `Prefabs/Projectiles/Projectile.prefab` | Rigidbody2D (gravity 0) + trigger Collider2D + `Projectile` |
 | `Prefabs/Targets/TrainingDummy.prefab` | SpriteRenderer + `BoxCollider2D` + `TrainingDummy` (health 25, auto health bar) |
 | `Prefabs/UI/{HUD,PausePanel,GameOverPanel,UpgradePanel}.prefab` | The four level UI panels; instanced in both levels by **Extract UI Prefabs**. Button-bearing panels carry their own `GameFlowUI` |
@@ -100,6 +107,13 @@ Environment / Gameplay / Cameras / UI Canvas / EventSystem — see the tree in
 
 The enemy assets are generated by **Tools > Roguelike Kit > Install Enemy AI**
 (`EnemyAISetup`) — see [12 — Enemy AI](12-enemy-ai.md).
+
+`BossEnemy` is the exception: it has no enemy prefab or stat asset. `BossEncounter` builds
+the body from primitives at runtime when `Level_10` loads (see
+[07 — UI Systems](07-ui-systems.md#bossencounter-final-level)); only its animated visual
+comes from `Resources/Boss/BossVisual.prefab` (Kura Kura art). Its summoned minions are the
+shipped `EnemyMelee` / `EnemyRanged` / `EnemyTanker` prefabs, referenced by
+`Resources/Boss/BossMinionCatalog.asset`.
 
 ## ScriptableObject assets
 
@@ -138,7 +152,8 @@ The enemy assets are generated by **Tools > Roguelike Kit > Install Enemy AI**
 ## Build & run
 
 - Play in-editor from any level scene (see [01 — Overview](01-overview.md#quick-start)).
-- Standalone: **File > Build Profiles** (or Build Settings) — `MainMenu`, `Level_00` and
-  `Level_01` are listed and enabled; `MainMenu` is the entry scene.
+- Standalone: **File > Build Profiles** (or Build Settings) — `MainMenu`, `Level_00`,
+  `Level_01`, `Level_02`, `Level_03` and `Level_10` are listed and enabled; `MainMenu` is
+  the entry scene.
 - There is no command-line test suite; verification was done through automated
   standalone-player runs (results in the root README).

@@ -14,6 +14,7 @@ public class Projectile : MonoBehaviour
 
     private const int MaxTrackedHits = 3;
     private const int SweepBufferSize = 8;
+    private const float PierceDamageMultiplier = 0.5f;
 
     private Rigidbody2D body;
     private Collider2D projectileCollider;
@@ -130,23 +131,26 @@ public class Projectile : MonoBehaviour
         if (!damageable.IsAlive || WasAlreadyHit(damageable))
             return true;
 
+        // hitCount was just incremented, so > 1 means this is a pierce, not the first target.
+        float dealtDamage = hitCount > 1 ? Damage * PierceDamageMultiplier : Damage;
         DamageMode mode = IsCritical ? DamageMode.Critical : DamageMode.Default;
 
         if (damageable is IDamageableWithInfo detailed)
         {
             DamageInfo damage = new DamageInfo(
-                Damage, mode, GetImpactDirection(), KnockbackDistance, KnockbackDuration);
+                dealtDamage, mode, GetImpactDirection(), KnockbackDistance, KnockbackDuration);
 
             detailed.TakeDamage(damage);
         }
         else
         {
-            damageable.TakeDamage(Damage);
+            damageable.TakeDamage(dealtDamage);
         }
 
         hitsRemaining--;
 
-        if (hitsRemaining <= 0)
+        // A blocker (Tanker) absorbs the shot regardless of remaining pierces.
+        if (damageable is IProjectileBlocker || hitsRemaining <= 0)
         {
             Stop();
             return false;

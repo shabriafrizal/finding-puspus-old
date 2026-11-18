@@ -46,6 +46,17 @@ public class PlayerTopDownMovement : MonoBehaviour
 
         body.gravityScale = 0f;
         body.freezeRotation = true;
+
+        // Sort the body and the gun by the player's Y so enemies below him draw
+        // in front of him. The gun keeps one order above the body.
+        SpriteYSorter.Attach(characterSprite, transform, SpriteYSorter.CharacterBaseOrder);
+
+        if (aimPivot != null)
+        {
+            SpriteRenderer weapon = aimPivot.GetComponentInChildren<SpriteRenderer>();
+            if (weapon != null && weapon != characterSprite)
+                SpriteYSorter.Attach(weapon, transform, SpriteYSorter.CharacterBaseOrder + 1);
+        }
     }
 
     private void Update()
@@ -118,7 +129,7 @@ public class PlayerTopDownMovement : MonoBehaviour
         body.linearVelocity = velocity;
     }
 
-    /// <summary>Called by PlayerChargeShooter while a shot is charging.</summary>
+    /// <summary>Called by PlayerChargeShooter while a shot is charging or reloading.</summary>
     public void SetChargeSpeedMultiplier(float multiplier)
     {
         chargeSpeedMultiplier = Mathf.Max(0f, multiplier);

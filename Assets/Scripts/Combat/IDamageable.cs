@@ -17,3 +17,11 @@ public interface IDamageableWithInfo
 {
     void TakeDamage(DamageInfo damage);
 }
+
+/// <summary>
+/// Marks a damageable that absorbs the hit instead of letting a piercing
+/// projectile continue. <see cref="Projectile"/> stops after damaging it.
+/// </summary>
+public interface IProjectileBlocker
+{
+}

@@ -57,6 +57,10 @@ Charging trades mobility for power. All multipliers apply on top of the player's
 | Medium | 0.5 s | 1.5× | 1.3× | 70% | 0.55 units | 0.7 units |
 | High | 1.2 s | 2.5× | 1.8× | 40% | 1.0 units | 1.4 units |
 
+The player is a hedgehog: every shot is one of her quills and costs **5 HP** (once per
+shot, Multi Shot included). She cannot fire when HP is at or below 5, so her own quills can
+never kill her.
+
 Medium/High bullets are also visually larger (+30% scale per tier, multiplied by the
 Bullet Size stat). Each bullet rolls a critical hit independently (base 10% chance,
 150% damage). Enemy knockback is applied as a physical impulse: the tier value is the
@@ -76,9 +80,16 @@ Each level repeats the same loop:
    - **Owned skill card** → the skill gains one level (up to its max).
 4. The `GoalZone` at the right end of the arena activates. Walk into it to load the next
    level (`Level_01`).
-5. **Level_01** — fight three easy `EnemyMelee`. Clearing them opens the reward draft and
-   unlocks the exit. Its `nextSceneName` is empty for now, so the run ends in `Victory`;
-   set it once `Level_02` exists.
+5. **Level_01 → Level_02 → Level_03** — combat arenas that repeat the loop; each exit
+   loads the next one, and `Level_03`'s exit loads `Level_10`.
+6. **Level_10** — the final-boss arena. Loading it spawns `THE WARDEN` (`BossEnemy`), pans
+   the camera in for a close-up title card, then the boss idles briefly, orbits and fires at
+   a readable rate (with an idle breather every few seconds). Each breather summons 1-2
+   random melee/ranged/tanker **prefabs** through `BossMinionCatalog`. A large HUD health bar
+   appears only for this fight. Killing it shows a victory summary (run stats, skills,
+   score/time) whose **MAIN MENU** button returns to the main menu. The room needs no prefab
+   or scene wiring: `BossEncounter` builds the boss body, cutscene, HUD bar and summary at
+   runtime and loads the Kura Kura visual from `Resources/Boss/BossVisual.prefab`.
 
 Dying opens the game-over panel (**Retry** / **Main Menu**).
 

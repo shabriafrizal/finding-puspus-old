@@ -22,8 +22,8 @@ pathfinder on top; the state machine and attack hooks are independent of the mov
 helpers, so that can be swapped without touching the archetypes.
 
 Files: `Assets/Scripts/Enemies/` — `EnemyStatsSO`, `EnemyBase` (+ `EnemyState`),
-`EnemyMelee`, `EnemyTanker`, `EnemyRanged`, `EnemyProjectile`, `EnemyAlertUI`,
-`EnemySpriteAnimator`.
+`EnemyMelee`, `EnemyTanker`, `EnemyRanged`, `BossEnemy`, `BossMinionCatalog`,
+`EnemyShots`, `EnemyProjectile`, `EnemyAlertUI`, `EnemySpriteAnimator`.
 
 ## Shipped assets
 
@@ -53,19 +53,23 @@ flipbook on the matching variant:
 
 | Variant | Art folder | Clips |
 | --- | --- | --- |
-| `EnemyMelee` | `Cacing/` | `Idle/id 1–3` · `Walk/1–4` · `Attack/g1–g5` |
+| `EnemyMelee` | `Cacing/` | `Idle/1–4` · `Walk/1–4` · `Attack/g1–g5` |
 | `EnemyRanged` | `Kelinci/` | `Idle/1–5` · `Walk/1–5` · `Attack/1–5` |
+| Boss visual (`Resources/Boss/BossVisual.prefab`) | `Kura Kura/` | `Idle/Idle 1–4` · `Walk/J1–J5` · `Attack/attack 1–3` |
 
-- `EnemySpriteAnimator` sits on the variant root (not on `Visual`), `framesPerSecond` 12,
-  `walkSpeedThreshold` 0.15. It auto-finds the child `SpriteRenderer` and resets its color
-  to white, because the placeholder tint would otherwise multiply the art.
+- `EnemySpriteAnimator` sits on the variant root (not on `Visual`) for the minions; the boss
+  keeps its copy on the `Visual` child prefab and the animator reads the parent
+  `Rigidbody2D`. `framesPerSecond` 12, `walkSpeedThreshold` 0.15. It auto-finds the child
+  `SpriteRenderer` and resets its color to white, because the placeholder tint would
+  otherwise multiply the art.
 - `EnemyBase.SetVisualState` drives Idle/Walk/Attack/Die. Idle vs. walk is then refined by
   `Rigidbody2D` speed, so roaming (still `EnemyState.Idle`) plays the walk clip. Attack is
   one-shot and holds its last frame; there is no death art, so `Die` freezes the current
   frame until `deathDestroyDelay` removes the object.
-- The art is 100 px per unit, so both variants scale `Visual` to `0.28` (about 1.3 units
-  tall next to the 1-unit player square). `FirePoint` sits at local `(1.9, 0, 0)` under
-  `Visual`, which puts the muzzle at the front edge of the sprite.
+- The art is 100 px per unit, so the minion variants scale `Visual` to `0.28` (about 1.3
+  units tall next to the 1-unit player square). `FirePoint` sits at local `(1.9, 0, 0)` under
+  `Visual`, which puts the muzzle at the front edge of the sprite. The boss visual uses
+  scale `0.42` (its art is ~419×540 px) so the Warden reads bigger than a minion.
 - Prefabs without an `EnemySpriteAnimator` (`EnemyTanker`) keep the color-tint placeholder.
 - Hit feedback lives in `EnemyBase`, so every archetype (art or placeholder) flashes
   `hitFlashColor` for `hitFlashDuration` (0.1 s) and pops `Visual` to `hitScale` (1.2×) for
@@ -179,8 +183,21 @@ drives the body with acceleration-limited `AddForce` velocity matching
 (`moveAcceleration` 60, `stopAcceleration` 90). Because velocity is never overwritten,
 impulses and enemy collisions carry until steering blends them out. `StopMoving()` only
 clears the steering target, so stops are a crisp brake rather than a teleport. `CircleCast2D`
-against `obstacleLayerMask` slides the enemy along walls. `Awake`/`Start` read health and
+against `obstacleLayerMask` slides the enemy along walls. That slide keeps the side it picked
+when the wall is hit head-on (the tangent dot product is near zero), so the enemy cannot
+alternate left and right against a flat wall. `Awake`/`Start` read health and
 speed from the stat asset (the 2D replacement for initializing a `NavMeshAgent`).
+
+**Facing** — with `rotateVisual` off the visual only mirrors on X, and only while
+`|direction.x| > 0.15`. A near-vertical approach (player straight above or below) keeps the
+last facing instead of flipping the sprite every frame, which is what reads as the enemy
+shaking left/right.
+
+**Sorting** — every enemy attaches a `SpriteYSorter` to its visual renderer (see
+[09 — API reference](09-api-reference.md)), so the player,
+enemies and training dummies share one order band (36..164) and overlap by Y. The authored
+`SpriteRenderer` order of 5 is replaced at runtime; world-space HUD keeps higher orders:
+health bars 200, alert icons 210, damage text 300.
 
 **Detection** — distance to the resolved player plus a line-of-sight ray against
 `obstacleLayerMask` (`CanDetectTarget`, overridable for enemies that sense through walls).
@@ -201,7 +218,8 @@ raw stat value, so the enemy commits to the chase instead of dropping it on the 
 
 **Damage/death** — implements both damage interfaces, spawns `FloatingDamageTextSystem`
 numbers, plays optional SFX, then disables the collider and destroys after
-`deathDestroyDelay`. Player crits arrive through `IDamageableWithInfo`.
+`deathDestroyDelay`. Death also raises `KillEvents.EnemyKilled`, which pays the player's
+kill reward. Player crits arrive through `IDamageableWithInfo`.
 
 **Gizmos** (Scene view, selected): green = roam circle around the spawn point, yellow =
 detection, orange = alert broadcast, red = attack range. Tanker adds a cyan slam radius;
@@ -227,6 +245,8 @@ High-health/low-speed stats plus a committed slam:
   `PlayerTopDownMovement.ApplyKnockback`, with a dynamic-`Rigidbody2D` impulse fallback.
 - `slamTargetMask` empty = all layers (still enemy-filtered).
 - Keep the SO `attackCooldown` (for example 2.8 s) above the wind-up.
+- Implements `IProjectileBlocker`: a player bullet still damages it but never pierces
+  through to enemies behind it, whatever the charge tier.
 
 ### `EnemyRanged`
 - In `Attack` it only stops to shoot when `distance ≤ attackRange` **and** a
@@ -242,6 +262,54 @@ High-health/low-speed stats plus a committed slam:
   `projectileLifetime` 4 and `projectileHitMask` (leave empty to use the projectile
   prefab's mask; set it to
   Player + Obstacle to override).
+
+### `BossEnemy : EnemyBase` (runtime-spawned final boss)
+Ranged-only boss used by `Level_10`. It never melees and never roams:
+
+- Starts in the real `EnemyState.Idle` state (`CanDetectTarget()` is false) until
+  `BossEncounter` calls `BeginFight(delay)`, so the cutscene and the short beat after it
+  show a still, idle boss.
+- During the fight it cycles an attack phase (`attackPhaseDuration` 4.5 s) and an idle
+  breather (`restDuration` 1.4 s, `IsResting`). While resting it stops, faces the player
+  and plays the idle clip, which gives the player a readable window.
+- At the start of each idle breather it summons 1..`summonsPerRest` (2) random **prefab**
+  minions (melee / ranged / tanker) in a `summonRadius` 2.5 ring around itself, capped at
+  `maxLiveMinions` 4. Dead minions are pruned from its list through their `Died` events.
+  The prefabs come from `BossMinionCatalog`; they keep their shipped art, stats, alert UI,
+  `EnemyProjectile` prefab and auto health bars.
+- Movement is deliberately predictable: straight in when farther than
+  `preferredRange + rangeTolerance`, straight out when closer than
+  `preferredRange - rangeTolerance`, otherwise a steady orbit
+  (`strafeSpeedMultiplier` 0.75). The orbit direction flips only every
+  `strafeFlipInterval` 6 s.
+- Visuals are the Kura Kura flipbook: idle 4 frames, walk 5, attack 3, played by
+  `EnemySpriteAnimator` from `Resources/Boss/BossVisual.prefab`. The encounter scales the
+  instance 1.2×. The old purple state tints survive only as the fallback used when that
+  prefab is missing.
+- `AttackWindUp` is 0.12 s and the stat cooldown is 0.55 s (~2 shots/s, kept deliberately
+  low so the minions carry the pressure). Each shot is a runtime-built
+  `EnemyProjectile` (`shotSpeed` 10, `shotLifetime` 4, `shotSize` 0.32, spawned at
+  `muzzleOffset` 1.9 from the body) with the boss as owner, so its own colliders are
+  ignored.
+- Spawned by `BossEncounter` on scene load, so there is no `EnemyStatsSO` asset to wire:
+  the encounter calls `EnemyStatsSO.CreateRuntime(...)` (health 160, speed 3.4,
+  detection 30, deaggro 70, range 8.5, damage 6, cooldown 0.55, mass 3, resistance 0.45)
+  and `BossEnemy.Configure(...)` while the object is inactive. The body visual is the
+  `Resources/Boss/BossVisual.prefab` child (scale 0.42 × 1.2 ≈ 0.5), collider radius 1.05,
+  and the standard auto health bar still applies; `BossEncounter` additionally shows the
+  large HUD boss bar.
+
+### `BossMinionCatalog` / `EnemyShots`
+`BossMinionCatalog` is a small ScriptableObject at
+`Assets/Resources/Boss/BossMinionCatalog.asset`. Its `minionPrefabs` array points at the
+shipped variants (`EnemyMelee`, `EnemyRanged`, `EnemyTanker`), and
+`Resources.Load<BossMinionCatalog>("Boss/BossMinionCatalog")` makes the boss able to
+`Instantiate` them even though the prefabs live outside `Resources`. Referenced assets are
+pulled into the build, so the prefabs stay the single source of truth for minion art,
+stats, alert UI and projectiles.
+
+`EnemyShots` builds a trigger bullet at runtime and is used only by the boss itself (which
+has no authored projectile prefab). Prefab minions keep their own `EnemyProjectile` prefab.
 
 ### `EnemyProjectile`
 Trigger-based 2D bullet: gravity 0, continuous collision, a hard lifetime, owner-collider
@@ -259,7 +327,7 @@ re-shows on `Attack` (set `hideWhenAttacking` to clear it the moment the chase s
 `OnAlertIndicatorShown`, so `Standby` waits for the actual animation instead of guessing.
 `LateUpdate` keeps it above the enemy and copies `Camera.main`'s rotation for billboarding.
 A re-entrant `Show()` is ignored while the icon is already popping/holding. If no canvas is
-assigned it creates a 64×64 world-space canvas (0.01 scale, sorting order 40) with a bold
+assigned it creates a 64×64 world-space canvas (0.01 scale, sorting order 210) with a bold
 TMP glyph. `displayDuration = 0` keeps it visible for the whole fight.
 
 ---
@@ -359,7 +427,8 @@ For **EnemyRanged**, add `FirePoint` under `Visual` at local position `(1.9, 0, 
 `Visual` scale of `0.28` makes that the front edge of the Kelinci art) and assign it. The
 visual turns toward the player, so the muzzle stays at the front.
 
-For the art variants, add `EnemySpriteAnimator` to the variant root and assign the
+For the art variants, add `EnemySpriteAnimator` to the variant root (or to a `Visual`
+child for a runtime-built boss, as `Resources/Boss/BossVisual.prefab` does) and assign the
 `idleFrames` / `walkFrames` / `attackFrames` arrays from `Assets/Art/Sprite/Enemy/`.
 
 For **EnemyTanker**, the defaults are 0.7 s wind-up, 2.2 slam radius, 2.5 knockback over
@@ -422,7 +491,7 @@ For **EnemyTanker**, the defaults are 0.7 s wind-up, 2.2 slam radius, 2.5 knockb
 | Symptom | Check |
 | --- | --- |
 | No `!` icon | TMP Essentials imported; camera tagged `MainCamera`; `EnemyAlertUI` present on the variant |
-| Enemy is still a colored square | `EnemySpriteAnimator` missing on the variant root, or its `idleFrames`/`walkFrames`/`attackFrames` arrays are empty |
+| Enemy is still a colored square | `EnemySpriteAnimator` missing on the variant root (or on the boss's `Visual`), or its `idleFrames`/`walkFrames`/`attackFrames` arrays are empty |
 | Enemy art is huge or tiny | `Visual` local scale (`0.28` for the Cacing/Kelinci art at 100 px per unit) |
 | `!` replays every time the player moves in and out of range | A custom archetype is calling `SetState(EnemyState.Standby)` or `EnterStandby()` from `UpdateAttack`, or calling `Show`-equivalent logic itself. Only `Idle → Standby` should enter standby |
 | Enemy never leaves Standby | `EnemyAlertUI.popDuration` is very long, or a custom UI never calls `OnAlertIndicatorShown`; `alertIndicatorDuration` is the safety fallback |

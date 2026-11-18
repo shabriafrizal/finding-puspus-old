@@ -155,7 +155,8 @@ public class FloatingDamageTextSystem : MonoBehaviour
 
         Canvas canvas = canvasObject.GetComponent<Canvas>();
         canvas.renderMode = RenderMode.WorldSpace;
-        canvas.sortingOrder = 100;
+        // Above the health bars (200) and alert icons (210).
+        canvas.sortingOrder = 300;
 
         RectTransform rect = canvasObject.GetComponent<RectTransform>();
         rect.sizeDelta = new Vector2(1f, 1f);

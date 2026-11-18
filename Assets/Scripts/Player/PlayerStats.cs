@@ -31,6 +31,14 @@ public class PlayerStats : MonoBehaviour, IDamageable, IDamageableWithInfo
     [Header("Damage")]
     [SerializeField] private float invulnerabilityDuration = 0.5f;
 
+    [Header("Regeneration")]
+    [SerializeField] private float regenAmount = 1f;
+    [SerializeField] private float regenInterval = 5f;
+
+    [Header("Kill Reward")]
+    [Tooltip("Health restored for every enemy or training dummy killed.")]
+    [SerializeField] private float healthPerKill = 10f;
+
     [Header("Audio")]
     [SerializeField] private AudioClip hurtSFX;
     [SerializeField] private AudioClip deathSFX;
@@ -39,6 +47,7 @@ public class PlayerStats : MonoBehaviour, IDamageable, IDamageableWithInfo
     private PlayerTopDownMovement movement;
     private PlayerVisualState visualState;
     private float invulnerableUntil;
+    private float regenTimer;
 
     public float CurrentHealth { get; private set; }
     public bool IsDead => CurrentHealth <= 0f;
@@ -78,9 +87,52 @@ public class PlayerStats : MonoBehaviour, IDamageable, IDamageableWithInfo
             visualState = gameObject.AddComponent<PlayerVisualState>();
     }
 
+    /// <summary>
+    /// Kill rewards are global: enemies and training dummies raise the same
+    /// event, so runtime-spawned targets (the boss) count without a scene scan.
+    /// </summary>
+    private void OnEnable()
+    {
+        KillEvents.EnemyKilled += HandleEnemyKilled;
+    }
+
+    private void OnDisable()
+    {
+        KillEvents.EnemyKilled -= HandleEnemyKilled;
+    }
+
+    private void HandleEnemyKilled()
+    {
+        Heal(healthPerKill);
+    }
+
     private void Start()
     {
         OnHealthChanged?.Invoke(CurrentHealth, GetMaxHealth());
+    }
+
+    /// <summary>
+    /// Passive regen while injured: one heal per regenInterval. Time.deltaTime is 0
+    /// during pauses, so the timer freezes with the game.
+    /// </summary>
+    private void Update()
+    {
+        if (IsDead)
+            return;
+
+        if (CurrentHealth >= GetMaxHealth())
+        {
+            regenTimer = 0f;
+            return;
+        }
+
+        regenTimer += Time.deltaTime;
+
+        if (regenTimer < Mathf.Max(0.01f, regenInterval))
+            return;
+
+        regenTimer = 0f;
+        Heal(regenAmount);
     }
 
     /// <summary>
@@ -158,6 +210,23 @@ public class PlayerStats : MonoBehaviour, IDamageable, IDamageableWithInfo
         // Hit knockback: the payload's distance is already scaled by the damage.
         if (damage.HasKnockback && movement != null)
             movement.ApplyKnockback(damage.KnockbackDirection, damage.KnockbackDistance, damage.KnockbackDuration);
+    }
+
+    /// <summary>
+    /// Pays a health cost (e.g. firing a quill). Bypasses i-frames and Bubble
+    /// Shield, and refuses a cost that would leave the player at 0 HP.
+    /// </summary>
+    public bool TrySpendHealth(float amount)
+    {
+        if (amount <= 0f)
+            return true;
+
+        if (IsDead || CurrentHealth <= amount)
+            return false;
+
+        CurrentHealth = Mathf.Max(0f, CurrentHealth - amount);
+        OnHealthChanged?.Invoke(CurrentHealth, GetMaxHealth());
+        return true;
     }
 
     public void Heal(float amount)

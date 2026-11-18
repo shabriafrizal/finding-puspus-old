@@ -262,7 +262,7 @@ public static class EnemyAISetup
             SpriteRenderer renderer = root.AddComponent<SpriteRenderer>();
             renderer.sprite = JamSetupUtils.GetOrCreatePlaceholderSprite();
             renderer.color = new Color(1f, 0.52f, 0.16f, 1f);
-            renderer.sortingOrder = 6;
+            renderer.sortingOrder = 180;
 
             Rigidbody2D body = root.AddComponent<Rigidbody2D>();
             body.bodyType = RigidbodyType2D.Dynamic;
@@ -346,7 +346,7 @@ public static class EnemyAISetup
 
             Canvas canvas = canvasObject.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.WorldSpace;
-            canvas.sortingOrder = 40;
+            canvas.sortingOrder = 210;
 
             CanvasScaler scaler = canvasObject.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;

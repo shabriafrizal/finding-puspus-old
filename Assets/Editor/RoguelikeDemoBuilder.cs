@@ -249,7 +249,7 @@ internal static class RoguelikeDemoBuilder
             SpriteRenderer renderer = root.AddComponent<SpriteRenderer>();
             renderer.sprite = JamSetupUtils.GetOrCreatePlaceholderSprite();
             renderer.color = new Color(1f, 0.85f, 0.30f, 1f);
-            renderer.sortingOrder = 5;
+            renderer.sortingOrder = 180;
 
             Rigidbody2D body = root.AddComponent<Rigidbody2D>();
             body.gravityScale = 0f;

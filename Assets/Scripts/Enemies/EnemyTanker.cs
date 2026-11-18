@@ -10,8 +10,11 @@ using UnityEngine;
 ///
 /// Assign high-health, low-speed stats (for example 150 HP, 1.2 m/s) and keep
 /// the stat asset's attack cooldown longer than <see cref="windUpDuration"/>.
+///
+/// Implements <see cref="IProjectileBlocker"/>: it still takes the hit, but the
+/// shot stops there instead of piercing through to enemies behind it.
 /// </summary>
-public class EnemyTanker : EnemyMelee
+public class EnemyTanker : EnemyMelee, IProjectileBlocker
 {
     [Header("Tanker Slam")]
     [Tooltip("Seconds the tanker freezes and telegraphs the slam before impact.")]

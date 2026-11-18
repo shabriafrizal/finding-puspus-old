@@ -82,9 +82,9 @@ Win Stage button calls it):
 5. `CloseUpgradeScreen()` restores the previous time scale, re-enables pause input and
    raises `OnUpgradeApplied(UpgradeData)`.
 
-Card labels: `STAT`, `ACTIVE • NEW`, or `ACTIVE • LV n → n+1`. Skill card descriptions
-show concrete numbers (dash distance, shield duration, bullet count, cooldown) at the
-current and next level.
+Card labels are just the category: `STAT` or `ACTIVE`. Skill card descriptions show
+concrete numbers (dash distance, shield duration, bullet count, cooldown) at the current
+and next level, with `->` between the two values.
 
 Picks are saved to `RunState`: `PlayerStats.ApplyUpgrade` captures the stat bonus block,
 and `SkillSlotController` captures the three slots (skill, level, keybinds) on every

@@ -38,7 +38,7 @@ public class EnemyAlertUI : MonoBehaviour
     [SerializeField] private Color alertColor = new Color(1f, 0.35f, 0.1f, 1f);
     [Min(1f)]
     [SerializeField] private float fontSize = 72f;
-    [SerializeField] private int sortingOrder = 40;
+    [SerializeField] private int sortingOrder = 210;
 
     [Header("Placement")]
     [Tooltip("World-space offset from the enemy pivot. +Y puts the icon above the head.")]

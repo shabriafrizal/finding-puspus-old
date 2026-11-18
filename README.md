@@ -1,9 +1,11 @@
 # Finding Puspus — Unity Jam Starter Kit + Roguelike
 
 A persistent bootstrap + singleton + C# event architecture, wired into a playable
-`MainMenu → Level_00 → Level_01` loop. **Level_00 is the tutorial** (training dummies) and
-**Level_01 is the first combat arena** (three easy enemies). Both levels use the same loop:
-clear the targets, pick a reward card, then walk into the exit trigger.
+`MainMenu → Level_00 → Level_01` loop, plus a self-contained final-boss arena in
+**Level_10**. **Level_00 is the tutorial** (training dummies) and **Level_01 is the first
+combat arena** (three easy enemies). Both levels use the same loop: clear the targets, pick
+a reward card, then walk into the exit trigger. `Level_10` instead spawns `THE WARDEN`, plays
+a title-card cutscene, and ends on a victory summary with a Main Menu button.
 
 Open `Assets/Scenes/MainMenu.unity` and press **Play**, or open
 `Assets/Scenes/Level_00.unity` / `Level_01.unity` and press **Play** directly (the level
@@ -32,12 +34,18 @@ code by the [`update-docs`](.opencode/skills/update-docs/SKILL.md) OpenCode skil
 | On-screen buttons | Win stage / open upgrades |
 
 **Ammo:** one shot per magazine, then a **2 s automatic reload**. You can move during the
-reload, but attack input is ignored until it finishes. High-tier shots pierce up to 3 enemies.
+reload, but attack input is ignored until it finishes. High-tier shots pierce up to 3
+enemies, but the Tanker blocks the bullet.
 
-**Animation:** `Cacing` (melee) and `Kelinci` (ranged) play sprite flipbooks — idle, walk and
-a one-shot attack — through `EnemySpriteAnimator`, driven by `EnemyBase.SetVisualState`.
-Enemies without art (Tanker) and the player body still use the color tint placeholder; swap
-the `PlayerVisualState` color write for Animator calls when player clips exist.
+**Quills:** the player is a hedgehog — every shot throws one of her quills and costs **5 HP**
+(once per shot, Multi Shot included). Firing is refused when HP is at or below 5, so her own
+quills can never kill her.
+
+**Animation:** `Cacing` (melee), `Kelinci` (ranged) and the boss play sprite flipbooks —
+idle, walk and a one-shot attack — through `EnemySpriteAnimator`, driven by
+`EnemyBase.SetVisualState`. The player hedgehog plays idle, walk, attack and reload clips
+through `PlayerVisualState` (charge reuses the movement clip). Enemies without art (Tanker)
+still use the color tint placeholder.
 
 ### Pause menu
 
@@ -65,7 +73,9 @@ Charge tiers:
 Kill all three training dummies in **Level_00** (or press **Win Stage**) to open the 3-card
 upgrade screen. Picking a card applies the upgrade to `PlayerStats`, resumes play and unlocks
 the green **GoalZone** at the right end of the arena — walk into it to load `Level_01`.
-`Level_01` repeats the loop with three `EnemyMelee`.
+`Level_01` repeats the loop with three `EnemyMelee`, and the numbered arenas chain onward
+(`Level_01 → Level_02 → Level_03`). `Level_03`'s exit loads `Level_10`, the final-boss arena
+described below.
 
 **Picks carry over.** Stat bonuses and the skill loadout (skill, level and keybinds) are
 stored in `RunState`, so the next level starts with the same build. The `GoalZone` also
@@ -102,6 +112,9 @@ nested `Environment / Gameplay / Cameras / UI Canvas` grouping, run
 **Tools > Organize Level Scene** on the open level. The operation is executable in edit
 mode, is a single Undo step (`Ctrl+Z`), and can be run repeatedly.
 
+`Level_10` uses the same layout minus the enemies: `BossEncounter` is created at runtime, and
+its cutscene/victory panels are built on the Canvas instead of being authored.
+
 ## What is implemented
 
 ```
@@ -134,11 +147,14 @@ Assets/
 │   └── UI/                          HUD / Pause / GameOver / Upgrade panel prefabs
 ├── Resources/
 │   ├── [SYSTEMS].prefab             Persistent managers (must stay in Resources)
+│   ├── Boss/BossMinionCatalog.asset Prefab list the final boss summons from
+│   ├── Boss/BossVisual.prefab       Kura Kura flipbook used by the final boss
 │   └── Skills/                      SkillData assets (Skill_Dash, ...)
 ├── Scenes/
 │   ├── MainMenu.unity               Start / Quit wired to GameFlowUI
 │   ├── Level_00.unity               Tutorial arena (training dummies)
-│   └── Level_01.unity               Combat arena (3 EnemyMelee)
+│   ├── Level_01.unity               Combat arena (3 EnemyMelee)
+│   └── Level_10.unity               Final-boss arena (runtime BossEncounter + cutscene)
 ├── ScriptableObjects/
 │   ├── Upgrades/                    UpgradeData assets
 │   │   ├── Stats/                   MaxHealth, AttackDamage, MoveSpeed, BulletSpeed, BulletSize, CritRate, CritDamage
@@ -153,7 +169,8 @@ Assets/
 │   │   ├── RunState.cs              Run-wide stat bonuses + skill loadout (survives level loads)
 │   │   ├── SceneLoader.cs           Async load + unscaled fade
 │   │   ├── AudioManager.cs          Looping BGM + pitch-randomized SFX
-│   │   └── OptionsManager.cs        PlayerPrefs + AudioMixer dB conversion
+│   │   ├── OptionsManager.cs        PlayerPrefs + AudioMixer dB conversion
+│   │   └── SpriteYSorter.cs         Y-based sprite depth order for characters
 │   ├── UI/
 │   │   ├── SceneUIManager.cs        Toggles HUD / Pause / GameOver / Victory
 │   │   ├── GameFlowUI.cs            Reusable button handlers (start, restart, menu…)
@@ -161,6 +178,7 @@ Assets/
 │   │   ├── PlayerStatsUI.cs         HP text/bar for the roguelike stat block
 │   │   ├── StatsDebugUI.cs          Live damage/speed/charge readout
 │   │   ├── ChargeBarUI.cs           Charge progress bar with tier colors
+│   │   ├── ReloadBarUI.cs           Reload progress bar shown while refilling
 │   │   ├── EnemyHealthBarUI.cs      Floating enemy HP bar + idle fade
 │   │   ├── FloatingDamageText.cs    One animated damage number
 │   │   ├── FloatingDamageTextSystem.cs Spawns default/critical numbers
@@ -172,20 +190,24 @@ Assets/
 │   │   ├── PlayerTopDownMovement.cs 8-dir movement, mouse facing + aim pivot
 │   │   ├── PlayerChargeShooter.cs   3-tier hold-to-charge shooting
 │   │   ├── Projectile.cs            Bullet; damage + charge-tier knockback + pierce
-│   │   ├── PlayerVisualState.cs     Color-debug states (idle/walk/charge/attack/reload)
+│   │   ├── PlayerVisualState.cs     Sprite flipbook + hit feedback (idle/walk/charge/attack/reload)
 │   │   ├── AimCameraTarget.cs       Player-anchored look-ahead target for the Cinemachine camera
 │   │   ├── PlayerMovement.cs        Legacy platformer movement (unused by the levels)
 │   │   └── PlayerHealth.cs          Legacy platformer health (unused by the levels)
 │   ├── Combat/
 │   │   ├── IDamageable.cs           Damage interface for enemies / targets
-│   │   └── DamageInfo.cs            Damage amount, Default/Critical mode + optional knockback
+│   │   ├── DamageInfo.cs            Damage amount, Default/Critical mode + optional knockback
+│   │   └── KillEvents.cs            Global kill broadcast (pays PlayerStats.healthPerKill)
 │   ├── Enemies/
 │   │   ├── EnemyStatsSO.cs          Per-archetype tuning asset (includes roam + knockback)
 │   │   ├── EnemyBase.cs             Idle/Standby/Attack FSM, roam, alert, knockback
 │   │   ├── EnemySpriteAnimator.cs   Sprite flipbook per visual state (Cacing/Kelinci)
 │   │   ├── EnemyMelee.cs            Chase + single-target hit
-│   │   ├── EnemyTanker.cs           Wind-up AoE slam + resistance to knockback
+│   │   ├── EnemyTanker.cs           Wind-up AoE slam + blocks piercing shots
 │   │   ├── EnemyRanged.cs           Range + line-of-sight shooter
+│   │   ├── BossEnemy.cs             Final boss: strafing ranged AI, minion summons
+│   │   ├── BossMinionCatalog.cs     Prefab list loaded from Resources/Boss
+│   │   ├── EnemyShots.cs            Runtime enemy bullet builder (no prefab)
 │   │   ├── EnemyProjectile.cs       Enemy bullet (lifetime, IDamageable hit)
 │   │   └── EnemyAlertUI.cs          One-shot world-space "!" over the enemy
 │   ├── Upgrades/
@@ -193,6 +215,7 @@ Assets/
 │   └── Demo/
 │       ├── TrainingDummy.cs         Destructible tutorial target
 │       ├── StageController.cs       Clear check → reward screen → unlock exit
+│       ├── BossEncounter.cs         Level_10 boss spawn, cutscene + victory summary
 │       ├── DamageOnTouch.cs         Legacy hazard component
 │       ├── GoalZone.cs              Level exit trigger (next scene / victory)
 │       ├── DemoDebugButtons.cs      Legacy HUD test helpers
@@ -346,6 +369,31 @@ Both `TrainingDummy.Awake` and `EnemyBase.Awake` create a bar automatically when
 variants keep working (a hand-placed bar always wins). New levels get serialized bars from the
 builder. Use **Tools > Roguelike Kit > Add Enemy Health Bars** to add bars to every bar-less
 dummy or enemy in an existing open scene.
+
+### Final boss (`Level_10`)
+
+Opening `Level_10` auto-creates `BossEncounter` (a `RuntimeInitializeOnLoadMethod` hook), so
+the scene needs no extra objects:
+
+- It spawns `THE WARDEN` - a 160 HP `BossEnemy` with a runtime `EnemyStatsSO` and the Kura
+  Kura flipbook from `Resources/Boss/BossVisual.prefab`. The boss only shoots: it keeps a mid
+  distance, steadily orbits, backs off when crowded, fires ~2 projectiles/second (6 damage
+  each) and takes a 1.4 s idle breather every 4.5 s. During each breather it summons 1-2
+  random **prefab** minions (the shipped `EnemyMelee`, `EnemyRanged` or `EnemyTanker`, up to
+  4 alive) through `Resources/Boss/BossMinionCatalog.asset`.
+- The intro pans the Cinemachine camera in for a close-up of the boss under a letterboxed
+  title card. Player controls are locked during the card, then the camera pulls back and the
+  boss stays idle for another beat before the fight begins.
+- Its idle / walk / attack clips come from the Kura Kura art: it idles during the breather,
+  walks while orbiting and plays the 3-frame attack clip when it fires.
+- A huge boss health bar is pinned to the top of the HUD for this level only, with the name
+  and `current / max` HP.
+- Killing it freezes time, triggers `Victory`, and shows the **VICTORY** summary: max health,
+  damage, speed, bullet and crit stats, the three skill slots with levels and keybinds, plus
+  score and elapsed time. **MAIN MENU** loads `MainMenu`.
+
+`StageController` runs with `RewardOnClear = false` on this level, so the boss clear never
+opens the upgrade draft.
 
 ## Using the core systems
 

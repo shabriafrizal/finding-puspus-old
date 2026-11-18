@@ -12,17 +12,34 @@ public class StatsDebugUI : MonoBehaviour
 
     private void Awake()
     {
-        if (stats == null)
-            stats = FindAnyObjectByType<PlayerStats>();
+        ResolveStats();
+    }
+
+    /// <summary>
+    /// PlayerStats applies the run bonuses in its own Awake, which can run after
+    /// this HUD's OnEnable on a freshly loaded level. Refresh once more after
+    /// every Awake has run so the readout matches the carried upgrades.
+    /// </summary>
+    private void Start()
+    {
+        Refresh();
     }
 
     private void OnEnable()
     {
+        ResolveStats();
+
         if (stats == null)
             return;
 
         stats.OnStatsUpdated += Refresh;
         Refresh();
+    }
+
+    private void ResolveStats()
+    {
+        if (stats == null)
+            stats = FindAnyObjectByType<PlayerStats>();
     }
 
     private void OnDisable()

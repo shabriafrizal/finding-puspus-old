@@ -16,6 +16,8 @@ public interface IDamageableWithInfo   // optional extension
 {
     void TakeDamage(DamageInfo damage);
 }
+
+public interface IProjectileBlocker { }   // marker: absorbs the shot
 ```
 
 `DamageInfo` is a readonly struct: `Amount` (float), `Mode` (`DamageMode.Default` or
@@ -32,6 +34,11 @@ one another.
 `PlayerStats` also implements `IDamageable` (`IsAlive => !IsDead`), so enemy attacks call
 the existing `TakeDamage(float)` without an adapter.
 
+`KillEvents` is the one global "a target died" signal. `EnemyBase.Die()` and a
+`TrainingDummy`'s death raise it, and `PlayerStats` listens to heal `healthPerKill` (10 HP)
+per kill. Using one broadcast means kill rewards also cover runtime-spawned targets (the
+boss) without any scene scan.
+
 ### Enemy AI kit (2D)
 
 `Assets/Scripts/Enemies/` contains a full enemy system adapted to the project's 2D
@@ -46,9 +53,18 @@ Roguelike Kit > Install Enemy AI** regenerates missing assets.
   acquisition, one-shot `Physics2D.OverlapCircle` alert broadcast, knockback stagger,
   damage/death, gizmos, virtual update hooks and `protected abstract PerformAttack()`.
 - **`EnemyMelee`** — chase + single-target hit.
-- **`EnemyTanker : EnemyMelee`** — telegraphed AoE slam with knockback.
+- **`EnemyTanker : EnemyMelee`** — telegraphed AoE slam with knockback; also an
+  `IProjectileBlocker`, so piercing shots stop on it.
 - **`EnemyRanged`** — range + `Physics2D.Raycast` line-of-sight check, smooth facing, fires
   `EnemyProjectile`.
+- **`BossEnemy : EnemyBase`** — final-boss archetype, ranged only: stays idle until
+  `BeginFight`, then holds a `preferredRange`, retreats when crowded, orbits steadily while
+  firing, and takes an idle breather between attack phases. During each breather it summons
+  random melee / ranged / tanker **prefabs** (loaded through `BossMinionCatalog`). Its body
+  plays the Kura Kura flipbook (`Resources/Boss/BossVisual.prefab`); the colour tints remain
+  only as the missing-art fallback. Built and spawned at runtime by `BossEncounter` (Level_10)
+  with an `EnemyStatsSO.CreateRuntime(...)` tuning asset, so the boss itself needs no scene
+  wiring.
 - **`EnemyProjectile`** — trigger bullet with lifetime, owner/enemy filtering and one
   `IDamageable` hit. It sweeps a `CircleCast` each physics step so the 3× speed cannot
   tunnel through the player, and the player is accepted even if its layer is not in
@@ -58,8 +74,8 @@ Roguelike Kit > Install Enemy AI** regenerates missing assets.
   per alert, reporting its pop duration back to the AI, billboarded in `LateUpdate`.
 - **`EnemySpriteAnimator`** — optional flipbook player: `idleFrames` / `walkFrames` /
   `attackFrames` at `framesPerSecond` (12), driven by `EnemyBase.SetVisualState`. The
-  shipped Cacing (melee) and Kelinci (ranged) prefabs use it; archetypes without art keep
-  the color tint.
+  shipped Cacing (melee), Kelinci (ranged) and Kura Kura (boss) art use it; archetypes
+  without art keep the color tint.
 - **Hit feedback** — `EnemyBase.TakeDamage` flashes the sprite `hitFlashColor` for
   `hitFlashDuration` (0.1 s), pops it to `hitScale` (1.2×) for `hitScaleDuration`
   (0.15 s) and fires `HitParticles.Burst` at the sprite centre, for every archetype.
@@ -97,12 +113,17 @@ The destructible stage target. Implements both damage interfaces.
 - **Events** — `Damaged(TrainingDummy, float current, float max)` on every hit;
   `Killed(TrainingDummy)` once on death.
 - **Visuals** — body color lerps `healthyColor → deadColor` with health ratio.
+- **Hit feedback** — every hit resets the health tint to a brief `hitFlashColor` blink and
+  plays a scale pop (`hitScale` 1.15) plus a Z tilt (`hitTiltAngle` 12°) over
+  `hitAnimationDuration` 0.15 s; both return exactly to the rest pose. The tilt leans away
+  from the incoming knockback when the payload has one, otherwise it alternates sides.
 - **Damage text** — spawns via `FloatingDamageTextSystem` above the collider
   (`showDamageText`, `damageTextOffset`).
 - **Health bar** — `Awake` creates an `EnemyHealthBarUI` when `showHealthBar` is on and
   none is attached (keeps hand-placed dummies working; generated levels get serialized
   bars from the builder).
-- **Death** - disables its collider and destroys itself after 0.2 s.
+- **Death** - disables its collider and destroys itself after 0.2 s; raises
+  `KillEvents.EnemyKilled` so the dummy pays the player's kill reward.
 
 A reusable prefab lives at `Assets/Prefabs/Targets/TrainingDummy.prefab` (placeholder sprite
 + `BoxCollider2D` + `TrainingDummy`); drop it into any level or spawn it from a wave.
@@ -114,6 +135,8 @@ the scene once (no per-frame scan) and subscribes to `Killed` / `Died`. When the
 target dies it opens the upgrade draft (`StageUpgradeUI.OpenUpgradeScreen()`). The exit
 `GoalZone` stays disabled until the picked card fires `OnUpgradeApplied`, so the reward
 cannot be skipped. `ForceWinStage()` backs the on-screen **Win Stage** debug button.
+`RewardOnClear` (default `true`) turns the draft off; `BossEncounter` sets it to `false` on
+`Level_10` so the boss clear unlocks the exit and the boss victory screen owns the finish.
 
 Enemy hits use `EnemyBase.DealDamage(target, amount, direction)`: it sends a `DamageInfo`
 with a push of `damage * 0.24` units over 0.15 s, so melee and ranged hits shove the player
@@ -125,7 +148,9 @@ away from the attacker. The tanker keeps its own bigger slam push.
   health in `RunState` and loads `nextSceneName` (or fires `GameManager.TriggerVictory()`
   when empty). Detects both `PlayerStats` (the top-down player) and `PlayerHealth` (the
   platformer demo). Level scenes keep it inactive until `StageController` unlocks it after
-  the reward.
+  the reward. While active and off-screen it draws a pulsing HUD arrow on the shared canvas
+  pointing at the exit; the arrow uses `arrowSprite` (an up-pointing image) or a generated
+  triangle placeholder, and disappears once the exit is on screen.
 - **`DamageOnTouch`** (legacy demo) - damages `PlayerHealth` (or, falling back, `PlayerStats`) on a
   `tickInterval` (0.8 s) while a collider stays in contact. Works with collision or
   trigger 2D callbacks.
@@ -137,7 +162,8 @@ away from the attacker. The tanker keeps its own bigger slam push.
 ## Floating damage text (`Assets/Scripts/UI`)
 
 **`FloatingDamageTextSystem`** spawns world-space damage numbers; creates its own
-world-space canvas (sorting order 100) and even its own runtime instance, so no scene
+world-space canvas (sorting order 300, above the health bars at 200 and alert icons at
+210) and even its own runtime instance, so no scene
 wiring is required:
 
 ```csharp
@@ -193,7 +219,7 @@ World-space bar that floats above an enemy (follow + face-camera in `LateUpdate`
 
 **Creation** — `EnemyHealthBarUI.CreateWorldSpace(TrainingDummy | EnemyBase target,
 fillSprite = null, font = null)` builds the canvas/background/fill/label hierarchy under
-the enemy at runtime (140×20 px at 0.01 scale, sorting order 10). `EnemyBase.Awake`
+the enemy at runtime (140×20 px at 0.01 scale, sorting order 200). `EnemyBase.Awake`
 creates one automatically when `showHealthBar` is on and none is attached, so every
 Melee/Ranged/Tanker variant and any custom archetype gets the same bar with no per-prefab
 UI wiring. The editor menu **Tools > Roguelike Kit > Add Enemy Health Bars** does the same

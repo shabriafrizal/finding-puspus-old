@@ -153,7 +153,7 @@ Canvas:
   m_AdditionalShaderChannelsFlag: 0
   m_UpdateRectTransformForStandalone: 0
   m_SortingLayerID: 0
-  m_SortingOrder: 40
+  m_SortingOrder: 210
   m_TargetDisplay: 0
 --- !u!114 &8005288483765530075
 MonoBehaviour:
@@ -257,8 +257,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: '!'
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 1e3a1564fed678d40a24be1d3025388f, type: 2}
+  m_sharedMaterial: {fileID: -1489984508751392352, guid: 1e3a1564fed678d40a24be1d3025388f, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -379,7 +379,7 @@ MonoBehaviour:
   alertGlyph: '!'
   alertColor: {r: 1, g: 0.35, b: 0.1, a: 1}
   fontSize: 72
-  sortingOrder: 40
+  sortingOrder: 210
   worldOffset: {x: 0, y: 0.9, z: 0}
   faceCamera: 1
   popDuration: 0.18
