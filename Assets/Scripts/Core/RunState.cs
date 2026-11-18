@@ -12,6 +12,8 @@ public static class RunState
     private static readonly int[] skillLevels = new int[SkillSlotController.SlotCount];
     private static readonly SkillBinding[] bindings = new SkillBinding[SkillSlotController.SlotCount];
     private static bool hasLoadout;
+    private static float health;
+    private static bool hasHealth;
 
     // Domain Reload is disabled, so the previous play session's run must not leak.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -23,6 +25,8 @@ public static class RunState
     public static void Reset()
     {
         statBonuses.Clear();
+        health = 0f;
+        hasHealth = false;
 
         for (int i = 0; i < SkillSlotController.SlotCount; i++)
         {
@@ -43,6 +47,29 @@ public static class RunState
     {
         if (target != null)
             target.CopyFrom(statBonuses);
+    }
+
+    /// <summary>Remembers the health the player leaves the level with.</summary>
+    public static void CaptureHealth(float current, float max)
+    {
+        if (current <= 0f)
+            return;
+
+        health = Mathf.Min(current, Mathf.Max(1f, max));
+        hasHealth = true;
+    }
+
+    /// <summary>Carried health, clamped to the next level's max. False on a fresh run.</summary>
+    public static bool TryGetHealth(float maxHealth, out float current)
+    {
+        if (!hasHealth)
+        {
+            current = 0f;
+            return false;
+        }
+
+        current = Mathf.Clamp(health, 1f, Mathf.Max(1f, maxHealth));
+        return true;
     }
 
     public static void CaptureLoadout(SkillSlotState[] slots, SkillBinding[] slotBindings)

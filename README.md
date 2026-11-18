@@ -68,8 +68,9 @@ the green **GoalZone** at the right end of the arena — walk into it to load `L
 `Level_01` repeats the loop with three `EnemyMelee`.
 
 **Picks carry over.** Stat bonuses and the skill loadout (skill, level and keybinds) are
-stored in `RunState`, so the next level starts with the same build. Health, shield charges
-and skill timers start fresh each level; **Start** on the main menu clears the run state.
+stored in `RunState`, so the next level starts with the same build. The `GoalZone` also
+carries the current health into the next level (clamped to the new max); shield charges and
+skill timers still start fresh. **Start** on the main menu clears the run state.
 
 ## Level scene layout
 

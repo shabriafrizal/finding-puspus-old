@@ -89,8 +89,10 @@ current and next level.
 Picks are saved to `RunState`: `PlayerStats.ApplyUpgrade` captures the stat bonus block,
 and `SkillSlotController` captures the three slots (skill, level, keybinds) on every
 assign/upgrade/rebind. The next level's player object restores both in `Awake`, so a run
-keeps its build across scenes. Health, shield charges and Multi Shot timers are per-level
-and start fresh. `GameManager.StartNewGame` resets `RunState` for a new run.
+keeps its build across scenes. `GoalZone` also captures the current health before loading,
+so the player arrives at the next level with the same HP (clamped to the new max). Shield
+charges and Multi Shot/cooldown timers still reset per level. `GameManager.StartNewGame`
+resets `RunState` for a new run.
 
 ---
 

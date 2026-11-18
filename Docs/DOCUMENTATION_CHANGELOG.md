@@ -15,6 +15,21 @@ Format per entry:
 
 ---
 
+## 2026-11-18 — Carry player health between levels
+
+**Code changes:** `Assets/Scripts/Core/RunState.cs` (`CaptureHealth` / `TryGetHealth`, reset
+clears health), `Assets/Scripts/Player/PlayerStats.cs` (`Awake` restores carried health),
+`Assets/Scripts/Demo/GoalZone.cs` (captures the player's health before loading the next
+level).
+**Docs updated:** `Docs/02-architecture.md`, `Docs/04-gameplay-player.md`,
+`Docs/05-combat-and-enemies.md`, `Docs/06-upgrades-and-skills.md`,
+`Docs/09-api-reference.md`, `README.md`.
+**Summary:** `RunState` now stores the player's current health at the goal trigger, and the
+next level's `PlayerStats` restores it clamped to the new max instead of always spawning at
+full health. Shield charges and skill timers remain per-level; a new game still resets HP.
+
+---
+
 ## 2026-11-18 — Enemy projectile hits reliably + 3× speed
 
 **Code changes:** `Assets/Scripts/Enemies/EnemyProjectile.cs` (per-step `CircleCast` sweep,

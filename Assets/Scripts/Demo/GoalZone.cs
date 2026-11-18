@@ -22,11 +22,16 @@ public class GoalZone : MonoBehaviour
             return;
 
         // The top-down player uses PlayerStats; the platformer demo uses PlayerHealth.
-        if (other.GetComponentInParent<PlayerStats>() == null &&
-            other.GetComponentInParent<PlayerHealth>() == null)
+        PlayerStats player = other.GetComponentInParent<PlayerStats>();
+
+        if (player == null && other.GetComponentInParent<PlayerHealth>() == null)
             return;
 
         fired = true;
+
+        // Carry the current health into the next level.
+        if (player != null)
+            RunState.CaptureHealth(player.CurrentHealth, player.GetMaxHealth());
 
         if (!string.IsNullOrWhiteSpace(nextSceneName))
         {

@@ -58,6 +58,10 @@ public class PlayerStats : MonoBehaviour, IDamageable, IDamageableWithInfo
 
         movement = GetComponent<PlayerTopDownMovement>();
         CurrentHealth = GetMaxHealth();
+
+        if (RunState.TryGetHealth(GetMaxHealth(), out float carriedHealth))
+            CurrentHealth = carriedHealth;
+
         EnsureSkillSlots();
         EnsureVisualState();
     }

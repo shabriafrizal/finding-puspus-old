@@ -52,11 +52,12 @@ because `JamBootstrapper` loads it by name (`[SYSTEMS]`). It hosts:
 ## Run state across levels
 
 Every level is its own scene, so the player object and its `PlayerStats` / skill slots are
-rebuilt on load. `RunState` (static) carries the run: additive stat bonuses and the three
-skill slots (skill, level, keybinds). `PlayerStats.Awake` and `SkillSlotController.Awake`
-restore it; every upgrade/assign/rebind captures it; `GameManager.StartNewGame` clears it
-and `SubsystemRegistration` clears it between Play sessions. Health, shield charges and
-Multi Shot timers are intentionally per-level.
+rebuilt on load. `RunState` (static) carries the run: additive stat bonuses, the three
+skill slots (skill, level, keybinds), and the current health captured when the player
+enters a `GoalZone`. `PlayerStats.Awake` and `SkillSlotController.Awake` restore it; every
+upgrade/assign/rebind captures the build; `GameManager.StartNewGame` clears it and
+`SubsystemRegistration` clears it between Play sessions. Shield charges and Multi Shot
+timers are intentionally per-level.
 
 ## Singleton pattern with domain-reload recovery
 

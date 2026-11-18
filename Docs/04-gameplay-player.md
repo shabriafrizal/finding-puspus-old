@@ -217,7 +217,8 @@ Bullet Speed 12, Bullet Size 1, Crit Rate 10%, Crit Damage 150%.
 
 `Awake` also calls `EnsureSkillSlots()` — adds a `SkillSlotController` when the prefab
 lacks one, so `1`/`2`/`3` always work. `Awake` also restores the run's stat bonuses from
-`RunState`, so picks made in an earlier level apply here.
+`RunState` and the carried health from the last `GoalZone`, so picks and HP continue into
+the next level.
 
 ---
 

@@ -114,10 +114,11 @@ away from the attacker. The tanker keeps its own bigger slam push.
 
 ## Hazards & goals
 
-- **`GoalZone`** - level exit trigger. When the player enters, it loads `nextSceneName`
-  (or fires `GameManager.TriggerVictory()` when empty). Detects both `PlayerStats` (the
-  top-down player) and `PlayerHealth` (the platformer demo). Level scenes keep it
-  inactive until `StageController` unlocks it after the reward.
+- **`GoalZone`** - level exit trigger. When the player enters, it stores the player's current
+  health in `RunState` and loads `nextSceneName` (or fires `GameManager.TriggerVictory()`
+  when empty). Detects both `PlayerStats` (the top-down player) and `PlayerHealth` (the
+  platformer demo). Level scenes keep it inactive until `StageController` unlocks it after
+  the reward.
 - **`DamageOnTouch`** (legacy demo) - damages `PlayerHealth` (or, falling back, `PlayerStats`) on a
   `tickInterval` (0.8 s) while a collider stays in contact. Works with collision or
   trigger 2D callbacks.

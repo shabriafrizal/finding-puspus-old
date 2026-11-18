@@ -35,7 +35,8 @@ Run-wide data that survives a level scene load: the additive stat bonuses and th
 skill slots (skill, level, keybinds). `GameManager.StartNewGame` resets it, and
 `SubsystemRegistration` clears it between Play sessions.
 `Reset()` · `CaptureBonuses(StatBlock)` / `ApplyBonuses(StatBlock)` ·
-`CaptureLoadout(SkillSlotState[], SkillBinding[])` / `ApplyLoadout(SkillSlotState[], SkillBinding[])`.
+`CaptureLoadout(SkillSlotState[], SkillBinding[])` / `ApplyLoadout(SkillSlotState[], SkillBinding[])` ·
+`CaptureHealth(float current, float max)` / `TryGetHealth(float maxHealth, out float current)`.
 
 ### `class SceneLoader : Singleton<SceneLoader>`
 | Kind | Member |
