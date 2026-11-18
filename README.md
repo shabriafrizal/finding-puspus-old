@@ -34,10 +34,10 @@ code by the [`update-docs`](.opencode/skills/update-docs/SKILL.md) OpenCode skil
 **Ammo:** one shot per magazine, then a **2 s automatic reload**. You can move during the
 reload, but attack input is ignored until it finishes. High-tier shots pierce up to 3 enemies.
 
-**Animation is color for now:** the player body is tinted per state (idle / walk / charge /
-attack / reload), and enemies are tinted per state (idle / walk / attack / die). Replace the
-`PlayerVisualState` and `EnemyBase.SetVisualState` color writes with Animator calls when you
-add sprite clips.
+**Animation:** `Cacing` (melee) and `Kelinci` (ranged) play sprite flipbooks — idle, walk and
+a one-shot attack — through `EnemySpriteAnimator`, driven by `EnemyBase.SetVisualState`.
+Enemies without art (Tanker) and the player body still use the color tint placeholder; swap
+the `PlayerVisualState` color write for Animator calls when player clips exist.
 
 ### Pause menu
 
@@ -182,6 +182,7 @@ Assets/
 │   ├── Enemies/
 │   │   ├── EnemyStatsSO.cs          Per-archetype tuning asset (includes roam + knockback)
 │   │   ├── EnemyBase.cs             Idle/Standby/Attack FSM, roam, alert, knockback
+│   │   ├── EnemySpriteAnimator.cs   Sprite flipbook per visual state (Cacing/Kelinci)
 │   │   ├── EnemyMelee.cs            Chase + single-target hit
 │   │   ├── EnemyTanker.cs           Wind-up AoE slam + resistance to knockback
 │   │   ├── EnemyRanged.cs           Range + line-of-sight shooter

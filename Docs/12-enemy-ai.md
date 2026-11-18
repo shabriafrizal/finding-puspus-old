@@ -22,7 +22,8 @@ pathfinder on top; the state machine and attack hooks are independent of the mov
 helpers, so that can be swapped without touching the archetypes.
 
 Files: `Assets/Scripts/Enemies/` — `EnemyStatsSO`, `EnemyBase` (+ `EnemyState`),
-`EnemyMelee`, `EnemyTanker`, `EnemyRanged`, `EnemyProjectile`, `EnemyAlertUI`.
+`EnemyMelee`, `EnemyTanker`, `EnemyRanged`, `EnemyProjectile`, `EnemyAlertUI`,
+`EnemySpriteAnimator`.
 
 ## Shipped assets
 
@@ -44,6 +45,32 @@ Run **Tools > Roguelike Kit > Install Enemy AI** to recreate any missing layer, 
 or prefab. Existing assets are left untouched so tuning survives re-runs. **Tools >
 Roguelike Kit > Configure Enemy Layers In Level 01** re-applies the Player/Obstacle layers
 to the scene.
+
+## Sprite animation (Cacing / Kelinci)
+
+The art in `Assets/Art/Sprite/Enemy/` ships as individual PNG frames and is wired as a
+flipbook on the matching variant:
+
+| Variant | Art folder | Clips |
+| --- | --- | --- |
+| `EnemyMelee` | `Cacing/` | `Idle/id 1–3` · `Walk/1–4` · `Attack/g1–g5` |
+| `EnemyRanged` | `Kelinci/` | `Idle/1–5` · `Walk/1–5` · `Attack/1–5` |
+
+- `EnemySpriteAnimator` sits on the variant root (not on `Visual`), `framesPerSecond` 12,
+  `walkSpeedThreshold` 0.15. It auto-finds the child `SpriteRenderer` and resets its color
+  to white, because the placeholder tint would otherwise multiply the art.
+- `EnemyBase.SetVisualState` drives Idle/Walk/Attack/Die. Idle vs. walk is then refined by
+  `Rigidbody2D` speed, so roaming (still `EnemyState.Idle`) plays the walk clip. Attack is
+  one-shot and holds its last frame; there is no death art, so `Die` freezes the current
+  frame until `deathDestroyDelay` removes the object.
+- The art is 100 px per unit, so both variants scale `Visual` to `0.28` (about 1.3 units
+  tall next to the 1-unit player square). `FirePoint` sits at local `(1.9, 0, 0)` under
+  `Visual`, which puts the muzzle at the front edge of the sprite.
+- Prefabs without an `EnemySpriteAnimator` (`EnemyTanker`) keep the color-tint placeholder.
+- Hit feedback lives in `EnemyBase`, so every archetype (art or placeholder) flashes
+  `hitFlashColor` for `hitFlashDuration` (0.1 s) and pops `Visual` to `hitScale` (1.2×) for
+  `hitScaleDuration` (0.15 s) on every `TakeDamage`. The pop restores the captured
+  `Visual` scale, so variant scales like `0.28` and `1.25` survive.
 
 ---
 
@@ -86,12 +113,14 @@ actually changes.
   after `deathDestroyDelay`.
 
 **Attack wind-up / animation frames.** `StartAttack()` consumes the cooldown and runs the
-shared `attackWindUp` (0.25 s) while `IsAttacking` keeps the enemy stopped; then
-`PerformAttack()` runs. `EnemyVisualState` (`Idle`/`Walk`/`Attack`/`Die`) tints the sprite as
-a placeholder. When sprite clips exist, add an Animation Event on the attack clip's hit
-frame calling `EnemyMelee.AnimationDealDamage()`, and tick `hitOnAnimationEvent` so the
-automatic hit is skipped. `rotateVisual` is off by default: the sprite stays upright and
-only flips X toward the player, and `GetFacingAngle` returns 0 so ranged enemies still fire.
+shared `attackWindUp` (0.25 s by default; the Cacing and Kelinci variants use 0.42 s so one
+5-frame attack clip at 12 fps lands its last frame on the hit) while `IsAttacking` keeps the
+enemy stopped; then `PerformAttack()` runs. `EnemyVisualState` (`Idle`/`Walk`/`Attack`/`Die`)
+drives `EnemySpriteAnimator` when the enemy has one, and falls back to the color tint for
+archetypes without art. When you add an Animation Event on the attack clip's hit frame
+calling `EnemyMelee.AnimationDealDamage()`, also tick `hitOnAnimationEvent` so the automatic
+hit is skipped. `rotateVisual` is off by default: the sprite stays upright and only flips X
+toward the player, and `GetFacingAngle` returns 0 so ranged enemies still fire.
 
 **Getting hit always commits.** `TakeDamage` resolves the player, pins the chase leash to
 `hitDistance + aggroLeashBuffer` (4 units by default) and wakes an idle enemy into
@@ -314,8 +343,8 @@ create another by hand: right-click `EnemyBase.prefab` → **Create > Prefab Var
 
 | Variant | Add component | Assign |
 | --- | --- | --- |
-| `EnemyMelee` | `EnemyMelee` | Stats = Melee SO |
-| `EnemyRanged` | `EnemyRanged` | Stats = Ranged SO, Projectile = EnemyProjectile prefab (`Projectile Hit Mask` = Player + Obstacle) |
+| `EnemyMelee` | `EnemyMelee` (+ `EnemySpriteAnimator` for Cacing) | Stats = Melee SO |
+| `EnemyRanged` | `EnemyRanged` (+ `EnemySpriteAnimator` for Kelinci) | Stats = Ranged SO, Projectile = EnemyProjectile prefab (`Projectile Hit Mask` = Player + Obstacle) |
 | `EnemyTanker` | `EnemyTanker` | Stats = Tanker SO; tune slam fields |
 
 On every variant set:
@@ -326,8 +355,12 @@ On every variant set:
 - `Player Target` = empty (auto-finds `PlayerStats`).
 - `Visual Root` = the `Visual` child (or leave empty for auto-find).
 
-For **EnemyRanged**, add `FirePoint` under `Visual` at local position `(0.7, 0, 0)` and
-assign it. The visual turns toward the player, so the muzzle stays at the front.
+For **EnemyRanged**, add `FirePoint` under `Visual` at local position `(1.9, 0, 0)` (the
+`Visual` scale of `0.28` makes that the front edge of the Kelinci art) and assign it. The
+visual turns toward the player, so the muzzle stays at the front.
+
+For the art variants, add `EnemySpriteAnimator` to the variant root and assign the
+`idleFrames` / `walkFrames` / `attackFrames` arrays from `Assets/Art/Sprite/Enemy/`.
 
 For **EnemyTanker**, the defaults are 0.7 s wind-up, 2.2 slam radius, 2.5 knockback over
 0.18 s. `Slam Target Mask` can stay empty (all layers, enemies filtered) or be set to
@@ -356,6 +389,9 @@ For **EnemyTanker**, the defaults are 0.7 s wind-up, 2.2 slam radius, 2.5 knockb
 
 - [ ] Leave an enemy alone: it wanders inside the green roam gizmo, pauses, and picks a new
       point without walking into walls.
+- [ ] Cacing and Kelinci show their art, not the colored square: idle frames loop while
+      standing, walk frames play while roaming/chasing, the attack clip plays once per swing,
+      and the sprite freezes on the last frame when killed.
 - [ ] Walk into a melee enemy's yellow gizmo → it stops, turns, shows `!` **once**, holds for
       the pop + `standbyHoldDuration`, then chases and attacks; player HP drops (0.5 s player
       i-frames apply).
@@ -386,6 +422,8 @@ For **EnemyTanker**, the defaults are 0.7 s wind-up, 2.2 slam radius, 2.5 knockb
 | Symptom | Check |
 | --- | --- |
 | No `!` icon | TMP Essentials imported; camera tagged `MainCamera`; `EnemyAlertUI` present on the variant |
+| Enemy is still a colored square | `EnemySpriteAnimator` missing on the variant root, or its `idleFrames`/`walkFrames`/`attackFrames` arrays are empty |
+| Enemy art is huge or tiny | `Visual` local scale (`0.28` for the Cacing/Kelinci art at 100 px per unit) |
 | `!` replays every time the player moves in and out of range | A custom archetype is calling `SetState(EnemyState.Standby)` or `EnterStandby()` from `UpdateAttack`, or calling `Show`-equivalent logic itself. Only `Idle → Standby` should enter standby |
 | Enemy never leaves Standby | `EnemyAlertUI.popDuration` is very long, or a custom UI never calls `OnAlertIndicatorShown`; `alertIndicatorDuration` is the safety fallback |
 | Enemies never notice | Active `PlayerStats` in the scene, or assign `playerTarget`; detection radius; `Obstacle Layer Mask` must not include the player |

@@ -56,6 +56,13 @@ Roguelike Kit > Install Enemy AI** regenerates missing assets.
   (`Projectile.cs` was already taken by the player's gun.)
 - **`EnemyAlertUI`** — world-space `!` subscribed to `EnemyBase.StateChanged`, shown once
   per alert, reporting its pop duration back to the AI, billboarded in `LateUpdate`.
+- **`EnemySpriteAnimator`** — optional flipbook player: `idleFrames` / `walkFrames` /
+  `attackFrames` at `framesPerSecond` (12), driven by `EnemyBase.SetVisualState`. The
+  shipped Cacing (melee) and Kelinci (ranged) prefabs use it; archetypes without art keep
+  the color tint.
+- **Hit feedback** — `EnemyBase.TakeDamage` flashes the sprite `hitFlashColor` for
+  `hitFlashDuration` (0.1 s), pops it to `hitScale` (1.2×) for `hitScaleDuration`
+  (0.15 s) and fires `HitParticles.Burst` at the sprite centre, for every archetype.
 
 `OnReceiveAlert` never rebroadcasts, which prevents alert loops. Enemies that take damage
 wake, broadcast once and commit to the chase even when the hit came from outside their

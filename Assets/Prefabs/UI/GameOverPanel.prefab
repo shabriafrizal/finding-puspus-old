@@ -397,7 +397,7 @@ MonoBehaviour:
       m_Calls:
       - m_Target: {fileID: 1072642560202836465}
         m_TargetAssemblyTypeName: GameFlowUI, Assembly-CSharp
-        m_MethodName: RestartLevel
+        m_MethodName: StartNewGame
         m_Mode: 0
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
@@ -498,7 +498,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4a1ebb90d61f2df4da62680861104a18, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GameFlowUI
-  firstLevelSceneName: Level_01
+  firstLevelSceneName: Level_00
   mainMenuSceneName: MainMenu
 --- !u!1 &6804331063418301002
 GameObject:

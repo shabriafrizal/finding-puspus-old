@@ -18,7 +18,7 @@ the prefab. After that, editing a prefab updates every level; `SceneUIManager` a
 ```text
 UI Canvas                     screen-space UI only
 ├── UI Systems                SceneUIManager / StageUpgradeUI (GameFlowUI lives on the panels)
-├── HUD                       prefab instance — health, charge, score, Pause button, SkillBar
+├── HUD                       prefab instance — health, score, Pause button, SkillBar
 ├── PausePanel                prefab instance — resume / restart / menu / options sliders
 ├── GameOverPanel             prefab instance — retry / main menu
 └── UpgradePanel              prefab instance — 3-card draft (3 × UpgradeCardUI)
@@ -72,9 +72,11 @@ Health text + fill bar. `PlayerStatsUI` listens to one `PlayerStats` instance
 
 ### ChargeBarUI
 
-Listens to `PlayerChargeShooter.OnChargeProgress` and renders tiered charge:
-fill amount = progress (min 0.02 while charging, 0 when idle), colored per tier —
-Low `#FFF266` / Medium `#FF9933` / High `#FF4030` (serialized).
+Mounted on the player prefab's world-space `Canvas` (`ChargingBar`), so the bar floats with
+the player; the HUD copy is deactivated. Listens to `PlayerChargeShooter.OnChargeProgress`:
+fill amount = progress (min 0.02 while charging, 0 when idle) in the image's own (white)
+color. Starts hidden, fades in while charging and fades back out over 0.35 s on release
+(a `CanvasGroup` is added at runtime when missing).
 
 ### StatsDebugUI
 

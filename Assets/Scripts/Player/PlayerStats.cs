@@ -37,6 +37,7 @@ public class PlayerStats : MonoBehaviour, IDamageable, IDamageableWithInfo
 
     private readonly StatBlock bonuses = new StatBlock();
     private PlayerTopDownMovement movement;
+    private PlayerVisualState visualState;
     private float invulnerableUntil;
 
     public float CurrentHealth { get; private set; }
@@ -71,8 +72,10 @@ public class PlayerStats : MonoBehaviour, IDamageable, IDamageableWithInfo
     /// </summary>
     private void EnsureVisualState()
     {
-        if (GetComponent<PlayerVisualState>() == null)
-            gameObject.AddComponent<PlayerVisualState>();
+        visualState = GetComponent<PlayerVisualState>();
+
+        if (visualState == null)
+            visualState = gameObject.AddComponent<PlayerVisualState>();
     }
 
     private void Start()
@@ -139,6 +142,9 @@ public class PlayerStats : MonoBehaviour, IDamageable, IDamageableWithInfo
         CurrentHealth = Mathf.Max(0f, CurrentHealth - amount);
         invulnerableUntil = Time.time + invulnerabilityDuration;
         OnHealthChanged?.Invoke(CurrentHealth, GetMaxHealth());
+
+        if (visualState != null)
+            visualState.Flash();
 
         if (AudioManager.Instance != null)
             AudioManager.Instance.PlaySFX(hurtSFX);

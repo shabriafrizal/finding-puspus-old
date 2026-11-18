@@ -5,7 +5,7 @@
 ```text
 finding-puspus/
 ├── Assets/
-│   ├── Art/                         PlaceholderSquare.png (1×1 m white sprite)
+│   ├── Art/                         PlaceholderSquare.png + UI sprites + Sprite/Enemy flipbooks
 │   ├── Audio/                       GameMixer.mixer (Master / BGM / SFX + exposed volumes)
 │   ├── Editor/                      Editor-only tooling (Assembly-CSharp-Editor)
 │   │   ├── JamStarterKitSetup.cs      Setup Project menu + JamAutoSetup ([InitializeOnLoad])
@@ -39,8 +39,8 @@ finding-puspus/
 │   ├── Scripts/                     Runtime code (Assembly-CSharp, global namespace)
 │   │   ├── Core/        GameState · Singleton · JamBootstrapper · GameManager · SceneLoader · AudioManager · OptionsManager · RunState
 │   │   ├── Stats/       StatType · StatBlock
-│   │   ├── Combat/      IDamageable (+IDamageableWithInfo) · DamageInfo (+DamageMode)
-│   │   ├── Enemies/     EnemyState · EnemyStatsSO · EnemyBase · EnemyMelee · EnemyTanker · EnemyRanged · EnemyProjectile · EnemyAlertUI
+│   │   ├── Combat/      IDamageable (+IDamageableWithInfo) · DamageInfo (+DamageMode) · HitParticles
+│   │   ├── Enemies/     EnemyState · EnemyStatsSO · EnemyBase · EnemySpriteAnimator · EnemyMelee · EnemyTanker · EnemyRanged · EnemyProjectile · EnemyAlertUI
 │   │   ├── Player/      PlayerInputReader · PlayerStats · PlayerTopDownMovement · PlayerChargeShooter (+ChargeTier) · Projectile · AimCameraTarget · PlayerVisualState · PlayerMovement* · PlayerHealth*
 │   │   ├── Skills/      SkillType+SkillDefinition · SkillData · SkillMath · SkillLibrary · SkillSlotController (+SkillSlotState) · SkillBinding
 │   │   ├── Upgrades/    UpgradeData (+UpgradeCategory) · StatUpgradeDefinition · UpgradeLibrary
@@ -93,8 +93,8 @@ Environment / Gameplay / Cameras / UI Canvas / EventSystem — see the tree in
 | `Prefabs/Targets/TrainingDummy.prefab` | SpriteRenderer + `BoxCollider2D` + `TrainingDummy` (health 25, auto health bar) |
 | `Prefabs/UI/{HUD,PausePanel,GameOverPanel,UpgradePanel}.prefab` | The four level UI panels; instanced in both levels by **Extract UI Prefabs**. Button-bearing panels carry their own `GameFlowUI` |
 | `Prefabs/Enemies/EnemyBase.prefab` | Enemy `Rigidbody2D` + `CircleCollider2D` + Visual + AlertUI world-space canvas |
-| `Prefabs/Enemies/EnemyMelee.prefab` | Prefab Variant + `EnemyMelee` + Melee stats |
-| `Prefabs/Enemies/EnemyRanged.prefab` | Prefab Variant + `EnemyRanged`, FirePoint, projectile + Ranged stats |
+| `Prefabs/Enemies/EnemyMelee.prefab` | Prefab Variant + `EnemyMelee` + Melee stats + Cacing flipbook (`EnemySpriteAnimator`) |
+| `Prefabs/Enemies/EnemyRanged.prefab` | Prefab Variant + `EnemyRanged`, FirePoint, projectile + Ranged stats + Kelinci flipbook |
 | `Prefabs/Enemies/EnemyTanker.prefab` | Prefab Variant + `EnemyTanker`, slam tuning + Tanker stats |
 | `Prefabs/Enemies/EnemyProjectile.prefab` | Rigidbody2D (gravity 0) + trigger Collider2D + `EnemyProjectile` |
 

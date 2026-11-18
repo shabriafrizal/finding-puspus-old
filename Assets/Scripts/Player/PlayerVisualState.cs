@@ -29,12 +29,31 @@ public class PlayerVisualState : MonoBehaviour
     [Min(0f)]
     [SerializeField] private float attackFlashDuration = 0.12f;
 
+    [Header("Hit Feedback")]
+    [Tooltip("Tint blended in when the player takes a hit.")]
+    [SerializeField] private Color hitColor = new Color(1f, 0.25f, 0.2f);
+
+    [Tooltip("How long the hit tint takes to fade back to the state color.")]
+    [Min(0f)]
+    [SerializeField] private float hitFlashDuration = 0.1f;
+
+    [Tooltip("Peak scale of the hit pop. 1 = no pop.")]
+    [Min(1f)]
+    [SerializeField] private float hitScale = 1.12f;
+
+    [Min(0f)]
+    [SerializeField] private float hitScaleDuration = 0.15f;
+
     private SpriteRenderer body;
     private PlayerInputReader input;
     private PlayerChargeShooter shooter;
     private PlayerStats stats;
     private Color idleColor = Color.white;
     private float attackUntil;
+    private float hitFlashUntil;
+    private float hitScaleTimeRemaining;
+    private Transform scaleTarget;
+    private Vector3 baseScale = Vector3.one;
 
     public PlayerAnimState Current { get; private set; }
 
@@ -51,7 +70,11 @@ public class PlayerVisualState : MonoBehaviour
             body = GetComponentInChildren<SpriteRenderer>();
 
         if (body != null)
+        {
             idleColor = body.color;
+            scaleTarget = body.transform;
+            baseScale = scaleTarget.localScale;
+        }
 
         if (shooter != null)
             shooter.OnFired += HandleFired;
@@ -69,6 +92,8 @@ public class PlayerVisualState : MonoBehaviour
     {
         if (stats == null || body == null || Time.timeScale == 0f)
             return;
+
+        UpdateHitScale();
 
         if (stats.IsDead)
         {
@@ -93,9 +118,41 @@ public class PlayerVisualState : MonoBehaviour
         attackUntil = Time.time + attackFlashDuration;
     }
 
+    /// <summary>Red flash and scale pop for one hit. Called by PlayerStats.</summary>
+    public void Flash()
+    {
+        hitFlashUntil = Time.time + hitFlashDuration;
+        hitScaleTimeRemaining = hitScaleDuration;
+
+        if (body != null)
+            HitParticles.Burst(body.bounds.center, hitColor);
+    }
+
+    /// <summary>Pops the sprite out and back to its authored scale over the hit duration.</summary>
+    private void UpdateHitScale()
+    {
+        if (scaleTarget == null || hitScaleTimeRemaining <= 0f)
+            return;
+
+        hitScaleTimeRemaining = Mathf.Max(0f, hitScaleTimeRemaining - Time.deltaTime);
+        float progress = 1f - hitScaleTimeRemaining / Mathf.Max(0.01f, hitScaleDuration);
+
+        // Sin(0..pi) rises to the peak and lands exactly back on the base scale.
+        scaleTarget.localScale = baseScale * (1f + (hitScale - 1f) * Mathf.Sin(progress * Mathf.PI));
+    }
+
     private void Apply(PlayerAnimState state, Color? color = null)
     {
         Current = state;
-        body.color = color ?? idleColor;
+
+        if (body == null)
+            return;
+
+        Color baseColor = color ?? idleColor;
+        float flash = hitFlashDuration > 0f ? (hitFlashUntil - Time.time) / hitFlashDuration : 0f;
+
+        body.color = flash > 0f
+            ? Color.Lerp(baseColor, hitColor, Mathf.Clamp01(flash))
+            : baseColor;
     }
 }

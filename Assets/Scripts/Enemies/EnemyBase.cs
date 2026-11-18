@@ -19,8 +19,8 @@ public enum EnemyState
 }
 
 /// <summary>
-/// Color-debug visual states. Swap the tint in <see cref="EnemyBase"/> for
-/// Animator states once sprite clips exist.
+/// Visual states fed to <see cref="EnemySpriteAnimator"/> (or to the color-tint
+/// fallback when an archetype has no art).
 /// </summary>
 public enum EnemyVisualState
 {
@@ -135,6 +135,21 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, IDamageableWithInf
     [SerializeField] private AudioClip deathSFX;
     [SerializeField] private float deathDestroyDelay = 0.35f;
 
+    [Header("Hit Feedback")]
+    [Tooltip("Tint blended in when the enemy takes a hit. Invisible when the color-placeholder tinting is off.")]
+    [SerializeField] private Color hitFlashColor = new Color(1f, 0.25f, 0.2f);
+
+    [Tooltip("How long the hit tint takes to fade back to the state color.")]
+    [Min(0f)]
+    [SerializeField] private float hitFlashDuration = 0.1f;
+
+    [Tooltip("Peak scale of the hit pop on the visual. 1 = no pop.")]
+    [Min(1f)]
+    [SerializeField] private float hitScale = 1.2f;
+
+    [Min(0f)]
+    [SerializeField] private float hitScaleDuration = 0.15f;
+
     [Header("Attack Timing")]
     [Tooltip("Seconds between the attack decision and PerformAttack. Set 0 when an Animation Event lands the hit.")]
     [Min(0f)]
@@ -166,7 +181,11 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, IDamageableWithInf
     private Rigidbody2D body;
     private Collider2D bodyCollider;
     private SpriteRenderer visualRenderer;
+    private EnemySpriteAnimator visualAnimator;
     private Color idleColor = Color.white;
+    private Vector3 visualBaseScale = Vector3.one;
+    private float hitFlashTimeRemaining;
+    private float hitScaleTimeRemaining;
     private Transform target;
     private IDamageable targetDamageable;
     private Vector2 desiredVelocity;
@@ -203,7 +222,7 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, IDamageableWithInf
     /// <summary>True once health reached zero. Attacks, alerts and movement ignore dead enemies.</summary>
     public bool IsDead => isDead;
 
-    /// <summary>Color-debug state; replace with Animator states when clips exist.</summary>
+    /// <summary>Visual state; drives the sprite flipbook when one is assigned, otherwise the debug tint.</summary>
     public EnemyVisualState VisualState { get; private set; } = EnemyVisualState.Idle;
 
     /// <summary>True while the shared attack wind-up is running (movement is locked).</summary>
@@ -283,8 +302,13 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, IDamageableWithInf
 
         ResolveVisualRoot();
 
+        visualAnimator = GetComponent<EnemySpriteAnimator>();
+
         if (visualRenderer != null)
+        {
             idleColor = visualRenderer.color;
+            visualBaseScale = visualRenderer.transform.localScale;
+        }
 
         SetVisualState(EnemyVisualState.Idle);
 
@@ -316,6 +340,9 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, IDamageableWithInf
 
     protected virtual void Update()
     {
+        // Feedback timers keep running while dead so the pop always lands back on the base scale.
+        UpdateHitFeedback(Time.deltaTime);
+
         // GameManager pauses by setting Time.timeScale to 0. Respect it instead
         // of letting timers and steering keep running behind the pause menu.
         if (Time.timeScale == 0f || isDead)
@@ -616,6 +643,7 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, IDamageableWithInf
 
         CurrentHealth = Mathf.Max(0f, CurrentHealth - damage.Amount);
         HealthChanged?.Invoke(this, CurrentHealth, MaxHealth);
+        PlayHitFeedback();
 
         if (showDamageText)
             FloatingDamageTextSystem.Spawn(GetDamageTextPosition(), damage);
@@ -1188,30 +1216,78 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, IDamageableWithInf
     }
 
     /// <summary>
-    /// Color placeholder for the visual state. Replace the body of this method
-    /// with Animator.Play/CrossFade once enemy clips exist.
+    /// Drives the sprite flipbook when the enemy has an <see cref="EnemySpriteAnimator"/>
+    /// (the real art), and falls back to the color placeholder for archetypes
+    /// that still only have the white square.
     /// </summary>
     protected void SetVisualState(EnemyVisualState state)
     {
         VisualState = state;
 
+        if (visualAnimator != null && visualAnimator.HasClips)
+            visualAnimator.Play(state);
+
+        ApplyVisualColor();
+    }
+
+    /// <summary>Starts the red flash and the scale pop for one incoming hit.</summary>
+    private void PlayHitFeedback()
+    {
+        hitFlashTimeRemaining = hitFlashDuration;
+        hitScaleTimeRemaining = hitScaleDuration;
+        ApplyVisualColor();
+
+        if (visualRenderer != null)
+            HitParticles.Burst(visualRenderer.bounds.center, hitFlashColor);
+    }
+
+    /// <summary>Decays the hit tint and the scale pop, restoring the state color as it fades.</summary>
+    private void UpdateHitFeedback(float deltaTime)
+    {
+        if (hitFlashTimeRemaining > 0f)
+        {
+            hitFlashTimeRemaining = Mathf.Max(0f, hitFlashTimeRemaining - deltaTime);
+            ApplyVisualColor();
+        }
+
+        if (visualRenderer == null || hitScaleTimeRemaining <= 0f)
+            return;
+
+        hitScaleTimeRemaining = Mathf.Max(0f, hitScaleTimeRemaining - deltaTime);
+
+        float progress = 1f - hitScaleTimeRemaining / Mathf.Max(0.01f, hitScaleDuration);
+
+        // Sin(0..pi) rises to the peak and lands exactly back on the base scale.
+        visualRenderer.transform.localScale =
+            visualBaseScale * (1f + (hitScale - 1f) * Mathf.Sin(progress * Mathf.PI));
+    }
+
+    /// <summary>Writes the state tint with the hit flash blended over it.</summary>
+    private void ApplyVisualColor()
+    {
         if (!tintStateColors || visualRenderer == null)
             return;
+
+        float strength = hitFlashDuration > 0f ? hitFlashTimeRemaining / hitFlashDuration : 0f;
+        visualRenderer.color = Color.Lerp(TintFor(VisualState), hitFlashColor, Mathf.Clamp01(strength));
+    }
+
+    private Color TintFor(EnemyVisualState state)
+    {
+        // Sprite-animated enemies are authored in full color; only the hit flash tints them.
+        if (visualAnimator != null && visualAnimator.HasClips)
+            return Color.white;
 
         switch (state)
         {
             case EnemyVisualState.Walk:
-                visualRenderer.color = walkColor;
-                break;
+                return walkColor;
             case EnemyVisualState.Attack:
-                visualRenderer.color = attackColor;
-                break;
+                return attackColor;
             case EnemyVisualState.Die:
-                visualRenderer.color = dieColor;
-                break;
+                return dieColor;
             default:
-                visualRenderer.color = idleColor;
-                break;
+                return idleColor;
         }
     }
 

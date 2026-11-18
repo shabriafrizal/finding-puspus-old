@@ -101,6 +101,21 @@ push. A zero direction means "away from the attacker"; negative distances/durati
 clamped to zero. `KnockbackDistance` is the reference slide at mass 1 — receivers may
 divide it by their own mass or resistance. `KnockbackDuration` is the hit-stun window.
 
+### `static class HitParticles`
+Shared hit-spark burst. One emitter object (`[HitParticles]`, created on the first burst)
+is reused for every hit; `Emit` pushes 8 particles per call with per-particle colour,
+position, direction and speed, so no GameObject or array is allocated per hit.
+| Kind | Member |
+| --- | --- |
+| Static | `Burst(Vector3 position, Color color)` |
+| Constants | `BurstCount=8` · speed 1.5–3.5 · lifetime 0.25 · size 0.12 (×0.7–1.2) · `gravityModifier=0.4` · sorting order 50 |
+
+Built at runtime with the `Universal Render Pipeline/2D/Sprite-Unlit-Default` shader
+(falls back to `Sprites/Default`); a missing shader makes `Burst` a no-op instead of
+logging. The emitter is a plain scene object, so it is rebuilt after a scene load; the
+`SubsystemRegistration` hook only clears the cached reference. Called from
+`PlayerVisualState.Flash()` and `EnemyBase.PlayHitFeedback()`.
+
 ---
 
 ## Enemies (`Assets/Scripts/Enemies`)
@@ -130,7 +145,7 @@ Requires: `Rigidbody2D` (adds a runtime `CircleCollider2D` if the prefab has non
 | Public methods | `OnReceiveAlert(Transform alertTarget)` · `OnAlertIndicatorShown()` · `SetAlertIndicatorDuration(float seconds)` · `ApplyKnockback(Vector2 direction, float distance, float duration)` · `TakeDamage(float amount)` · `TakeDamage(DamageInfo damage)` |
 | Protected helpers | `DealDamage(IDamageable target, float amount, Vector2 direction)` — damage + push scaled by `amount * 0.24` over 0.15 s |
 | Protected | `IDamageable TargetDamageable` · `bool HasTarget` · `bool IsAttackReady` · `bool IsAttacking` · `virtual float AttackWindUp` · `bool HitOnAnimationEvent` · `float DistanceToTarget` · `float CurrentDeaggroRadius` · `abstract PerformAttack()` · `virtual UpdateIdle/UpdateStandby/UpdateAttack()` · `virtual bool CanDetectTarget()` · `ChaseTarget(float)` · `SetMoveDirection(Vector2, float)` · `StopMoving()` · `ToTargetDirection()` · `FaceDirection(Vector2, float degreesPerSecond = 0)` · `GetFacingAngle(Vector2)` · `HasLineOfSight(Vector2 origin, Vector2 direction, float distance)` · `ConsumeAttackCooldown()` · `StartAttack()` · `SetVisualState(EnemyVisualState)` · `SetState(EnemyState)` · `EnterStandby()` · `EnterIdle()` · `ResolveTarget()` · `SetTarget(Transform)` · `IsTargetValid()` · `virtual Die()` · `virtual OnDrawGizmosSelected()` |
-| Config | `stats` · `playerTarget` · `enemyLayerMask` · `obstacleLayerMask` · `visualRoot` · `rotateVisual=false` · `avoidanceLookAhead=1.2` · `avoidanceStrength=1` · `moveAcceleration=60` · `stopAcceleration=90` · `alertIndicatorDuration=0.3` (fallback; `EnemyAlertUI` overrides it with its pop duration) · `standbyHoldDuration=0.15` · `standbyTurnSpeed=720` · `aggroLeashBuffer=4` · `knockbackScale=1` · `attackWindUp=0.25` · `hitOnAnimationEvent=false` · `tintStateColors=true` · `walkColor` · `attackColor` · `dieColor` · `showHealthBar=true` · `showDamageText=true` · `damageTextOffset=(0,0.6,0)` · `hurtSFX` · `deathSFX` · `deathDestroyDelay=0.35` · `drawGizmos=true` |
+| Config | `stats` · `playerTarget` · `enemyLayerMask` · `obstacleLayerMask` · `visualRoot` · `rotateVisual=false` · `avoidanceLookAhead=1.2` · `avoidanceStrength=1` · `moveAcceleration=60` · `stopAcceleration=90` · `alertIndicatorDuration=0.3` (fallback; `EnemyAlertUI` overrides it with its pop duration) · `standbyHoldDuration=0.15` · `standbyTurnSpeed=720` · `aggroLeashBuffer=4` · `knockbackScale=1` · `attackWindUp=0.25` · `hitOnAnimationEvent=false` · `tintStateColors=true` · `walkColor` · `attackColor` · `dieColor` · `showHealthBar=true` · `showDamageText=true` · `damageTextOffset=(0,0.6,0)` · `hurtSFX` · `deathSFX` · `deathDestroyDelay=0.35` · `hitFlashColor` · `hitFlashDuration=0.1` · `hitScale=1.2` · `hitScaleDuration=0.15` · `drawGizmos=true` |
 
 Target rescans every 0.5 s. Alert broadcast uses a 32-entry non-alloc buffer and falls back
 to all layers when `enemyLayerMask` is empty. The attack cooldown floor is 0.05 s.
@@ -139,10 +154,16 @@ to all layers when `enemyLayerMask` is empty. The attack cooldown floor is 0.05 
 shared `attackWindUp` while movement is locked (`IsAttacking`). `PerformAttack` then runs
 and the state returns to Walk. With `rotateVisual=false` (default) the visual never spins;
 it only flips X toward the target, and `GetFacingAngle` returns 0 so ranged enemies can fire.
-`VisualState` (Idle/Walk/Attack/Die) tints the sprite (`walkColor`, `attackColor`,
-`dieColor`) as a placeholder; swap `SetVisualState` for Animator calls when clips exist.
+`VisualState` (Idle/Walk/Attack/Die) drives an `EnemySpriteAnimator` when the enemy has one;
+otherwise it tints the sprite (`walkColor`, `attackColor`, `dieColor`) as a placeholder.
 `hitOnAnimationEvent` makes melee skip its automatic hit so an Animation Event can call
 `EnemyMelee.AnimationDealDamage()` on the exact clip frame.
+
+**Hit feedback** — every `TakeDamage` starts a `hitFlashDuration` (0.1 s) red blend
+(`hitFlashColor`) that fades back to the state tint, plus a `hitScale` (1.2×) pop on the
+`Visual` transform that returns over `hitScaleDuration` (0.15 s) on a sine curve. Animated
+enemies (sprite flipbook) flash red over white; the tint is skipped only when
+`tintStateColors=false`.
 
 **Physics movement** — steering is velocity matching expressed as an acceleration-limited
 `AddForce` (`moveAcceleration`, `stopAcceleration`), so external momentum from impulses and
@@ -168,8 +189,9 @@ clears the override.
 | Methods | `AnimationDealDamage()` — call from an attack-clip Animation Event |
 | Config | `attackSFX` |
 
-`EnemyMelee` also uses the shared `attackWindUp` from `EnemyBase` (0.25 s default) and locks
-movement while it runs. Tick `hitOnAnimationEvent` to skip the automatic hit so the
+`EnemyMelee` also uses the shared `attackWindUp` from `EnemyBase` (0.25 s default; the shipped
+Cacing variant uses 0.42 s so its 5-frame attack clip at 12 fps ends on the hit frame) and
+locks movement while it runs. Tick `hitOnAnimationEvent` to skip the automatic hit so the
 Animation Event lands it on the exact frame.
 
 ### `class EnemyTanker : EnemyMelee`
@@ -184,6 +206,20 @@ prefers `PlayerTopDownMovement.ApplyKnockback`, then a dynamic `Rigidbody2D` imp
 | Kind | Member |
 | --- | --- |
 | Config | `projectilePrefab` · `firePoint` (auto-finds a direct `FirePoint`, then `Visual/FirePoint`, then self) · `rotationSpeed=540` · `projectileSpeed=9` · `projectileSpeedMultiplier=3` · `projectileLifetime=4` · `aimToleranceDegrees=8` · `projectileHitMask` · `fireSFX` |
+
+### `class EnemySpriteAnimator : MonoBehaviour`
+Optional flipbook player for archetypes that have art (Cacing on `EnemyMelee`, Kelinci on
+`EnemyRanged`). Add it to the variant root; `EnemyBase.SetVisualState` then routes every state
+change to it and keeps the renderer white (only the hit flash tints it).
+| Kind | Member |
+| --- | --- |
+| Methods | `Play(EnemyVisualState state)` — called by `EnemyBase`; `Attack` plays once and holds its last frame, `Die` freezes on the current frame (there is no death art) |
+| Properties | `bool HasClips { get; }` — true when at least one frame array is assigned |
+| Config | `idleFrames` · `walkFrames` · `attackFrames` · `framesPerSecond=12` · `walkSpeedThreshold=0.15` · `targetRenderer` (auto-finds the first child `SpriteRenderer`) |
+
+Idle/walk are chosen from `Rigidbody2D.linearVelocity`, so roaming (which stays in
+`EnemyState.Idle`) still plays the walk clip. An empty frame array is ignored; with no
+animator or no frames the enemy keeps the tint placeholder.
 
 ### `class EnemyProjectile : MonoBehaviour`
 Requires: `Rigidbody2D` (adds a trigger `CircleCollider2D` if missing).
@@ -214,7 +250,7 @@ Properties (all read-only): `Vector2 Move` · `bool JumpPressed` · `bool JumpHe
 | --- | --- |
 | Events | `Action OnStatsUpdated` · `Action<float, float> OnHealthChanged` (current, max) · `Action OnPlayerDied` · `Action OnShieldBlocked` |
 | Properties | `float CurrentHealth { get; }` · `bool IsDead { get; }` · `bool IsAlive { get; }` · `int ShieldCharges { get; }` · `int MultiShotCount { get; }` |
-| Methods | `ApplyUpgrade(UpgradeData)` (Stat category only; MaxHealth also heals the gain; saved to `RunState`) · `TakeDamage(float)` · `TakeDamage(DamageInfo)` (applies the payload's knockback through `PlayerTopDownMovement`) · `Heal(float)` · `ResetHealth()` · `SetShieldCharges(int)` · `SetMultiShotCount(int)` |
+| Methods | `ApplyUpgrade(UpgradeData)` (Stat category only; MaxHealth also heals the gain; saved to `RunState`) · `TakeDamage(float)` · `TakeDamage(DamageInfo)` (applies the payload's knockback through `PlayerTopDownMovement`, then `PlayerVisualState.Flash()`) · `Heal(float)` · `ResetHealth()` · `SetShieldCharges(int)` · `SetMultiShotCount(int)` |
 | Stat getters | `GetMaxHealth()` · `GetAttackDamage()` · `GetMoveSpeed()` · `GetBulletSpeed()` · `GetBulletSize()` · `GetCritChance()` (clamped 0..1) · `GetCritDamage()` — `base × (1 + Σ bonuses)`, except `GetCritChance()` = `base + Σ bonuses` (flat) |
 | Config | `baseMaxHealth=100` · `baseAttackDamage=10` · `baseMoveSpeed=6` · `baseBulletSpeed=12` · `baseBulletSize=1` · `baseCritRate=0.10` · `baseCritDamage=1.5` · `invulnerabilityDuration=0.5` · `hurtSFX` · `deathSFX` |
 
@@ -260,7 +296,12 @@ damage without knockback.
 Added at runtime by `PlayerStats` when the prefab lacks one. Color placeholder for the
 player's animation states: `PlayerAnimState Current { get; }`. Priority: Attack (a brief
 `attackFlashDuration=0.12` flash after `OnFired`) > Reload > Charge > Walk > Idle.
-Config: `walkColor` · `chargeColor` · `attackColor` · `reloadColor` · `deadColor`.
+Config: `walkColor` · `chargeColor` · `attackColor` · `reloadColor` · `deadColor` ·
+`hitColor` · `hitFlashDuration=0.1` · `hitScale=1.12` · `hitScaleDuration=0.15`.
+
+`Flash()` (called by `PlayerStats.TakeDamage`) blends `hitColor` over the state color for
+`hitFlashDuration` and pops the sprite scale to `hitScale` and back on a sine curve. The
+scale is applied to the body sprite's transform, restored to its authored value afterwards.
 
 ### `class AimCameraTarget : MonoBehaviour` — `[DefaultExecutionOrder(10)]`
 Moves the transform a Cinemachine camera follows: stays on the player and leads toward the
@@ -423,7 +464,7 @@ Config: `playerHealth` · `healthText` · `healthFill` · `healthFormat="HP: {0}
 Config: `stats` (auto-found) · `statsText`.
 
 ### `class ChargeBarUI : MonoBehaviour`
-Config: `shooter` (auto-found) · `fill` · `lowColor` · `mediumColor` · `highColor`.
+Config: `shooter` (auto-found) · `fill` · `fadeDuration=0.35`.
 
 ### `class UpgradeCardUI : MonoBehaviour`
 `Setup(UpgradeData data, string categoryLabel, string description, Action<UpgradeData> onSelectedCallback)`

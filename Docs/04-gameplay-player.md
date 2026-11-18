@@ -142,6 +142,13 @@ the body sprite for **Idle / Walk / Charge / Attack / Reload** (priority: Attack
 Reload > Charge > Walk > Idle). Colors are serialized on the component; `PlayerAnimState
 Current` exposes the state. Replace the color write with Animator state calls once clips exist.
 
+**Hit feedback** — `PlayerStats.TakeDamage` calls `PlayerVisualState.Flash()`: the sprite
+blends `hitColor` over the current state color for `hitFlashDuration` (0.1 s), pops to
+`hitScale` (1.12×) before returning over `hitScaleDuration` (0.15 s), and fires
+`HitParticles.Burst` on the body. The pop writes the body
+sprite's transform scale, which on the shipped prefab is the player root (collider included),
+so keep `hitScale` small.
+
 ---
 
 ## AimCameraTarget

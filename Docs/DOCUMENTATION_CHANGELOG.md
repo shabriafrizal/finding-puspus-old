@@ -15,6 +15,62 @@ Format per entry:
 
 ---
 
+## 2026-11-18 — Hit sparks on top of the flash/scale feedback
+**Code changes:** `Assets/Scripts/Combat/HitParticles.cs` (new shared burst emitter),
+`Assets/Scripts/Player/PlayerVisualState.cs` and `Assets/Scripts/Enemies/EnemyBase.cs`
+(burst on hit)
+**Docs updated:** `Docs/09-api-reference.md`, `Docs/05-combat-and-enemies.md`,
+`Docs/04-gameplay-player.md`, `Docs/10-project-structure.md`
+**Summary:** Every hit now also emits an 8-particle spark burst tinted with the hit colour.
+`HitParticles` keeps one always-playing emitter alive and pushes particles through
+`Emit`, so hits create no GameObjects; the material is built at runtime from the URP 2D
+sprite shader and the whole helper degrades to a no-op if that shader is unavailable.
+
+## 2026-11-18 — Hit feedback: red flash + scale pop for player and enemies
+**Code changes:** `Assets/Scripts/Enemies/EnemyBase.cs` (hit-flash/scale timers,
+`PlayHitFeedback`/`UpdateHitFeedback`, `SetVisualState` now tints through `TintFor`),
+`Assets/Scripts/Player/PlayerStats.cs` (calls `PlayerVisualState.Flash()` on damage),
+`Assets/Scripts/Player/PlayerVisualState.cs` (`Flash()`, hit tint blend, scale pop)
+**Docs updated:** `Docs/09-api-reference.md`, `Docs/04-gameplay-player.md`,
+`Docs/05-combat-and-enemies.md`, `Docs/12-enemy-ai.md`
+**Summary:** Taking a hit now flips the sprite red for 0.1 s and pops it to 1.2x (player
+1.12x) for 0.15 s before returning to the state color and authored scale. Enemies own the
+feedback in `EnemyBase` so sprite-animated and placeholder archetypes both react; the
+player's `PlayerStats` triggers it through `PlayerVisualState.Flash()`.
+
+## 2026-11-18 — Enemy sprite animation (Cacing / Kelinci)
+
+**Code changes:** `Assets/Scripts/Enemies/EnemySpriteAnimator.cs` (new flipbook player:
+idle/walk/attack frame arrays, `framesPerSecond=12`, `walkSpeedThreshold=0.15`, one-shot
+attack, death freeze); `Assets/Scripts/Enemies/EnemyBase.cs` (`SetVisualState` forwards to
+the animator when present and skips the color tint); `Assets/Prefabs/Enemies/EnemyMelee.prefab`
+(Cacing frames, `Visual` scale `0.28`, `attackWindUp=0.42`);
+`Assets/Prefabs/Enemies/EnemyRanged.prefab` (Kelinci frames, `Visual` scale `0.28`, `FirePoint`
+x `1.9`, `attackWindUp=0.42`).
+**Docs updated:** `README.md`, `Docs/05-combat-and-enemies.md`, `Docs/09-api-reference.md`,
+`Docs/10-project-structure.md`, `Docs/12-enemy-ai.md`.
+**Summary:** The melee enemy (Cacing) and ranged enemy (Kelinci) now animate with the art in
+`Assets/Art/Sprite/Enemy/` instead of the red/purple placeholder tint. Animation follows the
+existing `EnemyVisualState` so idle roams, chases, attacks and deaths all use the right frames;
+archetypes without art keep the tint fallback.
+
+---
+
+## 2026-11-18 — Charge bar moved onto the player + fade in/out
+
+**Code changes:** `Assets/Scripts/UI/ChargeBarUI.cs` (`fadeDuration=0.35`, runtime
+`CanvasGroup`, hidden at start, fades in while charging / out on release, tier tinting
+removed so the fill keeps its white color);
+`Assets/Prefabs/Player/RoguelikePlayer.prefab` (`ChargeBarUI` on `Canvas/ChargingBar`, fill =
+`Charging` image); `Assets/Prefabs/UI/HUD.prefab` (ChargeBar object inactive, `ChargeBarUI`
+component disabled so it cannot fade the whole HUD).
+**Docs updated:** `Docs/07-ui-systems.md`, `Docs/09-api-reference.md`.
+**Summary:** The charge bar now renders on the player prefab's world-space canvas instead of
+the HUD, so it follows the player. It is invisible while idle, fades in when the player holds
+the fire button, and fades back out as soon as the shot is released.
+
+---
+
 ## 2026-11-18 — Carry player health between levels
 
 **Code changes:** `Assets/Scripts/Core/RunState.cs` (`CaptureHealth` / `TryGetHealth`, reset

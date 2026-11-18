@@ -25,7 +25,7 @@ Transform:
   m_GameObject: {fileID: 3153545612684653302}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.7, y: 0, z: 0}
+  m_LocalPosition: {x: 1.9, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -41,15 +41,19 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 65227301122317061, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
       propertyPath: m_LocalScale.x
-      value: 0.72
+      value: 0.28
       objectReference: {fileID: 0}
     - target: {fileID: 65227301122317061, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
       propertyPath: m_LocalScale.y
-      value: 0.72
+      value: 0.28
       objectReference: {fileID: 0}
     - target: {fileID: 65227301122317061, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
       propertyPath: m_LocalScale.z
-      value: 0.72
+      value: 0.28
+      objectReference: {fileID: 0}
+    - target: {fileID: 119724959698525206, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
+      propertyPath: m_AdditionalShaderChannelsFlag
+      value: 25
       objectReference: {fileID: 0}
     - target: {fileID: 1777941759380605872, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
       propertyPath: m_Radius
@@ -66,6 +70,14 @@ PrefabInstance:
     - target: {fileID: 2786015870044385657, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
       propertyPath: m_Color.r
       value: 0.66
+      objectReference: {fileID: 0}
+    - target: {fileID: 3497211819676086869, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
+      propertyPath: m_fontColor32.rgba
+      value: 4279917055
+      objectReference: {fileID: 0}
+    - target: {fileID: 3497211819676086869, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
       objectReference: {fileID: 0}
     - target: {fileID: 3638665699858840000, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
       propertyPath: m_LocalPosition.x
@@ -125,6 +137,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 9112791938334132313, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
       insertIndex: -1
       addedObject: {fileID: 72099792856518973}
+    - targetCorrespondingSourceObject: {fileID: 9112791938334132313, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 3150674829103847265}
   m_SourcePrefab: {fileID: 100100000, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
 --- !u!1 &717085869008639011 stripped
 GameObject:
@@ -154,23 +169,71 @@ MonoBehaviour:
   visualRoot: {fileID: 8602721717125171071}
   avoidanceLookAhead: 1.2
   avoidanceStrength: 1
+  rotateVisual: 0
+  moveAcceleration: 60
+  stopAcceleration: 90
+  alertIndicatorDuration: 0.3
+  standbyHoldDuration: 0.15
+  standbyTurnSpeed: 720
+  aggroLeashBuffer: 4
+  knockbackScale: 1
+  showHealthBar: 1
   showDamageText: 1
   damageTextOffset: {x: 0, y: 0.6, z: 0}
   hurtSFX: {fileID: 0}
   deathSFX: {fileID: 0}
   deathDestroyDelay: 0.35
+  attackWindUp: 0.42
+  hitOnAnimationEvent: 0
+  tintStateColors: 1
+  walkColor: {r: 0.65, g: 0.85, b: 1, a: 1}
+  attackColor: {r: 1, g: 0.35, b: 0.3, a: 1}
+  dieColor: {r: 0.25, g: 0.25, b: 0.3, a: 1}
   drawGizmos: 1
   projectilePrefab: {fileID: 8806382927879590585, guid: 7acaeb648613a904c8e194c9317f495e, type: 3}
   firePoint: {fileID: 3995185816967968277}
   rotationSpeed: 540
   projectileSpeed: 9
-  projectileSpeedMultiplier: 3
+  projectileSpeedMultiplier: 2
   projectileLifetime: 4
   aimToleranceDegrees: 8
   projectileHitMask:
     serializedVersion: 2
     m_Bits: 1280
   fireSFX: {fileID: 0}
+--- !u!114 &3150674829103847265
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 717085869008639011}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 095e2a60cbf60cee9df0d730169f3cae, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemySpriteAnimator
+  idleFrames:
+  - {fileID: -855298285791758126, guid: f6eed4b46318c70418ae26556146aaea, type: 3}
+  - {fileID: 6937817954938267909, guid: a608bfecbda00ca4e99bffd111f56e49, type: 3}
+  - {fileID: -6470460504253458178, guid: f5b3ba0372366f742b6f1c5ad0bc690d, type: 3}
+  - {fileID: -4178046375966092550, guid: 3528b1ebfe2d46a479a253812b54bc9c, type: 3}
+  - {fileID: 4130640169021434097, guid: eb920471cbeb6494b8554f9ea61822c0, type: 3}
+  walkFrames:
+  - {fileID: -855298285791758126, guid: 5855c20bf35c7f249a08a68cb960bc7c, type: 3}
+  - {fileID: 6937817954938267909, guid: 3982acb89cd8f8947b0c279570fddd14, type: 3}
+  - {fileID: -6470460504253458178, guid: 57849a732b686234f851b3adfcbebe65, type: 3}
+  - {fileID: -4178046375966092550, guid: 9bd831217a513a24eb2f4f0e37a3c04e, type: 3}
+  - {fileID: 4130640169021434097, guid: 7811a0e4ab8e94847a1efe4a3390c1a0, type: 3}
+  attackFrames:
+  - {fileID: -855298285791758126, guid: 38f094e650f380749bbef6c89b780de5, type: 3}
+  - {fileID: 6937817954938267909, guid: d183b12b833e9fb4d9aaf39cd18aca89, type: 3}
+  - {fileID: -6470460504253458178, guid: 3be88ae0fcf6d424dabf4ee59a1e18ae, type: 3}
+  - {fileID: -4178046375966092550, guid: 5924c47acde2d6846a4c98eca420fb87, type: 3}
+  - {fileID: 4130640169021434097, guid: 0213a1bebd333b7498430a2e7f3bb190, type: 3}
+  framesPerSecond: 12
+  walkSpeedThreshold: 0.15
+  targetRenderer: {fileID: 0}
 --- !u!4 &8602721717125171071 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 65227301122317061, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
