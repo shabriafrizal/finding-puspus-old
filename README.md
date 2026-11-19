@@ -53,11 +53,15 @@ The in-scene pause menu (`PausePanel`) pauses with `Time.timeScale = 0`, hides t
 offers:
 
 - **Resume** (or `Esc` again)
-- **Restart Level**
+- **Options** — master / music / SFX sliders, a fullscreen toggle and the **SKILL KEYBINDS**
+  column, all authored in `Assets/Prefabs/UI/PausePanel.prefab`
+- **Restart Run** — opens a confirmation dialog, then starts a fresh run from **Level_00**
+  (run progress, upgrades and skills are reset)
 - **Main Menu**
-- Master / Music / SFX sliders and a fullscreen toggle (`OptionsUI` + `OptionsManager`)
 
-`SceneUIManager` toggles the HUD, pause panel and game-over panel from `GameManager` state.
+`OptionsUI` and the restart confirmation live in the `PausePanel` prefab; `PauseMenuUI`
+closes both sub-screens whenever the pause menu reopens. `SceneUIManager` toggles the HUD,
+pause panel and game-over panel from `GameManager` state.
 While the stage-upgrade screen is open, `GameManager.PauseInputEnabled` is disabled so `Esc`
 cannot open pause on top of the upgrade selection. The game-over panel also offers **Retry** and
 **Main Menu**.
@@ -174,6 +178,7 @@ Assets/
 │   ├── UI/
 │   │   ├── SceneUIManager.cs        Toggles HUD / Pause / GameOver / Victory
 │   │   ├── GameFlowUI.cs            Reusable button handlers (start, restart, menu…)
+│   │   ├── PauseMenuUI.cs           Pause sub-screens + restart-run confirmation
 │   │   ├── OptionsUI.cs             Binds sliders/toggle to OptionsManager + skill keybind rows
 │   │   ├── PlayerStatsUI.cs         HP text/bar for the roguelike stat block
 │   │   ├── StatsDebugUI.cs          Live damage/speed/charge readout
@@ -197,7 +202,9 @@ Assets/
 │   ├── Combat/
 │   │   ├── IDamageable.cs           Damage interface for enemies / targets
 │   │   ├── DamageInfo.cs            Damage amount, Default/Critical mode + optional knockback
-│   │   └── KillEvents.cs            Global kill broadcast (pays PlayerStats.healthPerKill)
+│   │   ├── HitParticles.cs          Pooled combat/heal particles (sparks, smoke, dust, heal glints)
+│   │   ├── HealthPickup.cs          Absorbed kill-reward ring that heals the player
+│   │   └── KillEvents.cs            Global kill broadcast with death position
 │   ├── Enemies/
 │   │   ├── EnemyStatsSO.cs          Per-archetype tuning asset (includes roam + knockback)
 │   │   ├── EnemyBase.cs             Idle/Standby/Attack FSM, roam, alert, knockback

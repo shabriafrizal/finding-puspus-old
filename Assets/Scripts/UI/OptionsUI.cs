@@ -106,6 +106,9 @@ public class OptionsUI : MonoBehaviour
 
     public void Hide()
     {
+        if (listeningSlot >= 0)
+            CancelListening();
+
         if (panelRoot != null) panelRoot.SetActive(false);
     }
 
@@ -137,6 +140,45 @@ public class OptionsUI : MonoBehaviour
 
         keybindsBuilt = true;
 
+        // The pause prefab authors the rows; only build them when they are missing.
+        if (BindAuthoredKeybinds(parent))
+        {
+            keybindRoot = parent.gameObject;
+            return;
+        }
+
+        CreateKeybindSection(parent);
+    }
+
+    private bool BindAuthoredKeybinds(Transform parent)
+    {
+        for (int i = 0; i < SkillSlotController.SlotCount; i++)
+        {
+            Transform name = parent.Find($"Slot_{i + 1}");
+            Transform key = parent.Find($"Key_{i + 1}");
+
+            if (name == null || name.GetComponent<TextMeshProUGUI>() == null ||
+                key == null || key.GetComponent<Button>() == null)
+                return false;
+        }
+
+        for (int i = 0; i < SkillSlotController.SlotCount; i++)
+        {
+            TextMeshProUGUI nameText = parent.Find($"Slot_{i + 1}").GetComponent<TextMeshProUGUI>();
+            Button keyButton = parent.Find($"Key_{i + 1}").GetComponent<Button>();
+
+            int index = i;
+            keyButton.onClick.AddListener(() => BeginListening(index));
+
+            keybindNames[i] = nameText;
+            keybindKeys[i] = keyButton.GetComponentInChildren<TextMeshProUGUI>();
+        }
+
+        return true;
+    }
+
+    private void CreateKeybindSection(Transform parent)
+    {
         keybindRoot = new GameObject("SkillKeybinds", typeof(RectTransform));
         keybindRoot.transform.SetParent(parent, false);
 

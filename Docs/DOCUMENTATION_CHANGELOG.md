@@ -15,6 +15,35 @@ Format per entry:
 
 ---
 
+---
+
+## 2026-11-19 — Pause options page and restart confirmation
+**Code changes:** `Assets/Scripts/UI/PauseMenuUI.cs` (new), `Assets/Scripts/UI/GameFlowUI.cs` (`restartSceneName="Level_00"`, `RestartRun()`), `Assets/Scripts/UI/OptionsUI.cs` (binds prefab-authored `Slot_n`/`Key_n` keybind rows), `Assets/Prefabs/UI/PausePanel.prefab` (Options button, full-screen `OptionsPanel` with authored keybinds, `ConfirmPanel`, `PauseMenuUI`)
+**Docs updated:** `Docs/07-ui-systems.md`, `Docs/09-api-reference.md`, `Docs/10-project-structure.md`, `README.md`
+**Summary:** The pause menu now has an **Options** button that opens a prefab-authored page with the volume sliders, fullscreen toggle and the skill keybind rows (the runtime builder remains only as a fallback). **Restart Run** opens a confirmation dialog and then starts a fresh run from `Level_00`, clearing `RunState` and the score, instead of reloading the current level. `PauseMenuUI` keeps both sub-screens closed when the pause menu reopens.
+
+---
+
+## 2026-11-19 — Bullets stick to walls and fade
+**Code changes:** `Assets/Scripts/Player/Projectile.cs` and `Assets/Scripts/Enemies/EnemyProjectile.cs` (`wallFadeTime`, wall hits snap to the `CircleCast` centroid, stop the body/collider and fade the sprites instead of destroying at once; the lifetime became a countdown while flying so the fade is never cut short)
+**Docs updated:** `Docs/09-api-reference.md`, `Docs/04-gameplay-player.md`, `Docs/05-combat-and-enemies.md`, `Docs/12-enemy-ai.md`
+**Summary:** Hitting a wall no longer makes either bullet pop out of existence. The bullet rests flush against the surface so the impact reads clearly, holds that pose and fades its sprites out over `wallFadeTime` (5 s) before despawning. Damageable hits still remove the bullet immediately.
+
+## 2026-11-19 — Squash & stretch and dash dust
+**Code changes:** `Assets/Scripts/Player/PlayerVisualState.cs` (composed per-frame scale: walk squash, idle breathing, dash stretch, dash dust), `Assets/Scripts/Player/PlayerTopDownMovement.cs` (`IsDashing`, `DashDirection`), `Assets/Scripts/Enemies/EnemyBase.cs` (walk/idle squash and attack stretch composed with the hit pop), `Assets/Scripts/Combat/HitParticles.cs` (new `[DashDust]` emitter and `DashDust`)
+**Docs updated:** `Docs/09-api-reference.md`, `Docs/04-gameplay-player.md`, `Docs/05-combat-and-enemies.md`, `Docs/12-enemy-ai.md`
+**Summary:** Player and enemies now use procedural squash & stretch: a walk bounce, a slow idle breath and — for the player's dash — a stretch along the dash axes. Dashing also kicks a short-lived dust puff off the feet, repeated while the dash lasts. All effects are composed into the single scale write that already handled the hit pop, so they cannot overwrite each other.
+
+## 2026-11-19 — Kill reward becomes an absorbable health pickup
+**Code changes:** `Assets/Scripts/Combat/HealthPickup.cs` (new), `Assets/Scripts/Combat/KillEvents.cs` (`Action<Vector3>` payload), `Assets/Scripts/Combat/HitParticles.cs` (`HealSparkles` emitter), `Assets/Scripts/Player/PlayerStats.cs` (spawns the drop instead of healing), `Assets/Scripts/Enemies/EnemyBase.cs` and `Assets/Scripts/Demo/TrainingDummy.cs` (report the death position)
+**Docs updated:** `Docs/09-api-reference.md`, `Docs/05-combat-and-enemies.md`, `Docs/04-gameplay-player.md`, `Docs/02-architecture.md`, `Docs/12-enemy-ai.md`, `Docs/10-project-structure.md`, `README.md`
+**Summary:** The per-kill `healthPerKill` heal is now a `HealthPickup` spawned at the death position: a runtime-generated green ring placeholder bobs in place, absorbs into the player within 4 units and heals on contact, with rising green sparkles while alive and a burst on collection. `KillEvents` carries the position so the drop lands where the target fell.
+
+## 2026-11-19 — Death smoke burst
+**Code changes:** `Assets/Scripts/Combat/HitParticles.cs` (second reused emitter `[DeathSmoke]`, new `SmokeBurst`), `Assets/Scripts/Enemies/EnemyBase.cs` (smoke in `Die`), `Assets/Scripts/Demo/TrainingDummy.cs` (smoke on death)
+**Docs updated:** `Docs/09-api-reference.md`, `Docs/05-combat-and-enemies.md`, `Docs/12-enemy-ai.md`
+**Summary:** Dying enemies and training dummies now puff a grey smoke burst at the sprite centre. It reuses the `HitParticles` pooling pattern: one always-playing emitter, per-particle size/speed/lifetime, no allocation per death.
+
 ## 2026-11-19 — Movement slows while reloading
 **Code changes:** `Assets/Scripts/Player/PlayerChargeShooter.cs` (`reloadMoveSpeedMultiplier=0.5`, applied in `StartReload`, kept by `ResetCharge` when the reload begins on the last shot, restored in `FinishReload`), `Assets/Scripts/Player/PlayerTopDownMovement.cs` (comment only)
 **Docs updated:** `Docs/04-gameplay-player.md`, `Docs/09-api-reference.md`

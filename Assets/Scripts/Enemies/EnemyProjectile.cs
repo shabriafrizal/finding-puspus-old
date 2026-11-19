@@ -2,9 +2,10 @@ using UnityEngine;
 
 /// <summary>
 /// Lightweight enemy bullet. Straight-line Rigidbody2D movement, a hard
-/// lifetime and a single IDamageable hit. The shooter is ignored via
-/// Physics2D.IgnoreCollision and by checking the owner hierarchy, so ranged
-/// enemies cannot shoot themselves or their allies.
+/// lifetime and a single IDamageable hit. Walls stop the bullet and leave it
+/// fading in place. The shooter is ignored via Physics2D.IgnoreCollision and
+/// by checking the owner hierarchy, so ranged enemies cannot shoot themselves
+/// or their allies.
 ///
 /// Setup: SpriteRenderer + Rigidbody2D (dynamic, gravity 0) + CircleCollider2D
 /// marked Is Trigger + this component. Assign hitMask = Player | Obstacle.
@@ -19,6 +20,9 @@ public class EnemyProjectile : MonoBehaviour
     [Tooltip("Used when Initialize is called with a lifetime of zero.")]
     [Min(0.1f)]
     [SerializeField] private float defaultLifetime = 4f;
+
+    [Tooltip("Seconds the bullet stays stuck to a wall while fading out.")]
+    [SerializeField] private float wallFadeTime = 5f;
 
     [Tooltip("Layers this bullet may hit. The player is always accepted; this mask filters walls/other colliders.")]
     [SerializeField] private LayerMask hitMask;
@@ -40,6 +44,7 @@ public class EnemyProjectile : MonoBehaviour
     private Vector2 lastPosition;
     private float sweepRadius = 0.05f;
     private float damage;
+    private float despawnTime;
     private bool launched;
     private bool consumed;
 
@@ -124,7 +129,10 @@ public class EnemyProjectile : MonoBehaviour
         UpdateSweepRadius();
 
         float finalLifetime = lifetime > 0f ? lifetime : defaultLifetime;
-        Destroy(gameObject, Mathf.Max(0.1f, finalLifetime));
+
+        // A wall-stuck bullet fades for wallFadeTime, so the lifetime is a
+        // countdown while flying instead of a delayed Destroy.
+        despawnTime = Time.time + Mathf.Max(0.1f, finalLifetime);
     }
 
     /// <summary>
@@ -136,6 +144,12 @@ public class EnemyProjectile : MonoBehaviour
         if (!launched || consumed)
             return;
 
+        if (Time.time >= despawnTime)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
         Vector2 current = body != null ? body.position : (Vector2)transform.position;
         Vector2 delta = current - lastPosition;
         float distance = delta.magnitude;
@@ -146,7 +160,7 @@ public class EnemyProjectile : MonoBehaviour
                 lastPosition, sweepRadius, delta / distance, sweepFilter, sweepHits, distance);
 
             for (int i = 0; i < count && !consumed; i++)
-                HandleHit(sweepHits[i].collider);
+                HandleHit(sweepHits[i].collider, sweepHits[i].centroid);
         }
 
         lastPosition = current;
@@ -154,10 +168,10 @@ public class EnemyProjectile : MonoBehaviour
 
     private void OnTriggerEnter2D(Collider2D other)
     {
-        HandleHit(other);
+        HandleHit(other, transform.position);
     }
 
-    private void HandleHit(Collider2D other)
+    private void HandleHit(Collider2D other, Vector2 impactPoint)
     {
         if (!launched || consumed || other == null || other == projectileCollider)
             return;
@@ -203,6 +217,51 @@ public class EnemyProjectile : MonoBehaviour
 
         if (impactEffect != null)
             Instantiate(impactEffect, transform.position, Quaternion.identity);
+
+        // Walls keep the bullet stuck in place while it fades; a target removes it at once.
+        if (damageable == null)
+            StickAndFade(impactPoint);
+        else
+            Destroy(gameObject);
+    }
+
+    /// <summary>
+    /// Ends a wall hit visually: the bullet rests flush on the surface and fades
+    /// out instead of popping away on the same frame it lands.
+    /// </summary>
+    private void StickAndFade(Vector2 impactPoint)
+    {
+        if (body != null)
+        {
+            body.simulated = false;
+            body.linearVelocity = Vector2.zero;
+        }
+
+        transform.position = impactPoint;
+
+        if (projectileCollider != null)
+            projectileCollider.enabled = false;
+
+        StartCoroutine(FadeOut());
+    }
+
+    private System.Collections.IEnumerator FadeOut()
+    {
+        SpriteRenderer[] renderers = GetComponentsInChildren<SpriteRenderer>();
+
+        for (float time = 0f; time < wallFadeTime; time += Time.deltaTime)
+        {
+            float alpha = 1f - time / wallFadeTime;
+
+            foreach (SpriteRenderer sprite in renderers)
+            {
+                Color color = sprite.color;
+                color.a = alpha;
+                sprite.color = color;
+            }
+
+            yield return null;
+        }
 
         Destroy(gameObject);
     }

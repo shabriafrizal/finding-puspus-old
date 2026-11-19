@@ -36,7 +36,7 @@ public class PlayerStats : MonoBehaviour, IDamageable, IDamageableWithInfo
     [SerializeField] private float regenInterval = 5f;
 
     [Header("Kill Reward")]
-    [Tooltip("Health restored for every enemy or training dummy killed.")]
+    [Tooltip("Health restored by the pickup dropped for every enemy or training dummy killed.")]
     [SerializeField] private float healthPerKill = 10f;
 
     [Header("Audio")]
@@ -101,9 +101,10 @@ public class PlayerStats : MonoBehaviour, IDamageable, IDamageableWithInfo
         KillEvents.EnemyKilled -= HandleEnemyKilled;
     }
 
-    private void HandleEnemyKilled()
+    private void HandleEnemyKilled(Vector3 position)
     {
-        Heal(healthPerKill);
+        // The reward is a pickup the player has to absorb, not an instant heal.
+        HealthPickup.Spawn(position, healthPerKill, this);
     }
 
     private void Start()

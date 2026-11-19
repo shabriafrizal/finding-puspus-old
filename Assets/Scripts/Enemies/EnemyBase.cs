@@ -150,6 +150,28 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, IDamageableWithInf
     [Min(0f)]
     [SerializeField] private float hitScaleDuration = 0.15f;
 
+    [Header("Squash & Stretch")]
+    [Tooltip("Walk bounce: squashes vertically on each step. 0 = off.")]
+    [Range(0f, 0.5f)]
+    [SerializeField] private float walkSquash = 0.08f;
+
+    [Min(0f)]
+    [SerializeField] private float walkSquashFrequency = 6f;
+
+    [Tooltip("Gentle idle breathing. 0 = off.")]
+    [Range(0f, 0.5f)]
+    [SerializeField] private float idleBreath = 0.02f;
+
+    [Min(0f)]
+    [SerializeField] private float idleBreathFrequency = 1.2f;
+
+    [Tooltip("Stretch toward the player during the attack wind-up. 0 = off.")]
+    [Range(0f, 0.5f)]
+    [SerializeField] private float attackStretch = 0.15f;
+
+    [Min(0f)]
+    [SerializeField] private float attackStretchDuration = 0.2f;
+
     [Header("Attack Timing")]
     [Tooltip("Seconds between the attack decision and PerformAttack. Set 0 when an Animation Event lands the hit.")]
     [Min(0f)]
@@ -190,6 +212,7 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, IDamageableWithInf
     private Vector3 visualBaseScale = Vector3.one;
     private float hitFlashTimeRemaining;
     private float hitScaleTimeRemaining;
+    private float attackStretchTimeRemaining;
     private Transform target;
     private IDamageable targetDamageable;
     private Vector2 desiredVelocity;
@@ -544,6 +567,7 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, IDamageableWithInf
     private IEnumerator AttackRoutine()
     {
         isAttacking = true;
+        attackStretchTimeRemaining = attackStretchDuration;
         SetVisualState(EnemyVisualState.Attack);
 
         if (AttackWindUp > 0f)
@@ -735,7 +759,10 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, IDamageableWithInf
 
         SetState(EnemyState.Dead);
         Died?.Invoke(this);
-        KillEvents.RaiseEnemyKilled();
+
+        Vector3 deathPosition = visualRenderer != null ? visualRenderer.bounds.center : transform.position;
+        KillEvents.RaiseEnemyKilled(deathPosition);
+        HitParticles.SmokeBurst(deathPosition);
 
         if (AudioManager.Instance != null && deathSFX != null)
             AudioManager.Instance.PlaySFX(deathSFX);
@@ -1277,7 +1304,10 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, IDamageableWithInf
             HitParticles.Burst(visualRenderer.bounds.center, hitFlashColor);
     }
 
-    /// <summary>Decays the hit tint and the scale pop, restoring the state color as it fades.</summary>
+    /// <summary>
+    /// Decays the hit tint and writes one scale per frame: hit pop, walk/idle
+    /// squash and the attack stretch compose so they cannot fight over localScale.
+    /// </summary>
     private void UpdateHitFeedback(float deltaTime)
     {
         if (hitFlashTimeRemaining > 0f)
@@ -1286,16 +1316,50 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, IDamageableWithInf
             ApplyVisualColor();
         }
 
-        if (visualRenderer == null || hitScaleTimeRemaining <= 0f)
+        if (visualRenderer == null)
             return;
 
-        hitScaleTimeRemaining = Mathf.Max(0f, hitScaleTimeRemaining - deltaTime);
+        float pop = 1f;
 
-        float progress = 1f - hitScaleTimeRemaining / Mathf.Max(0.01f, hitScaleDuration);
+        if (hitScaleTimeRemaining > 0f)
+        {
+            hitScaleTimeRemaining = Mathf.Max(0f, hitScaleTimeRemaining - deltaTime);
+            float progress = 1f - hitScaleTimeRemaining / Mathf.Max(0.01f, hitScaleDuration);
 
-        // Sin(0..pi) rises to the peak and lands exactly back on the base scale.
-        visualRenderer.transform.localScale =
-            visualBaseScale * (1f + (hitScale - 1f) * Mathf.Sin(progress * Mathf.PI));
+            // Sin(0..pi) rises to the peak and lands exactly back on the base scale.
+            pop = 1f + (hitScale - 1f) * Mathf.Sin(progress * Mathf.PI);
+        }
+
+        Vector2 squash = Vector2.one;
+
+        if (!isDead)
+        {
+            if (attackStretchTimeRemaining > 0f)
+            {
+                attackStretchTimeRemaining = Mathf.Max(0f, attackStretchTimeRemaining - deltaTime);
+                float progress = 1f - attackStretchTimeRemaining / Mathf.Max(0.01f, attackStretchDuration);
+                float stretch = attackStretch * Mathf.Sin(progress * Mathf.PI);
+                squash.x *= 1f - stretch * 0.5f;
+                squash.y *= 1f + stretch;
+            }
+            else if (body != null && body.linearVelocity.sqrMagnitude > 0.04f)
+            {
+                float bounce = Mathf.Sin(Time.time * walkSquashFrequency * Mathf.PI * 2f);
+                squash.x *= 1f - walkSquash * 0.5f * bounce;
+                squash.y *= 1f + walkSquash * bounce;
+            }
+            else
+            {
+                float breath = Mathf.Sin(Time.time * idleBreathFrequency * Mathf.PI * 2f);
+                squash.x *= 1f - idleBreath * 0.5f * breath;
+                squash.y *= 1f + idleBreath * breath;
+            }
+        }
+
+        visualRenderer.transform.localScale = new Vector3(
+            visualBaseScale.x * squash.x * pop,
+            visualBaseScale.y * squash.y * pop,
+            visualBaseScale.z * pop);
     }
 
     /// <summary>Writes the state tint with the hit flash blended over it.</summary>

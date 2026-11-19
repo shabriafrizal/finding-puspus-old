@@ -73,10 +73,34 @@ public class PlayerVisualState : MonoBehaviour
     [Min(0f)]
     [SerializeField] private float hitScaleDuration = 0.15f;
 
+    [Header("Squash & Stretch")]
+    [Tooltip("Walk bounce: squashes vertically on each step. 0 = off.")]
+    [Range(0f, 0.5f)]
+    [SerializeField] private float walkSquash = 0.08f;
+
+    [Min(0f)]
+    [SerializeField] private float walkSquashFrequency = 8f;
+
+    [Tooltip("Gentle idle breathing. 0 = off.")]
+    [Range(0f, 0.5f)]
+    [SerializeField] private float idleBreath = 0.02f;
+
+    [Min(0f)]
+    [SerializeField] private float idleBreathFrequency = 1.5f;
+
+    [Tooltip("Stretch along the dash direction, squeezed on the other axis. 0 = off.")]
+    [Range(0f, 1f)]
+    [SerializeField] private float dashStretch = 0.35f;
+
+    [Tooltip("Seconds between dust puffs while dashing.")]
+    [Min(0.01f)]
+    [SerializeField] private float dashDustInterval = 0.06f;
+
     private SpriteRenderer body;
     private PlayerInputReader input;
     private PlayerChargeShooter shooter;
     private PlayerStats stats;
+    private PlayerTopDownMovement movement;
     private Color idleColor = Color.white;
     private float attackUntil;
     private float hitFlashUntil;
@@ -88,6 +112,8 @@ public class PlayerVisualState : MonoBehaviour
     private float frameTimer;
     private int frameIndex;
     private bool oneShot;
+    private bool wasDashing;
+    private float nextDashDustTime;
 
     public PlayerAnimState Current { get; private set; }
 
@@ -105,7 +131,7 @@ public class PlayerVisualState : MonoBehaviour
         shooter = GetComponent<PlayerChargeShooter>();
         stats = GetComponent<PlayerStats>();
 
-        PlayerTopDownMovement movement = GetComponent<PlayerTopDownMovement>();
+        movement = GetComponent<PlayerTopDownMovement>();
         body = movement != null ? movement.CharacterSprite : null;
 
         if (body == null)
@@ -139,7 +165,8 @@ public class PlayerVisualState : MonoBehaviour
         if (stats == null || body == null || Time.timeScale == 0f)
             return;
 
-        UpdateHitScale();
+        UpdateScale(Time.deltaTime);
+        UpdateDashDust();
 
         if (stats.IsDead)
         {
@@ -182,17 +209,79 @@ public class PlayerVisualState : MonoBehaviour
             HitParticles.Burst(body.bounds.center, hitColor);
     }
 
-    /// <summary>Pops the sprite out and back to its authored scale over the hit duration.</summary>
-    private void UpdateHitScale()
+    /// <summary>
+    /// Writes one scale per frame: the hit pop, the walk/idle squash and the
+    /// dash stretch all compose here so they cannot fight over localScale.
+    /// </summary>
+    private void UpdateScale(float deltaTime)
     {
-        if (scaleTarget == null || hitScaleTimeRemaining <= 0f)
+        if (scaleTarget == null)
             return;
 
-        hitScaleTimeRemaining = Mathf.Max(0f, hitScaleTimeRemaining - Time.deltaTime);
-        float progress = 1f - hitScaleTimeRemaining / Mathf.Max(0.01f, hitScaleDuration);
+        float pop = 1f;
 
-        // Sin(0..pi) rises to the peak and lands exactly back on the base scale.
-        scaleTarget.localScale = baseScale * (1f + (hitScale - 1f) * Mathf.Sin(progress * Mathf.PI));
+        if (hitScaleTimeRemaining > 0f)
+        {
+            hitScaleTimeRemaining = Mathf.Max(0f, hitScaleTimeRemaining - deltaTime);
+            float progress = 1f - hitScaleTimeRemaining / Mathf.Max(0.01f, hitScaleDuration);
+
+            // Sin(0..pi) rises to the peak and lands exactly back on the base scale.
+            pop = 1f + (hitScale - 1f) * Mathf.Sin(progress * Mathf.PI);
+        }
+
+        Vector2 squash = Vector2.one;
+
+        if (stats != null && !stats.IsDead)
+        {
+            if (movement != null && movement.IsDashing)
+            {
+                // Stretch along the dash axes; the other axis squeezes to keep the size.
+                Vector2 direction = movement.DashDirection;
+                float x = Mathf.Abs(direction.x);
+                float y = Mathf.Abs(direction.y);
+                squash.x = 1f + dashStretch * (x - 0.5f * y);
+                squash.y = 1f + dashStretch * (y - 0.5f * x);
+            }
+            else if (Current == PlayerAnimState.Walk)
+            {
+                float bounce = Mathf.Sin(Time.time * walkSquashFrequency * Mathf.PI * 2f);
+                squash.x *= 1f - walkSquash * 0.5f * bounce;
+                squash.y *= 1f + walkSquash * bounce;
+            }
+            else if (Current == PlayerAnimState.Idle)
+            {
+                float breath = Mathf.Sin(Time.time * idleBreathFrequency * Mathf.PI * 2f);
+                squash.x *= 1f - idleBreath * 0.5f * breath;
+                squash.y *= 1f + idleBreath * breath;
+            }
+        }
+
+        scaleTarget.localScale = new Vector3(
+            baseScale.x * squash.x * pop,
+            baseScale.y * squash.y * pop,
+            baseScale.z * pop);
+    }
+
+    /// <summary>Puffs dust off the feet at dash start and a few times while it lasts.</summary>
+    private void UpdateDashDust()
+    {
+        if (movement == null || body == null || (stats != null && stats.IsDead) ||
+            !movement.IsDashing)
+        {
+            wasDashing = false;
+            return;
+        }
+
+        if (wasDashing && Time.time < nextDashDustTime)
+            return;
+
+        wasDashing = true;
+        nextDashDustTime = Time.time + dashDustInterval;
+
+        Bounds bounds = body.bounds;
+        HitParticles.DashDust(
+            new Vector3(bounds.center.x, bounds.min.y + 0.03f, bounds.center.z),
+            movement.DashDirection);
     }
 
     private void Apply(PlayerAnimState state)

@@ -74,7 +74,10 @@ flipbook on the matching variant:
 - Hit feedback lives in `EnemyBase`, so every archetype (art or placeholder) flashes
   `hitFlashColor` for `hitFlashDuration` (0.1 s) and pops `Visual` to `hitScale` (1.2×) for
   `hitScaleDuration` (0.15 s) on every `TakeDamage`. The pop restores the captured
-  `Visual` scale, so variant scales like `0.28` and `1.25` survive.
+  `Visual` scale, so variant scales like `0.28` and `1.25` survive. The same per-frame
+  write animates squash & stretch: Walk bobs (`walkSquash` 0.08 at 6 Hz), Idle breathes
+  (`idleBreath` 0.02 at 1.2 Hz), and the attack wind-up stretches by `attackStretch` (0.15)
+  over `attackStretchDuration` (0.2 s).
 
 ---
 
@@ -218,8 +221,9 @@ raw stat value, so the enemy commits to the chase instead of dropping it on the 
 
 **Damage/death** — implements both damage interfaces, spawns `FloatingDamageTextSystem`
 numbers, plays optional SFX, then disables the collider and destroys after
-`deathDestroyDelay`. Death also raises `KillEvents.EnemyKilled`, which pays the player's
-kill reward. Player crits arrive through `IDamageableWithInfo`.
+`deathDestroyDelay`, after puffing `HitParticles.SmokeBurst` at the sprite centre. Death
+also raises `KillEvents.EnemyKilled` with that position, so the player's kill reward drops
+a `HealthPickup` where the enemy fell. Player crits arrive through `IDamageableWithInfo`.
 
 **Gizmos** (Scene view, selected): green = roam circle around the spawn point, yellow =
 detection, orange = alert broadcast, red = attack range. Tanker adds a cyan slam radius;
@@ -317,7 +321,10 @@ ignoring, and one `IDamageable` hit (a `consumed` flag prevents double damage fr
 multiple colliders in one physics step). Skips the shooter, every `EnemyBase` (friendly
 fire off) and other enemy bullets. Layers outside `hitMask` are ignored (when the mask is
 empty it hits everything except those exclusions). A zero `layers` value passed to
-`Initialize` keeps the prefab's serialized `hitMask`. Optional `impactEffect`.
+`Initialize` keeps the prefab's serialized `hitMask`. Optional `impactEffect`. Walls do not
+delete it: the bullet snaps flush to the impact point and fades out over `wallFadeTime`
+(5 s), while a damageable target removes it immediately. The lifetime is a countdown while
+flying, so a stuck bullet always finishes its fade.
 
 ### `EnemyAlertUI`
 World-space "!" icon. Subscribes to `EnemyBase.StateChanged` in `OnEnable` and unsubscribes
@@ -443,7 +450,7 @@ For **EnemyTanker**, the defaults are 0.7 s wind-up, 2.2 slam radius, 2.5 knockb
 2. **SpriteRenderer** — small placeholder square, scale `0.16`, orange tint.
 3. **Rigidbody2D** — Dynamic, Gravity Scale `0`, Continuous, Interpolate.
 4. **CircleCollider2D** — radius `0.5` with root scale `0.16`, **Is Trigger**.
-5. **EnemyProjectile** — `defaultLifetime` 4, `hitMask` = `Player` + `Obstacle`,
+5. **EnemyProjectile** — `defaultLifetime` 4, `wallFadeTime` 5, `hitMask` = `Player` + `Obstacle`,
    optional impact effect.
 6. The Ranged variant already references it.
 
@@ -478,7 +485,7 @@ For **EnemyTanker**, the defaults are 0.7 s wind-up, 2.2 slam radius, 2.5 knockb
 - [ ] Shoot a charging ranged enemy mid-aim → the knockback denies its shot.
 - [ ] Break line of sight to a ranged enemy behind a wall → no shots, it closes in; step
       into the open → it stops, turns, fires.
-- [ ] Enemy projectile disappears on walls and on the player; it never hits other enemies.
+- [ ] Enemy projectile sticks to a wall and fades out, disappears on the player; it never hits other enemies.
 - [ ] Tanker winds up, slams within the cyan gizmo, damages and knocks the player back.
 - [ ] Damage each archetype → its floating health bar appears with the correct fill/text,
       then fades out after 3.5 s without further hits.

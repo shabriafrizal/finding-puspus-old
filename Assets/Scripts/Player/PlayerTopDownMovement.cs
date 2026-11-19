@@ -35,6 +35,13 @@ public class PlayerTopDownMovement : MonoBehaviour
     /// <summary>Body sprite used by the debug color-state placeholder.</summary>
     public SpriteRenderer CharacterSprite => characterSprite;
 
+    /// <summary>True while the dash skill is moving the body.</summary>
+    public bool IsDashing => dashTimeRemaining > 0f;
+
+    /// <summary>Unit direction of the active dash, or zero when not dashing.</summary>
+    public Vector2 DashDirection =>
+        dashVelocity.sqrMagnitude > 0.0001f ? dashVelocity.normalized : Vector2.zero;
+
     private void Awake()
     {
         body = GetComponent<Rigidbody2D>();

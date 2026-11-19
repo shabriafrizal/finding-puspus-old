@@ -121,25 +121,51 @@ clamped to zero. `KnockbackDistance` is the reference slide at mass 1 — receiv
 divide it by their own mass or resistance. `KnockbackDuration` is the hit-stun window.
 
 ### `static class HitParticles`
-Shared hit-spark burst. One emitter object (`[HitParticles]`, created on the first burst)
-is reused for every hit; `Emit` pushes 8 particles per call with per-particle colour,
-position, direction and speed, so no GameObject or array is allocated per hit.
+Shared combat bursts. Four emitter objects (`[HitParticles]` for sparks, `[DeathSmoke]` for
+death smoke, `[DashDust]` for dash dust, `[HealSparkles]` for heal glints, each created on
+its first burst) are reused; `Emit` pushes per-particle colour, position, direction and
+speed, so no GameObject or array is allocated per burst.
 | Kind | Member |
 | --- | --- |
 | Static | `Burst(Vector3 position, Color color)` |
-| Constants | `BurstCount=8` · speed 1.5–3.5 · lifetime 0.25 · size 0.12 (×0.7–1.2) · `gravityModifier=0.4` · sorting order 190 |
+| Static | `SmokeBurst(Vector3 position)` |
+| Static | `DashDust(Vector3 position, Vector2 direction)` — dust flies opposite `direction` |
+| Static | `HealSparkles(Vector3 position, int count)` — rising green sparkles; one reads as an idle glint, a dozen as the absorb burst |
+| Constants | Sparks: `BurstCount=8` · speed 1.5–3.5 · lifetime 0.25 · size 0.12 (×0.7–1.2) · `gravityModifier=0.4` · sorting order 190 |
+| Constants | Smoke: `SmokeCount=14` · speed 0.4–1.4 (biased up) · lifetime 0.9 (×0.7–1.1) · size 0.45 (×0.7–1.3) · grey `(0.58, 0.58, 0.62, 0.85)` · `gravityModifier=-0.05` · sorting order 189 |
+| Constants | Dust: `DustCount=6` · speed 0.6–1.6 opposite the dash + 0.8 spread · lifetime 0.3 (×0.7–1.2) · size 0.32 (×0.7–1.2) · tan `(0.72, 0.69, 0.62, 0.8)` · `gravityModifier=-0.02` · sorting order 20 (below characters) |
+| Constants | Heal: speed 0.6–1.8 (biased up) · lifetime 0.6 (×0.7–1.2) · size 0.1 (×0.7–1.3) · green `(0.4, 1, 0.55, 0.9)` · `gravityModifier=-0.4` · sorting order 191 |
 
 Built at runtime with the `Universal Render Pipeline/2D/Sprite-Unlit-Default` shader
-(falls back to `Sprites/Default`); a missing shader makes `Burst` a no-op instead of
-logging. The emitter is a plain scene object, so it is rebuilt after a scene load; the
-`SubsystemRegistration` hook only clears the cached reference. Called from
-`PlayerVisualState.Flash()` and `EnemyBase.PlayHitFeedback()`.
+(falls back to `Sprites/Default`); a missing shader makes the bursts no-ops instead of
+logging. The emitters are plain scene objects, so they are rebuilt after a scene load; the
+`SubsystemRegistration` hook only clears the cached references. `Burst` is called from
+`PlayerVisualState.Flash()` and `EnemyBase.PlayHitFeedback()`; `SmokeBurst` is called from
+`EnemyBase.Die()` and a `TrainingDummy`'s death; `DashDust` is called from
+`PlayerVisualState` at dash start and every `dashDustInterval` (0.06 s) while the dash lasts;
+`HealSparkles` is called from `HealthPickup` for the idle glint and the collect burst.
 
 ### `static class KillEvents`
-Global kill broadcast: `event Action EnemyKilled` (no payload). `RaiseEnemyKilled()` is
-called from `EnemyBase.Die()` and from a `TrainingDummy`'s death, so every killable target
-(including runtime-spawned ones) reports the same kill. `PlayerStats` subscribes to pay its
+Global kill broadcast: `event Action<Vector3> EnemyKilled`, carrying the world position where
+the target died. `RaiseEnemyKilled(Vector3 position)` is called from `EnemyBase.Die()` and
+from a `TrainingDummy`'s death, so every killable target (including runtime-spawned ones)
+reports the same kill. `PlayerStats` subscribes to spawn a `HealthPickup` with its
 `healthPerKill` reward; the `SubsystemRegistration` hook clears stale subscribers.
+
+### `class HealthPickup : MonoBehaviour`
+Kill-reward drop created by `PlayerStats` through the static factory; no prefab or scene
+wiring. The ring art is a runtime-generated placeholder sprite.
+| Kind | Member |
+| --- | --- |
+| Static | `Spawn(Vector3 position, float healAmount, PlayerStats player)` — no-op when the amount is not positive or the player is missing |
+| Constants | `MagnetRadius=4` · `MagnetSpeed=10` · `CollectRadius=0.55` · `Lifetime=20` · `BobHeight=0.12` · `BobSpeed=3` · `SparkleInterval=0.18` · `CollectSparkles=12` |
+
+Bobs in place, homes into the player inside `MagnetRadius`, and on `CollectRadius` calls
+`PlayerStats.Heal(healAmount)` (clamped to max), emits `HitParticles.HealSparkles` and
+destroys itself. Pickups despawn after `Lifetime` or when the player dies; `Time.deltaTime`
+freezes them while paused. The 32×32 white ring texture is generated in memory, tinted
+green, scaled to 0.6 and depth-sorted two orders below characters (`SpriteYSorter` base
+order 98).
 
 ---
 
@@ -171,7 +197,7 @@ Requires: `Rigidbody2D` (adds a runtime `CircleCollider2D` if the prefab has non
 | Public methods | `OnReceiveAlert(Transform alertTarget)` · `OnAlertIndicatorShown()` · `SetAlertIndicatorDuration(float seconds)` · `ApplyKnockback(Vector2 direction, float distance, float duration)` · `TakeDamage(float amount)` · `TakeDamage(DamageInfo damage)` · `SetStatsForRuntime(EnemyStatsSO runtimeStats)` — inject tuning from a runtime spawner before `Awake` |
 | Protected helpers | `DealDamage(IDamageable target, float amount, Vector2 direction)` — damage + push scaled by `amount * 0.24` over 0.15 s · `SetStateColors(Color walk, Color attack, Color die)` — restyle the placeholder tint |
 | Protected | `IDamageable TargetDamageable` · `bool HasTarget` · `bool IsAttackReady` · `bool IsAttacking` · `virtual float AttackWindUp` · `bool HitOnAnimationEvent` · `float DistanceToTarget` · `float CurrentDeaggroRadius` · `abstract PerformAttack()` · `virtual UpdateIdle/UpdateStandby/UpdateAttack()` · `virtual bool CanDetectTarget()` · `ChaseTarget(float)` · `SetMoveDirection(Vector2, float)` · `StopMoving()` · `ToTargetDirection()` · `FaceDirection(Vector2, float degreesPerSecond = 0)` · `GetFacingAngle(Vector2)` · `HasLineOfSight(Vector2 origin, Vector2 direction, float distance)` · `ConsumeAttackCooldown()` · `StartAttack()` · `SetVisualState(EnemyVisualState)` · `SetState(EnemyState)` · `EnterStandby()` · `EnterIdle()` · `ResolveTarget()` · `SetTarget(Transform)` · `IsTargetValid()` · `virtual Die()` · `virtual OnDrawGizmosSelected()` |
-| Config | `stats` · `playerTarget` · `enemyLayerMask` · `obstacleLayerMask` · `visualRoot` · `rotateVisual=false` · `avoidanceLookAhead=1.2` · `avoidanceStrength=1` · `moveAcceleration=60` · `stopAcceleration=90` · `alertIndicatorDuration=0.3` (fallback; `EnemyAlertUI` overrides it with its pop duration) · `standbyHoldDuration=0.15` · `standbyTurnSpeed=720` · `aggroLeashBuffer=4` · `knockbackScale=1` · `attackWindUp=0.25` · `hitOnAnimationEvent=false` · `tintStateColors=true` · `walkColor` · `attackColor` · `dieColor` · `showHealthBar=true` · `showDamageText=true` · `damageTextOffset=(0,0.6,0)` · `hurtSFX` · `deathSFX` · `deathDestroyDelay=0.35` · `hitFlashColor` · `hitFlashDuration=0.1` · `hitScale=1.2` · `hitScaleDuration=0.15` · `drawGizmos=true` |
+| Config | `stats` · `playerTarget` · `enemyLayerMask` · `obstacleLayerMask` · `visualRoot` · `rotateVisual=false` · `avoidanceLookAhead=1.2` · `avoidanceStrength=1` · `moveAcceleration=60` · `stopAcceleration=90` · `alertIndicatorDuration=0.3` (fallback; `EnemyAlertUI` overrides it with its pop duration) · `standbyHoldDuration=0.15` · `standbyTurnSpeed=720` · `aggroLeashBuffer=4` · `knockbackScale=1` · `attackWindUp=0.25` · `hitOnAnimationEvent=false` · `tintStateColors=true` · `walkColor` · `attackColor` · `dieColor` · `showHealthBar=true` · `showDamageText=true` · `damageTextOffset=(0,0.6,0)` · `hurtSFX` · `deathSFX` · `deathDestroyDelay=0.35` · `hitFlashColor` · `hitFlashDuration=0.1` · `hitScale=1.2` · `hitScaleDuration=0.15` · `walkSquash=0.08` (0–0.5) · `walkSquashFrequency=6` · `idleBreath=0.02` (0–0.5) · `idleBreathFrequency=1.2` · `attackStretch=0.15` (0–0.5) · `attackStretchDuration=0.2` · `drawGizmos=true` |
 
 Target rescans every 0.5 s. Alert broadcast uses a 32-entry non-alloc buffer and falls back
 to all layers when `enemyLayerMask` is empty. The attack cooldown floor is 0.05 s.
@@ -192,7 +218,11 @@ as a placeholder.
 (`hitFlashColor`) that fades back to the state tint, plus a `hitScale` (1.2×) pop on the
 `Visual` transform that returns over `hitScaleDuration` (0.15 s) on a sine curve. Animated
 enemies (sprite flipbook) flash red over white; the tint is skipped only when
-`tintStateColors=false`.
+`tintStateColors=false`. The same per-frame scale write carries the squash & stretch:
+Walk bobs at `walkSquash`/`walkSquashFrequency`, Idle breathes at
+`idleBreath`/`idleBreathFrequency`, and the attack wind-up stretches vertically by
+`attackStretch` for `attackStretchDuration`. The authored `Visual` scale is the base, so
+variant scales survive.
 
 **Physics movement** — steering is velocity matching expressed as an acceleration-limited
 `AddForce` (`moveAcceleration`, `stopAcceleration`), so external momentum from impulses and
@@ -304,7 +334,12 @@ Requires: `Rigidbody2D` (adds a trigger `CircleCollider2D` if missing).
 | Kind | Member |
 | --- | --- |
 | Methods | `Initialize(float amount, Vector2 direction, float speed, float lifetime, GameObject shooter, LayerMask layers)` - `layers = 0` keeps the prefab's serialized `hitMask`; impact pushes the target by `damage * 0.24` over 0.15 s along the bullet's travel direction |
-| Config | `defaultLifetime=4` · `hitMask` · `impactEffect` · `rotateToDirection=true` |
+| Config | `defaultLifetime=4` · `wallFadeTime=5` · `hitMask` · `impactEffect` · `rotateToDirection=true` |
+
+A wall (aligned with `hitMask`) ends the bullet without removing it: it snaps flush to the
+`CircleCast` centroid, stops the body/collider and fades its `SpriteRenderer`s out over
+`wallFadeTime`. Hitting a damageable target still destroys it on the spot, and the lifetime
+is a countdown while flying so a stuck bullet is never cut short.
 
 ### `class EnemyAlertUI : MonoBehaviour`
 | Kind | Member |
@@ -332,14 +367,15 @@ Properties (all read-only): `Vector2 Move` · `bool JumpPressed` · `bool JumpHe
 | Stat getters | `GetMaxHealth()` · `GetAttackDamage()` · `GetMoveSpeed()` · `GetBulletSpeed()` · `GetBulletSize()` · `GetCritChance()` (clamped 0..1) · `GetCritDamage()` — `base × (1 + Σ bonuses)`, except `GetCritChance()` = `base + Σ bonuses` (flat) |
 | Config | `baseMaxHealth=100` · `baseAttackDamage=10` · `baseMoveSpeed=6` · `baseBulletSpeed=12` · `baseBulletSize=1` · `baseCritRate=0.10` · `baseCritDamage=1.5` · `invulnerabilityDuration=0.5` · `regenAmount=1` · `regenInterval=5` · `healthPerKill=10` · `hurtSFX` · `deathSFX` |
 
-`OnEnable` subscribes to `KillEvents.EnemyKilled` and heals `healthPerKill` (10 HP, clamped
-to max) for every kill, training dummies included.
+`OnEnable` subscribes to `KillEvents.EnemyKilled` and drops a `HealthPickup` carrying
+`healthPerKill` (10 HP, clamped to max by `Heal` when absorbed) at the death position for
+every kill, training dummies included.
 
 ### `class PlayerTopDownMovement : MonoBehaviour`
 Requires: `Rigidbody2D`, `PlayerInputReader`, `PlayerStats`.
 | Kind | Member |
 | --- | --- |
-| Properties | `Vector2 AimDirection { get; }` · `SpriteRenderer CharacterSprite { get; }` |
+| Properties | `Vector2 AimDirection { get; }` · `SpriteRenderer CharacterSprite { get; }` · `bool IsDashing { get; }` · `Vector2 DashDirection { get; }` |
 | Methods | `SetChargeSpeedMultiplier(float)` · `ApplyKnockback(Vector2 direction, float distance, float duration)` · `Dash(Vector2 direction, float distance, float duration)` |
 | Config | `characterSprite` · `aimPivot` · `flipSpriteTowardMouse = true` |
 
@@ -364,7 +400,7 @@ Requires: `Rigidbody2D`, `Collider2D` (trigger).
 | --- | --- |
 | Properties | `float Damage { get; }` · `bool IsCritical { get; }` · `float KnockbackDistance { get; }` · `float KnockbackDuration { get; }` |
 | Methods | `Initialize(float finalDamage, float finalSpeed, float scaleMultiplier, bool isCritical = false)` · `Initialize(float finalDamage, float finalSpeed, float scaleMultiplier, bool isCritical, float knockbackDistance, float knockbackDuration, int maxHits = 1)` — `maxHits` 1 stops on the first enemy, higher values pierce; the first enemy takes full `Damage`, each pierce takes half (`PierceDamageMultiplier` 0.5) |
-| Config | `lifeTime = 3` |
+| Config | `lifeTime = 3` · `wallFadeTime = 5` |
 
 `FixedUpdate` sweeps a `CircleCast` across the distance travelled since the last physics
 step, so high bullet speeds cannot tunnel through enemies; the trigger callback remains as a
@@ -374,6 +410,10 @@ The impact direction comes from the bullet's velocity (falling back to `transfor
 so the push always follows the shot. Targets that only implement `IDamageable` receive the
 damage without knockback. A target implementing `IProjectileBlocker` (the `EnemyTanker`)
 takes the hit and ends the shot even when pierces remain.
+
+Walls do not delete the bullet: it snaps flush to the impact point, stops (body disabled)
+and fades its `SpriteRenderer`s out over `wallFadeTime` (5 s), then destroys itself. The
+lifetime is a countdown while flying, so the fade always plays out in full.
 
 ### `enum PlayerAnimState`
 `Idle` · `Walk` · `Charge` · `Attack` · `Reload`
@@ -388,11 +428,19 @@ Config: `idleFrames` · `walkFrames` · `chargeFrames` · `attackFrames` · `rel
 `framesPerSecond=10` · `chargeFramesPerSecond=4` · `reloadFramesPerSecond=5`
 · `walkColor` · `chargeColor` · `attackColor` · `reloadColor` · `deadColor` (colors only apply
 when the matching clip is empty) · `attackFlashDuration=0.12` · `hitColor` ·
-`hitFlashDuration=0.1` · `hitScale=1.12` · `hitScaleDuration=0.15`.
+`hitFlashDuration=0.1` · `hitScale=1.12` · `hitScaleDuration=0.15` · `walkSquash=0.08`
+(0–0.5) · `walkSquashFrequency=8` · `idleBreath=0.02` (0–0.5) · `idleBreathFrequency=1.5`
+· `dashStretch=0.35` (0–1) · `dashDustInterval=0.06`.
 
 `Flash()` (called by `PlayerStats.TakeDamage`) blends `hitColor` over the current clip for
 `hitFlashDuration` and pops the sprite scale to `hitScale` and back on a sine curve. The
 scale is applied to the body sprite's transform, restored to its authored value afterwards.
+
+`UpdateScale` composes all procedural scaling into that one write, so the hit pop does not
+fight the animation: Walk bobs between `1 ± walkSquash` at `walkSquashFrequency`, Idle
+breathes at `idleBreath`/`idleBreathFrequency`, and a dash stretches along its dominant
+axes by `dashStretch` while squeezing the other axis. `UpdateDashDust` fires
+`HitParticles.DashDust` at the sprite's feet on dash start and every `dashDustInterval`.
 
 ### `class AimCameraTarget : MonoBehaviour` — `[DefaultExecutionOrder(10)]`
 Moves the transform a Cinemachine camera follows: stays on the player and leads toward the
@@ -503,8 +551,8 @@ Requires: `Collider2D`. Prefab: `Assets/Prefabs/Targets/TrainingDummy.prefab` (s
 | Methods | `TakeDamage(float)` · `TakeDamage(DamageInfo)` |
 | Config | `maxHealth=25` · `body` · `healthyColor` · `deadColor` · `showHealthBar=true` · `showDamageText=true` · `damageTextOffset=(0, 0.15, 0)` · `hitFlashColor` · `hitFlashDuration=0.1` · `hitScale=1.15` · `hitTiltAngle=12` · `hitAnimationDuration=0.15` |
 
-On death it also raises `KillEvents.EnemyKilled`, so killing a dummy pays the player's
-kill reward like any enemy.
+On death it also raises `KillEvents.EnemyKilled` with its position, so killing a dummy drops
+the player's `HealthPickup` kill reward like any enemy.
 
 ### `class StageController : MonoBehaviour`
 Per-level flow. Auto-finds every `TrainingDummy` and `EnemyBase` in the scene once at
@@ -565,16 +613,21 @@ pointing up; empty = generated triangle placeholder) · `arrowColor = (0.35, 1, 
 Config: `hudPanel` · `pausePanel` · `gameOverPanel` · `victoryPanel` · `scoreText` · `scoreFormat="Score: {0}"`. Toggles panels from `GameManager` events.
 
 ### `class GameFlowUI : MonoBehaviour`
-`StartNewGame()` · `RestartLevel()` · `ResumeGame()` · `PauseGame()` · `LoadMainMenu()` ·
-`LoadScene(string)` · `QuitGame()`
-Config: `firstLevelSceneName="Level_01"` · `mainMenuSceneName="MainMenu"`.
+`StartNewGame()` · `RestartLevel()` · `RestartRun()` · `ResumeGame()` · `PauseGame()` ·
+`LoadMainMenu()` · `LoadScene(string)` · `QuitGame()`
+Config: `firstLevelSceneName="Level_01"` · `restartSceneName="Level_00"` · `mainMenuSceneName="MainMenu"`.
+`RestartRun()` calls `GameManager.StartNewGame(restartSceneName)`, so `RunState` and the score reset.
 
 ### `class OptionsUI : MonoBehaviour`
 `Refresh()` · `Show()` · `Hide()` · `TogglePanel()`
-Builds three skill keybind rows at runtime (slot name + binding button); clicking a binding
-listens for the next key, mouse button or wheel direction and locks
-`GameManager.PauseInputEnabled` until assigned or `Esc`.
+Uses the skill keybind rows authored under `keybindContainer` (`Slot_1..3` + `Key_1..3`) when
+present, otherwise builds three rows at runtime; clicking a binding listens for the next key,
+mouse button or wheel direction and locks `GameManager.PauseInputEnabled` until assigned or `Esc`.
 Config: `masterSlider` · `bgmSlider` · `sfxSlider` · `fullscreenToggle` · `panelRoot` · `keybindContainer`.
+
+### `class PauseMenuUI : MonoBehaviour`
+`ShowRestartConfirm()` · `CancelRestart()`. `OnEnable` hides the options page and confirm
+dialog. Config: `confirmPanel` · `optionsUI`.
 
 ### `class PlayerStatsUI : MonoBehaviour`
 Config: `playerStats` (auto-found) · `healthText` · `healthFill` · `healthFormat="HP: {0:0}/{1:0}"`.

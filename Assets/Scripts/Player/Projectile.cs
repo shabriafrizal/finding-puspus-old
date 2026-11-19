@@ -3,14 +3,17 @@ using UnityEngine;
 /// <summary>
 /// Straight-flying bullet spawned by PlayerChargeShooter. Initialize() sets
 /// the damage, speed, size and knockback for the charge tier. The projectile
-/// ignores the player, destroys itself on the first thing it touches, and
-/// despawns after a lifetime. The prefab needs a trigger Collider2D.
+/// ignores the player, stops on the first damageable it touches, and sticks to
+/// walls while fading out. The prefab needs a trigger Collider2D.
 /// </summary>
 [RequireComponent(typeof(Rigidbody2D))]
 [RequireComponent(typeof(Collider2D))]
 public class Projectile : MonoBehaviour
 {
     [SerializeField] private float lifeTime = 3f;
+
+    [Tooltip("Seconds the bullet stays stuck to a wall while fading out.")]
+    [SerializeField] private float wallFadeTime = 5f;
 
     private const int MaxTrackedHits = 3;
     private const int SweepBufferSize = 8;
@@ -23,6 +26,7 @@ public class Projectile : MonoBehaviour
     private ContactFilter2D sweepFilter;
     private Vector2 lastPosition;
     private float sweepRadius = 0.05f;
+    private float despawnTime;
     private int hitCount;
     private int hitsRemaining = 1;
     private bool launched;
@@ -74,7 +78,10 @@ public class Projectile : MonoBehaviour
         body.linearVelocity = transform.right * finalSpeed;
         lastPosition = body.position;
         launched = true;
-        Destroy(gameObject, lifeTime);
+
+        // A wall-stuck bullet fades for wallFadeTime, so the lifetime is a
+        // countdown while flying instead of a delayed Destroy.
+        despawnTime = Time.time + lifeTime;
     }
 
     /// <summary>
@@ -86,6 +93,12 @@ public class Projectile : MonoBehaviour
     {
         if (!launched || spent)
             return;
+
+        if (Time.time >= despawnTime)
+        {
+            Destroy(gameObject);
+            return;
+        }
 
         Vector2 current = body.position;
         Vector2 delta = current - lastPosition;
@@ -101,7 +114,8 @@ public class Projectile : MonoBehaviour
                 if (spent)
                     return;
 
-                ProcessCollider(sweepHits[i].collider);
+                // centroid = where the circle sits on contact, i.e. flush to the surface.
+                ProcessCollider(sweepHits[i].collider, sweepHits[i].centroid);
             }
         }
 
@@ -110,21 +124,21 @@ public class Projectile : MonoBehaviour
 
     private void OnTriggerEnter2D(Collider2D other)
     {
-        ProcessCollider(other);
+        ProcessCollider(other, transform.position);
     }
 
     /// <summary>Applies one hit. Returns false once the bullet has stopped.</summary>
-    private bool ProcessCollider(Collider2D other)
+    private bool ProcessCollider(Collider2D other, Vector2 impactPoint)
     {
         if (spent || IsIgnored(other))
             return !spent;
 
         IDamageable damageable = other.GetComponentInParent<IDamageable>();
 
-        // A non-damageable collider is a wall/obstacle: stop the bullet.
+        // A non-damageable collider is a wall/obstacle: stick to it and fade.
         if (damageable == null)
         {
-            Stop();
+            Stop(true, impactPoint);
             return false;
         }
 
@@ -175,9 +189,46 @@ public class Projectile : MonoBehaviour
         return false;
     }
 
-    private void Stop()
+    /// <summary>
+    /// Ends the shot. Walls keep the bullet in place while it fades so the
+    /// impact reads clearly; enemies remove it at once.
+    /// </summary>
+    private void Stop(bool fadeOnWall = false, Vector2 impactPoint = default)
     {
         spent = true;
+
+        if (!fadeOnWall)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
+        // Rest flush against the wall instead of somewhere inside it.
+        body.simulated = false;
+        transform.position = impactPoint;
+        body.linearVelocity = Vector2.zero;
+        projectileCollider.enabled = false;
+        StartCoroutine(FadeOut());
+    }
+
+    private System.Collections.IEnumerator FadeOut()
+    {
+        SpriteRenderer[] renderers = GetComponentsInChildren<SpriteRenderer>();
+
+        for (float time = 0f; time < wallFadeTime; time += Time.deltaTime)
+        {
+            float alpha = 1f - time / wallFadeTime;
+
+            foreach (SpriteRenderer sprite in renderers)
+            {
+                Color color = sprite.color;
+                color.a = alpha;
+                sprite.color = color;
+            }
+
+            yield return null;
+        }
+
         Destroy(gameObject);
     }
 

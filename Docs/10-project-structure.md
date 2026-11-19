@@ -41,13 +41,13 @@ finding-puspus/
 │   ├── Scripts/                     Runtime code (Assembly-CSharp, global namespace)
 │   │   ├── Core/        GameState · Singleton · JamBootstrapper · GameManager · SceneLoader · AudioManager · OptionsManager · RunState · SpriteYSorter
 │   │   ├── Stats/       StatType · StatBlock
-│   │   ├── Combat/      IDamageable (+IDamageableWithInfo, IProjectileBlocker) · DamageInfo (+DamageMode) · HitParticles · KillEvents
+│   │   ├── Combat/      IDamageable (+IDamageableWithInfo, IProjectileBlocker) · DamageInfo (+DamageMode) · HitParticles · KillEvents · HealthPickup
 │   │   ├── Enemies/     EnemyState · EnemyStatsSO · EnemyBase · EnemySpriteAnimator · EnemyMelee · EnemyTanker · EnemyRanged · BossEnemy · BossMinionCatalog · EnemyShots · EnemyProjectile · EnemyAlertUI
 │   │   ├── Player/      PlayerInputReader · PlayerStats · PlayerTopDownMovement · PlayerChargeShooter (+ChargeTier) · Projectile · AimCameraTarget · PlayerVisualState · PlayerMovement* · PlayerHealth*
 │   │   ├── Skills/      SkillType+SkillDefinition · SkillData · SkillMath · SkillLibrary · SkillSlotController (+SkillSlotState) · SkillBinding
 │   │   ├── Upgrades/    UpgradeData (+UpgradeCategory) · StatUpgradeDefinition · UpgradeLibrary
 │   │   ├── Demo/        TrainingDummy · StageController · BossEncounter · LevelBootstrap · GoalZone · DamageOnTouch* · DemoDebugButtons*
-│   │   └── UI/          SceneUIManager · GameFlowUI · OptionsUI · PlayerStatsUI · PlayerHealthUI* · StatsDebugUI · ChargeBarUI · ReloadBarUI · StageUpgradeUI · UpgradeCardUI · SkillBarUI · SkillSlotPickerUI · SkillUIUtility · FloatingDamageTextSystem · FloatingDamageText (+DamageTextStyle) · EnemyHealthBarUI
+│   │   └── UI/          SceneUIManager · GameFlowUI · PauseMenuUI · OptionsUI · PlayerStatsUI · PlayerHealthUI* · StatsDebugUI · ChargeBarUI · ReloadBarUI · StageUpgradeUI · UpgradeCardUI · SkillBarUI · SkillSlotPickerUI · SkillUIUtility · FloatingDamageTextSystem · FloatingDamageText (+DamageTextStyle) · EnemyHealthBarUI
 │   ├── Settings/
 │   │   ├── Rendering/   UniversalRP.asset (active), Renderer2D.asset, DefaultVolumeProfile.asset, URP GlobalSettings
 │   │   ├── Input/       InputSystem_Actions.inputactions

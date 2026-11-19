@@ -100,7 +100,10 @@ public class TrainingDummy : MonoBehaviour, IDamageable, IDamageableWithInfo
             return;
 
         Killed?.Invoke(this);
-        KillEvents.RaiseEnemyKilled();
+
+        Vector3 deathPosition = body != null ? body.bounds.center : transform.position;
+        KillEvents.RaiseEnemyKilled(deathPosition);
+        HitParticles.SmokeBurst(deathPosition);
 
         Collider2D collider = GetComponent<Collider2D>();
         if (collider != null)

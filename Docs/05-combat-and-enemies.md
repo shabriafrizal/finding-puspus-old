@@ -29,15 +29,22 @@ from the attacker"; the single-argument constructor defaults to `Default` with n
 knockback rolled by `PlayerChargeShooter`) and falls back to the plain interface, so old
 enemies keep working and simply ignore the push. Projectiles ignore the player and each
 other, so Multi Shot's bullets can spawn from one fire point without instantly destroying
-one another.
+one another. A wall (a non-damageable collider) ends the shot by snapping the bullet flush
+to the impact point and fading its sprites out over `wallFadeTime` (5 s).
 
 `PlayerStats` also implements `IDamageable` (`IsAlive => !IsDead`), so enemy attacks call
 the existing `TakeDamage(float)` without an adapter.
 
 `KillEvents` is the one global "a target died" signal. `EnemyBase.Die()` and a
-`TrainingDummy`'s death raise it, and `PlayerStats` listens to heal `healthPerKill` (10 HP)
-per kill. Using one broadcast means kill rewards also cover runtime-spawned targets (the
-boss) without any scene scan.
+`TrainingDummy`'s death raise it with the death position, and `PlayerStats` listens to drop
+a `HealthPickup` carrying `healthPerKill` (10 HP). Using one broadcast means kill rewards
+also cover runtime-spawned targets (the boss) without any scene scan.
+
+`HealthPickup` is the item form of the kill reward: a green ring placeholder (a 32×32
+texture generated in memory, no asset yet) bobs at the death spot, then absorbs into the
+player once they come within `MagnetRadius` (4) and heals on contact. It emits
+`HitParticles.HealSparkles` while alive and a larger burst when absorbed; it despawns after
+20 s or if the player dies.
 
 ### Enemy AI kit (2D)
 
@@ -68,7 +75,9 @@ Roguelike Kit > Install Enemy AI** regenerates missing assets.
 - **`EnemyProjectile`** — trigger bullet with lifetime, owner/enemy filtering and one
   `IDamageable` hit. It sweeps a `CircleCast` each physics step so the 3× speed cannot
   tunnel through the player, and the player is accepted even if its layer is not in
-  `hitMask`. A hit applies `DamageInfo` knockback through `PlayerStats`.
+  `hitMask`. A hit applies `DamageInfo` knockback through `PlayerStats`. A wall hit sticks
+  the bullet flush to the surface and fades it out over `wallFadeTime` (5 s) instead of
+  deleting it on the spot.
   (`Projectile.cs` was already taken by the player's gun.)
 - **`EnemyAlertUI`** — world-space `!` subscribed to `EnemyBase.StateChanged`, shown once
   per alert, reporting its pop duration back to the AI, billboarded in `LateUpdate`.
@@ -79,6 +88,11 @@ Roguelike Kit > Install Enemy AI** regenerates missing assets.
 - **Hit feedback** — `EnemyBase.TakeDamage` flashes the sprite `hitFlashColor` for
   `hitFlashDuration` (0.1 s), pops it to `hitScale` (1.2×) for `hitScaleDuration`
   (0.15 s) and fires `HitParticles.Burst` at the sprite centre, for every archetype.
+  The same scale write adds procedural squash & stretch: Walk bobs (`walkSquash` 0.08),
+  Idle breathes (`idleBreath` 0.02) and the attack wind-up stretches vertically
+  (`attackStretch` 0.15 for 0.2 s).
+- **Death smoke** — `EnemyBase.Die()` puffs `HitParticles.SmokeBurst` at the sprite centre
+  while the corpse waits out `deathDestroyDelay`.
 
 `OnReceiveAlert` never rebroadcasts, which prevents alert loops. Enemies that take damage
 wake, broadcast once and commit to the chase even when the hit came from outside their
@@ -122,8 +136,8 @@ The destructible stage target. Implements both damage interfaces.
 - **Health bar** — `Awake` creates an `EnemyHealthBarUI` when `showHealthBar` is on and
   none is attached (keeps hand-placed dummies working; generated levels get serialized
   bars from the builder).
-- **Death** - disables its collider and destroys itself after 0.2 s; raises
-  `KillEvents.EnemyKilled` so the dummy pays the player's kill reward.
+- **Death** - puffs `HitParticles.SmokeBurst`, raises `KillEvents.EnemyKilled` so the dummy
+  drops the player's health pickup, disables its collider and destroys itself after 0.2 s.
 
 A reusable prefab lives at `Assets/Prefabs/Targets/TrainingDummy.prefab` (placeholder sprite
 + `BoxCollider2D` + `TrainingDummy`); drop it into any level or spawn it from a wave.

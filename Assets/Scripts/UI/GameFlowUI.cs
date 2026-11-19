@@ -13,6 +13,7 @@ public class GameFlowUI : MonoBehaviour
 {
     [Header("Scene Names")]
     [SerializeField] private string firstLevelSceneName = "Level_01";
+    [SerializeField] private string restartSceneName = "Level_00";
     [SerializeField] private string mainMenuSceneName = "MainMenu";
 
     public void StartNewGame()
@@ -33,6 +34,17 @@ public class GameFlowUI : MonoBehaviour
             SceneLoader.Instance.ReloadCurrentScene();
         else
             SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+    }
+
+    /// <summary>Starts a fresh run from the first scene, clearing run progress.</summary>
+    public void RestartRun()
+    {
+        Time.timeScale = 1f;
+
+        if (GameManager.Instance != null)
+            GameManager.Instance.StartNewGame(restartSceneName);
+        else
+            SceneManager.LoadScene(restartSceneName);
     }
 
     public void ResumeGame()

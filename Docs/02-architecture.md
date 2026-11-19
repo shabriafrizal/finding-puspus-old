@@ -100,6 +100,8 @@ Projectile ──► IDamageable.TakeDamage ──┬─► TrainingDummy.Damage
                                        └─► FloatingDamageTextSystem.Spawn
 
 TrainingDummy.Killed / EnemyBase.Died ──► EnemyHealthBarUI.HideImmediately
+TrainingDummy.Killed / EnemyBase.Died ──► KillEvents.EnemyKilled(position) ──► PlayerStats
+                                                              └─► HealthPickup (absorbed on touch)
 TrainingDummy.Killed / EnemyBase.Died ──► StageController ──► StageUpgradeUI.OpenUpgradeScreen()
                                                               └─ card picked ──► GoalZone activates
 GoalZone ──► GameManager.LoadLevel(nextSceneName)  (empty = TriggerVictory)

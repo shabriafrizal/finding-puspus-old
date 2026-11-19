@@ -51,12 +51,14 @@ Dependency-free input sampling (new Input System, direct device reads).
   push *on top of* input movement (the player keeps control).
 - **Dash** — `Dash(direction, distance, duration)` overrides velocity for the duration;
   walls still stop the body because it moves through the Rigidbody2D. A near-zero
-  direction falls back to `AimDirection`.
+  direction falls back to `AimDirection`. `IsDashing` and `DashDirection` expose the
+  active dash for the visual state's stretch and dust.
 - Dead players have their velocity zeroed.
 
 | Public API | Used by |
 | --- | --- |
 | `Vector2 AimDirection { get; }` | Charge shooter (recoil direction), Dash fallback |
+| `bool IsDashing { get; }` · `Vector2 DashDirection { get; }` | `PlayerVisualState` dash stretch and dust |
 | `SetChargeSpeedMultiplier(float)` | `PlayerChargeShooter` while charging or reloading |
 | `ApplyKnockback(Vector2, float, float)` | Shot recoil |
 | `Dash(Vector2, float, float)` | Dash skill |
@@ -140,8 +142,9 @@ public void Initialize(float finalDamage, float finalSpeed, float scaleMultiplie
   the shared spawn point), damages the first `IDamageable` found in parents — via
   `IDamageableWithInfo.TakeDamage(DamageInfo)` when implemented (forwards the crit flag,
   the impact direction and the charge-tier knockback), else `IDamageable.TakeDamage(float)`.
-  A non-damageable collider (wall) destroys the bullet; after `maxHits` enemies it also
-  destroys itself.
+  A non-damageable collider (wall) stops the bullet: it snaps flush to the impact
+  point and fades out over `wallFadeTime` (5 s) instead of vanishing; after `maxHits`
+  enemies it is destroyed at once.
 
 ---
 
@@ -172,6 +175,14 @@ blends `hitColor` over the current clip for `hitFlashDuration` (0.1 s), pops to
 `hitScale` (1.12×) before returning over `hitScaleDuration` (0.15 s), and fires
 `HitParticles.Burst` on the body. The pop writes the visual sprite's transform scale, so on
 the shipped prefab it only pops the `Visual` child, not the collider.
+
+**Squash & stretch** — one scale write per frame composes the hit pop with the animation
+squash, so the two never fight: Walk bobs vertically (`walkSquash` 0.08 at 8 Hz), Idle
+breathes gently (`idleBreath` 0.02 at 1.5 Hz), and a dash stretches along its dominant
+axes (`dashStretch` 0.35) while squeezing the other axis. On dash start and every
+`dashDustInterval` (0.06 s) `HitParticles.DashDust` puffs dust at the sprite's feet,
+kicked opposite the dash direction. All values are authored defaults on the prefab; set
+`walkSquash`/`idleBreath`/`dashStretch` to 0 to disable each effect.
 
 ---
 
@@ -226,9 +237,11 @@ Bullet Speed 12, Bullet Size 1, Crit Rate 10%, Crit Damage 150%.
 injured. The timer only runs below max health (a full-health player waits a fresh
 interval after the next hit) and freezes during pauses because it uses `Time.deltaTime`.
 
-**Kill reward (serialized):** `healthPerKill` 10 HP restored per kill, capped at max
-health. `PlayerStats` listens to the global `KillEvents.EnemyKilled` (subscribed in
-`OnEnable`), so every target counts — enemies, runtime-spawned bosses and training dummies.
+**Kill reward (serialized):** `healthPerKill` 10 HP per kill, capped at max health. The
+kill drops a `HealthPickup` at the death position instead of healing instantly; the pickup
+absorbs into the player when they come within 4 units and heals on contact. `PlayerStats`
+listens to the global `KillEvents.EnemyKilled` (subscribed in `OnEnable`), so every target
+counts — enemies, runtime-spawned bosses and training dummies.
 
 **Dynamic getters** — `base × (1 + Σ picked bonuses)`, except Crit Rate which is flat
 `base + Σ picked bonuses`:

@@ -19,7 +19,7 @@ the prefab. After that, editing a prefab updates every level; `SceneUIManager` a
 UI Canvas                     screen-space UI only
 ├── UI Systems                SceneUIManager / StageUpgradeUI (GameFlowUI lives on the panels)
 ├── HUD                       prefab instance — health, score, Pause button, SkillBar
-├── PausePanel                prefab instance — resume / restart / menu / options sliders
+├── PausePanel                prefab instance — resume / options / restart confirm / menu
 ├── GameOverPanel             prefab instance — retry / main menu
 └── UpgradePanel              prefab instance — 3-card draft (3 × UpgradeCardUI)
 ```
@@ -45,6 +45,7 @@ per-menu scripts:
 | --- | --- |
 | `StartNewGame()` | `GameManager.StartNewGame(firstLevelSceneName)` (default `Level_01`) |
 | `RestartLevel()` | Resets time scale; restart via GameManager → SceneLoader → SceneManager fallback |
+| `RestartRun()` | Resets time scale; starts a fresh run from `restartSceneName` (default `Level_00`) via `GameManager.StartNewGame` |
 | `ResumeGame()` / `PauseGame()` | Pause state in/out |
 | `LoadMainMenu()` | Resets time scale; loads `mainMenuSceneName` (default `MainMenu`) |
 | `LoadScene(string)` | Sets `Playing`, loads via SceneLoader |
@@ -56,11 +57,19 @@ Binds three sliders + fullscreen toggle to `OptionsManager`. Refreshes from save
 in `OnEnable` (`SetValueWithoutNotify`), applies-and-stores on every change, removes
 listeners in `OnDisable`. Optional `panelRoot` with `Show()` / `Hide()` / `TogglePanel()`.
 
-Also builds the **skill keybind** column at runtime (right side of the panel, or under the
-optional `keybindContainer`): one row per slot with the skill name/level and a binding button.
-Clicking a binding listens for the next key, mouse button or wheel direction; `Esc` cancels,
-and `GameManager.PauseInputEnabled` is locked while listening. The section hides itself when
-no `SkillSlotController` exists.
+The **skill keybind** section is authored in `Assets/Prefabs/UI/PausePanel.prefab`: three
+`Slot_n` labels and three `Key_n` buttons under `OptionsPanel/SkillKeybinds`, bound in
+`OnEnable` via the `keybindContainer` reference. Scenes without those children (or without
+the prefab) still get the runtime-built column. Clicking a binding listens for the next
+key, mouse button or wheel direction; `Esc` cancels, and `GameManager.PauseInputEnabled`
+is locked while listening. The section hides itself when no `SkillSlotController` exists.
+
+### PauseMenuUI
+
+Lives on the `PausePanel` root and owns the pause sub-screens: `OnEnable` hides the
+options page and the restart confirmation (so reopening pause always starts clean).
+`ShowRestartConfirm()` / `CancelRestart()` drive the authored confirm dialog; its
+**Restart** button calls `GameFlowUI.RestartRun()`.
 
 ### BossEncounter (final level)
 
