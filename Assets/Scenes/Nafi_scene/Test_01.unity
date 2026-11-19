@@ -4181,7 +4181,7 @@ MonoBehaviour:
   nextSceneName: Level_02
   onlyOnce: 1
   arrowSprite: {fileID: 0}
-  arrowColor: {r: 0.35, g: 1, b: 0.45, a: 1}
+  arrowColor: {r: 0.9098039, g: 0.80784315, b: 0.14901961, a: 1}
   arrowSize: 96
   arrowPulseSpeed: 4
   arrowPulseAmount: 0.15

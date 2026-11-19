@@ -3007,7 +3007,7 @@ MonoBehaviour:
   nextSceneName: Level_01
   onlyOnce: 1
   arrowSprite: {fileID: 0}
-  arrowColor: {r: 0.35, g: 1, b: 0.45, a: 1}
+  arrowColor: {r: 0.9098039, g: 0.80784315, b: 0.14901961, a: 1}
   arrowSize: 96
   arrowPulseSpeed: 4
   arrowPulseAmount: 0.15
@@ -3863,6 +3863,7 @@ SceneRoots:
   - {fileID: 655183253}
   - {fileID: 1621309800}
   - {fileID: 1764755282}
+  - {fileID: 1689816079}
   - {fileID: 305151162}
   - {fileID: 1391999911}
   - {fileID: 549915153}
@@ -3874,7 +3875,6 @@ SceneRoots:
   - {fileID: 1302992241}
   - {fileID: 1578903580}
   - {fileID: 133513655}
-  - {fileID: 1689816079}
   - {fileID: 232460393}
   - {fileID: 1063746459}
   - {fileID: 1378547159}
