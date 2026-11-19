@@ -83,8 +83,8 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 3
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 21300000, guid: 6a324d9588211584aa84e6b9e51543d6, type: 3}
-  m_Color: {r: 0.85, g: 0.3, b: 0.35, a: 1}
+  m_Sprite: {fileID: 21300000, guid: 8219d369bf4a12043ba872f4d791f2da, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -132,7 +132,7 @@ BoxCollider2D:
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
     pivot: {x: 0.5, y: 0.5}
-    oldSize: {x: 1, y: 1}
+    oldSize: {x: 3, y: 3}
     newSize: {x: 1, y: 1}
     adaptiveTilingThreshold: 0.5
     drawMode: 0
@@ -154,8 +154,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TrainingDummy
   maxHealth: 25
   body: {fileID: 7400000000000000003}
-  healthyColor: {r: 0.85, g: 0.3, b: 0.35, a: 1}
+  healthyColor: {r: 1, g: 1, b: 1, a: 1}
   deadColor: {r: 0.2, g: 0.2, b: 0.25, a: 1}
   showHealthBar: 1
   showDamageText: 1
   damageTextOffset: {x: 0, y: 0.15, z: 0}
+  hitFlashColor: {r: 1, g: 0.25, b: 0.2, a: 1}
+  hitFlashDuration: 0.1
+  hitScale: 1.15
+  hitTiltAngle: 12
+  hitAnimationDuration: 0.15
