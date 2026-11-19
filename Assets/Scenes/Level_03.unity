@@ -3015,7 +3015,7 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: -7
   m_MaskInteraction: 0
   m_Sprite: {fileID: 21300000, guid: 303d0de141f41c1488ccbc4fc153d907, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -4818,7 +4818,7 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: -7
   m_MaskInteraction: 0
   m_Sprite: {fileID: 21300000, guid: 62e24b83d43511141b823c799b5895f1, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -7727,65 +7727,65 @@ SceneRoots:
   - {fileID: 2026111804}
   - {fileID: 669103880}
   - {fileID: 617733317}
+  - {fileID: 138172291}
+  - {fileID: 764441540}
+  - {fileID: 420566909}
+  - {fileID: 1419441428}
+  - {fileID: 1705395588}
+  - {fileID: 2051275659}
+  - {fileID: 1368078345}
+  - {fileID: 1502071624}
+  - {fileID: 244596884}
+  - {fileID: 1768426692}
+  - {fileID: 1432459512}
+  - {fileID: 1990893070}
+  - {fileID: 1118467123}
+  - {fileID: 964802224}
+  - {fileID: 577880960}
+  - {fileID: 1676403229}
+  - {fileID: 1779480360}
+  - {fileID: 406122677}
   - {fileID: 910151428}
   - {fileID: 1274468533}
   - {fileID: 460361714}
   - {fileID: 1905937951}
   - {fileID: 1101496935}
   - {fileID: 1862789697}
-  - {fileID: 138172291}
   - {fileID: 461725959}
-  - {fileID: 764441540}
   - {fileID: 312391755}
-  - {fileID: 420566909}
   - {fileID: 461743300}
-  - {fileID: 406122677}
   - {fileID: 843528298}
   - {fileID: 518229697}
-  - {fileID: 1419441428}
   - {fileID: 551652664}
   - {fileID: 1327538814}
   - {fileID: 410873510}
   - {fileID: 2064613657}
   - {fileID: 309311528}
-  - {fileID: 1705395588}
   - {fileID: 14444965}
   - {fileID: 857424464}
   - {fileID: 1912645585}
-  - {fileID: 2051275659}
   - {fileID: 1627025865}
   - {fileID: 1280418146}
-  - {fileID: 1368078345}
   - {fileID: 2047608310}
   - {fileID: 716232421}
   - {fileID: 52677765}
   - {fileID: 1679419071}
   - {fileID: 192635645}
   - {fileID: 1975226422}
-  - {fileID: 1502071624}
   - {fileID: 721977507}
   - {fileID: 36672060}
-  - {fileID: 244596884}
   - {fileID: 1990237111}
-  - {fileID: 1768426692}
   - {fileID: 806851616}
   - {fileID: 1711528444}
   - {fileID: 1157330329}
-  - {fileID: 1432459512}
   - {fileID: 186362681}
-  - {fileID: 1990893070}
-  - {fileID: 1118467123}
   - {fileID: 1460741798}
   - {fileID: 1488236299}
-  - {fileID: 964802224}
   - {fileID: 1188720275}
   - {fileID: 2125340805}
   - {fileID: 1355162207}
   - {fileID: 2088789122}
   - {fileID: 237428044}
   - {fileID: 506863130}
-  - {fileID: 577880960}
   - {fileID: 1303899252}
   - {fileID: 663150806}
-  - {fileID: 1676403229}
-  - {fileID: 1779480360}
