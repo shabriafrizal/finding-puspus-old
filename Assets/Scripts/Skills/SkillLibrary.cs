@@ -99,7 +99,17 @@ public static class SkillLibrary
         skill.durationBonusPerLevel = definition.DurationBonusPerLevel;
         skill.baseValue = definition.BaseValue;
         skill.valuePerLevel = definition.ValuePerLevel;
-        skill.icon = null;
+        skill.icon = Resources.Load<Sprite>($"UI/Skills/Skill_{IconName(type)}");
         return skill;
+    }
+
+    private static string IconName(SkillType type)
+    {
+        switch (type)
+        {
+            case SkillType.BubbleShield: return "Shield";
+            case SkillType.MultiShot: return "Multishot";
+            default: return "Dash";
+        }
     }
 }

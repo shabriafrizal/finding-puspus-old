@@ -6,7 +6,7 @@
 finding-puspus/
 ├── Assets/
 │   ├── Art/                         PlaceholderSquare.png + UI sprites + Sprite/Enemy flipbooks
-│   ├── Audio/                       GameMixer.mixer (Master / BGM / SFX + exposed volumes)
+│   ├── Audio/                       GameMixer.mixer (Master / BGM / SFX + exposed volumes) + AudioLibrary.asset (33 named entries)
 │   ├── Font/                        MochiyPopPOne-Regular TMP font asset (project default)
 │   ├── Editor/                      Editor-only tooling (Assembly-CSharp-Editor)
 │   │   ├── JamStarterKitSetup.cs      Setup Project menu + JamAutoSetup ([InitializeOnLoad])
@@ -17,6 +17,8 @@ finding-puspus/
 │   │   ├── AimCameraSetup.cs          Install Aim Camera (Cinemachine follow rig)
 │   │   ├── LevelSceneOrganizer.cs     Organize Level Scene menu
 │   │   ├── LevelUIPrefabSetup.cs     Extract UI Prefabs menu (HUD/Pause/GameOver/Upgrade)
+│   │   ├── SkillSlotPickerPrefabSetup.cs  Create Skill Slot Picker Prefab menu
+│   │   ├── AudioLibraryFolderImporter.cs  Import Audio From Folder menu
 │   │   └── JamSetupUtils.cs           Shared folder/scene/UI/serialization helpers
 │   ├── Prefabs/
 │   │   ├── Enemies/                   EnemyBase + Melee/Ranged/Tanker + EnemyProjectile
@@ -27,8 +29,10 @@ finding-puspus/
 │   ├── ProjectSettings/             Owned by the Coffee UIEffect package (hard-coded path)
 │   ├── Resources/
 │   │   ├── [SYSTEMS].prefab         Persistent managers — MUST stay in Resources
-│   │   ├── Boss/                    BossMinionCatalog.asset (summon prefab list)
-│   │   └── Skills/                  SkillData assets (created by Install Skill System)
+│   │   ├── Boss/                    BossMinionCatalog.asset · BossVisual · BossIntro · BossHealthBar · BossVictory prefabs · BossProjectile.png
+│   │   ├── Particles/               particle_heal.png (heal pickup + `HealSparkles`) · particle_smoke.png (`SmokeBurst`) · particle_soul.png (`SoulEscape`)
+│   │   ├── UI/                      StatDamage.png (fallback upgrade icon) · ShieldBubble.png (Bubble Shield visual) · Skills/ skill & stat icons (loaded by `UpgradeLibrary`/`SkillLibrary`)
+│   │   └── Skills/                  SkillData assets — loaded by `SkillLibrary` via `Resources.LoadAll("Skills")`
 │   ├── Scenes/
 │   │   ├── MainMenu.unity           Build index 0
 │   │   ├── Level_00.unity           Build index 1 — tutorial arena (training dummies)
@@ -39,7 +43,7 @@ finding-puspus/
 │   │       ├── Stats/               Upgrade_{MaxHealth, AttackDamage, MoveSpeed, …}.asset
 │   │       └── Active/              Upgrade_{Dash, BubbleShield, MultiShot}.asset
 │   ├── Scripts/                     Runtime code (Assembly-CSharp, global namespace)
-│   │   ├── Core/        GameState · Singleton · JamBootstrapper · GameManager · SceneLoader · AudioManager · OptionsManager · RunState · SpriteYSorter
+│   │   ├── Core/        GameState · Singleton · JamBootstrapper · GameManager · SceneLoader · AudioManager · AudioLibrarySO (+AudioEntry) · AudioNames · OptionsManager · RunState · SpriteYSorter
 │   │   ├── Stats/       StatType · StatBlock
 │   │   ├── Combat/      IDamageable (+IDamageableWithInfo, IProjectileBlocker) · DamageInfo (+DamageMode) · HitParticles · KillEvents · HealthPickup
 │   │   ├── Enemies/     EnemyState · EnemyStatsSO · EnemyBase · EnemySpriteAnimator · EnemyMelee · EnemyTanker · EnemyRanged · BossEnemy · BossMinionCatalog · EnemyShots · EnemyProjectile · EnemyAlertUI
@@ -47,7 +51,7 @@ finding-puspus/
 │   │   ├── Skills/      SkillType+SkillDefinition · SkillData · SkillMath · SkillLibrary · SkillSlotController (+SkillSlotState) · SkillBinding
 │   │   ├── Upgrades/    UpgradeData (+UpgradeCategory) · StatUpgradeDefinition · UpgradeLibrary
 │   │   ├── Demo/        TrainingDummy · StageController · BossEncounter · LevelBootstrap · GoalZone · DamageOnTouch* · DemoDebugButtons*
-│   │   └── UI/          SceneUIManager · GameFlowUI · PauseMenuUI · OptionsUI · PlayerStatsUI · PlayerHealthUI* · StatsDebugUI · ChargeBarUI · ReloadBarUI · StageUpgradeUI · UpgradeCardUI · SkillBarUI · SkillSlotPickerUI · SkillUIUtility · FloatingDamageTextSystem · FloatingDamageText (+DamageTextStyle) · EnemyHealthBarUI
+│   │   └── UI/          SceneUIManager · GameFlowUI · PauseMenuUI · OptionsUI · PlayerStatsUI · PlayerHealthUI* · StatsDebugUI · ChargeBarUI · ReloadBarUI · StageUpgradeUI · UpgradeCardUI · UIButtonJuice · SkillBarUI · SkillSlotPickerUI · SkillUIUtility · FloatingDamageTextSystem · FloatingDamageText (+DamageTextStyle) · EnemyHealthBarUI
 │   ├── Settings/
 │   │   ├── Rendering/   UniversalRP.asset (active), Renderer2D.asset, DefaultVolumeProfile.asset, URP GlobalSettings
 │   │   ├── Input/       InputSystem_Actions.inputactions
@@ -69,6 +73,13 @@ finding-puspus/
 | `Assets/Resources/Skills/` | `SkillLibrary` | Scanned via `Resources.LoadAll<SkillData>("Skills")` |
 | `Assets/Resources/Boss/BossMinionCatalog.asset` | `BossEnemy` | Loaded via `Resources.Load<BossMinionCatalog>("Boss/BossMinionCatalog")` |
 | `Assets/Resources/Boss/BossVisual.prefab` | `BossEncounter` | Loaded via `Resources.Load<GameObject>("Boss/BossVisual")` |
+| `Assets/Resources/Boss/BossIntro.prefab`, `BossHealthBar.prefab`, `BossVictory.prefab` | `BossEncounter` | Loaded via `Resources.Load<GameObject>("Boss/BossIntro" / "Boss/BossHealthBar" / "Boss/BossVictory")` |
+| `Assets/Resources/Boss/BossProjectile.png` | `EnemyShots` | Loaded via `Resources.Load<Sprite>("Boss/BossProjectile")` |
+| `Assets/Resources/Particles/particle_heal.png` | `HitParticles`, `HealthPickup` | Loaded via `Resources.Load<Sprite>("Particles/particle_heal")` |
+| `Assets/Resources/Particles/particle_smoke.png` | `HitParticles` | Loaded via `Resources.Load<Sprite>("Particles/particle_smoke")` |
+| `Assets/Resources/Particles/particle_soul.png` | `HitParticles` | Loaded via `Resources.Load<Sprite>("Particles/particle_soul")` |
+| `Assets/Resources/UI/StatDamage.png` | `UpgradeLibrary` | Loaded via `Resources.Load<Sprite>("UI/StatDamage")` |
+| `Assets/Resources/UI/ShieldBubble.png` | `SkillSlotController` | Loaded via `Resources.Load<Sprite>("UI/ShieldBubble")`; the plain square is the fallback when it is missing |
 | `Assets/ProjectSettings/` | Coffee UIEffect package | Preset path is hard-coded in the package |
 | `Assets/Scenes/MainMenu.unity`, `Level_00.unity`, `Level_01.unity`, `Level_10.unity` | Builders / `GameFlowUI` / `GoalZone` / `BossEncounter` | Scene names are serialized strings (`firstLevelSceneName`, `nextSceneName`, `BossEncounter.BossSceneName`) and builder constants |
 | `Assets/Art/PlaceholderSquare.png` | `JamSetupUtils.PlaceholderSpritePath` | Recreated when missing |
@@ -95,14 +106,22 @@ Environment / Gameplay / Cameras / UI Canvas / EventSystem — see the tree in
 | --- | --- |
 | `Resources/[SYSTEMS].prefab` | GameManager · SceneLoader (+fade canvas) · AudioManager · OptionsManager — `DontDestroyOnLoad` |
 | `Resources/Boss/BossVisual.prefab` | The boss `Visual` child: SpriteRenderer + `EnemySpriteAnimator` with the Kura Kura idle/walk/attack clips (scale 0.42) |
+| `Resources/Boss/BossIntro.prefab` | Full-screen title-card overlay: `CanvasGroup` + shade + letterbox bars + `BossLabel` / `BossName` / `BossTitle` text |
+| `Resources/Boss/BossHealthBar.prefab` | Top-centre 1000×64 HUD bar: name label, red `Fill` image and `BossHealthValue` text |
+| `Resources/Boss/BossVictory.prefab` | Full-screen victory screen: title/subtitle, stats and skills bodies, score, and a **MAIN MENU** button wired to its own `GameFlowUI` |
+| `Resources/Boss/BossProjectile.png` | The boss bullet sprite (right-facing), swapped in by `EnemyShots.Spawn` |
+| `Resources/Particles/particle_heal.png` | Heart-shaped heal art (187×138, 140 PPU): the kill-reward pickup sprite and the `HealSparkles` particle texture |
+| `Resources/Particles/particle_smoke.png` | White puff cloud (898×840, 140 PPU): the `SmokeBurst` death-smoke texture |
+| `Resources/Particles/particle_soul.png` | Ghost silhouette (52×231, 140 PPU): the `SoulEscape` death-ghost texture |
 | `Prefabs/Player/RoguelikePlayer.prefab` | Rigidbody2D + CircleCollider2D + input/stats/movement/shooter(/skills) + `Visual` child (SpriteRenderer, `PlayerVisualState` flipbook) + AimPivot(Gun, FirePoint) - `Player` layer |
 | `Prefabs/Projectiles/Projectile.prefab` | Rigidbody2D (gravity 0) + trigger Collider2D + `Projectile` |
 | `Prefabs/Targets/TrainingDummy.prefab` | SpriteRenderer + `BoxCollider2D` + `TrainingDummy` (health 25, auto health bar) |
 | `Prefabs/UI/{HUD,PausePanel,GameOverPanel,UpgradePanel}.prefab` | The four level UI panels; instanced in both levels by **Extract UI Prefabs**. Button-bearing panels carry their own `GameFlowUI` |
+| `Prefabs/UI/SkillSlotPicker.prefab` | Equip/keybind modal (`Title`, `Subtitle`, `Slot_1..3`, `Key_1..3`, `Hint`, `Back`); instanced inactive under every `Level_*` Canvas by **Create Skill Slot Picker Prefab** |
 | `Prefabs/Enemies/EnemyBase.prefab` | Enemy `Rigidbody2D` + `CircleCollider2D` + Visual + AlertUI world-space canvas |
 | `Prefabs/Enemies/EnemyMelee.prefab` | Prefab Variant + `EnemyMelee` + Melee stats + Cacing flipbook (`EnemySpriteAnimator`) |
 | `Prefabs/Enemies/EnemyRanged.prefab` | Prefab Variant + `EnemyRanged`, FirePoint, projectile + Ranged stats + Kelinci flipbook |
-| `Prefabs/Enemies/EnemyTanker.prefab` | Prefab Variant + `EnemyTanker`, slam tuning + Tanker stats |
+| `Prefabs/Enemies/EnemyTanker.prefab` | Prefab Variant + `EnemyTanker`, slam tuning + Tanker stats + Lele flipbook (`EnemySpriteAnimator`, scale 0.35) |
 | `Prefabs/Enemies/EnemyProjectile.prefab` | Rigidbody2D (gravity 0) + trigger Collider2D + `EnemyProjectile` |
 
 The enemy assets are generated by **Tools > Roguelike Kit > Install Enemy AI**
@@ -110,10 +129,11 @@ The enemy assets are generated by **Tools > Roguelike Kit > Install Enemy AI**
 
 `BossEnemy` is the exception: it has no enemy prefab or stat asset. `BossEncounter` builds
 the body from primitives at runtime when `Level_10` loads (see
-[07 — UI Systems](07-ui-systems.md#bossencounter-final-level)); only its animated visual
-comes from `Resources/Boss/BossVisual.prefab` (Kura Kura art). Its summoned minions are the
-shipped `EnemyMelee` / `EnemyRanged` / `EnemyTanker` prefabs, referenced by
-`Resources/Boss/BossMinionCatalog.asset`.
+[07 — UI Systems](07-ui-systems.md#bossencounter-final-level)); its animated visual comes
+from `Resources/Boss/BossVisual.prefab` (Kura Kura art) and its intro / HUD bar / victory
+screens come from `Resources/Boss/BossIntro.prefab`, `BossHealthBar.prefab` and
+`BossVictory.prefab`. Its summoned minions are the shipped `EnemyMelee` / `EnemyRanged` /
+`EnemyTanker` prefabs, referenced by `Resources/Boss/BossMinionCatalog.asset`.
 
 ## ScriptableObject assets
 

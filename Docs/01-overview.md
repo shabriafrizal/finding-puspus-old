@@ -88,8 +88,9 @@ Each level repeats the same loop:
    random melee/ranged/tanker **prefabs** through `BossMinionCatalog`. A large HUD health bar
    appears only for this fight. Killing it shows a victory summary (run stats, skills,
    score/time) whose **MAIN MENU** button returns to the main menu. The room needs no prefab
-   or scene wiring: `BossEncounter` builds the boss body, cutscene, HUD bar and summary at
-   runtime and loads the Kura Kura visual from `Resources/Boss/BossVisual.prefab`.
+   or scene wiring: `BossEncounter` builds the boss body at runtime, instantiates the
+   cutscene / HUD bar / victory prefabs from `Resources/Boss/` (editable in Prefab Mode) and
+   loads the Kura Kura visual from `Resources/Boss/BossVisual.prefab`.
 
 Dying opens the game-over panel (**Retry** / **Main Menu**).
 

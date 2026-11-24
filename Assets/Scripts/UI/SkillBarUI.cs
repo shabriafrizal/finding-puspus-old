@@ -3,27 +3,42 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// HUD skill bar: three compact 150x150 icons at the bottom center, authored in
-/// the scene as "SkillBar" under the HUD. The skill name, level and cooldown /
-/// active status are drawn just above each icon, and a vertical fill shows the
-/// remaining cooldown over the icon. Keybinds are rebound from the Options panel.
+/// HUD skill bar: three 160x220 cards at the bottom, authored in the scene as
+/// "SkillBar" under the HUD. Every card is a dark frame with a header tab (skill
+/// name), a beige panel (icon or letter + level) and a small bottom badge with
+/// the keybind. Empty cards show a cross on a dark panel and no badge. A vertical
+/// shade drains over the panel while the skill is on cooldown. The card layers
+/// are created at runtime so the old icon-only slots keep working.
 /// </summary>
 public class SkillBarUI : MonoBehaviour
 {
+    private const float CardWidth = 160f;
+    private const float CardHeight = 220f;
+    private const float CardGap = 174f;
+
     [SerializeField] private SkillSlotController skillSlots;
 
-    [Header("Colors")]
-    [SerializeField] private Color readyColor = new Color(0.12f, 0.16f, 0.26f, 0.92f);
-    [SerializeField] private Color activeColor = new Color(0.16f, 0.42f, 0.50f, 0.95f);
-    [SerializeField] private Color emptyColor = new Color(0.07f, 0.08f, 0.11f, 0.55f);
+    [Header("Card Colors")]
+    [SerializeField] private Color outlineColor = new Color(0.16f, 0.13f, 0.09f, 1f);
+    [SerializeField] private Color frameColor = new Color(0.37f, 0.31f, 0.23f, 1f);
+    [SerializeField] private Color panelColor = new Color(0.85f, 0.81f, 0.76f, 1f);
+    [SerializeField] private Color emptyPanelColor = new Color(0.23f, 0.20f, 0.15f, 1f);
+    [SerializeField] private Color textColor = new Color(0.96f, 0.93f, 0.88f, 1f);
+    [SerializeField] private Color activeTint = new Color(0.62f, 0.88f, 0.98f, 1f);
 
-    private readonly Image[] backgrounds = new Image[SkillSlotController.SlotCount];
+    private readonly Transform[] slotTransforms = new Transform[SkillSlotController.SlotCount];
+    private readonly Image[] panels = new Image[SkillSlotController.SlotCount];
     private readonly Image[] cooldownFills = new Image[SkillSlotController.SlotCount];
     private readonly Image[] icons = new Image[SkillSlotController.SlotCount];
+    private readonly Image[] crossLinesA = new Image[SkillSlotController.SlotCount];
+    private readonly Image[] crossLinesB = new Image[SkillSlotController.SlotCount];
+    private readonly GameObject[] badges = new GameObject[SkillSlotController.SlotCount];
+    private readonly GameObject[] keyBackings = new GameObject[SkillSlotController.SlotCount];
     private readonly TextMeshProUGUI[] glyphTexts = new TextMeshProUGUI[SkillSlotController.SlotCount];
     private readonly TextMeshProUGUI[] keyTexts = new TextMeshProUGUI[SkillSlotController.SlotCount];
     private readonly TextMeshProUGUI[] nameTexts = new TextMeshProUGUI[SkillSlotController.SlotCount];
-    private readonly TextMeshProUGUI[] statusTexts = new TextMeshProUGUI[SkillSlotController.SlotCount];
+    private readonly TextMeshProUGUI[] levelTexts = new TextMeshProUGUI[SkillSlotController.SlotCount];
+    private float resolveTimer;
 
     private void Awake()
     {
@@ -31,12 +46,25 @@ public class SkillBarUI : MonoBehaviour
             skillSlots = FindAnyObjectByType<SkillSlotController>();
 
         BindSceneHierarchy();
+
+        for (int i = 0; i < SkillSlotController.SlotCount; i++)
+            BuildCard(i);
     }
 
     private void Update()
     {
+        // StageUpgradeUI can add SkillSlotController after this Awake, so keep looking.
         if (skillSlots == null)
-            return;
+        {
+            resolveTimer -= Time.unscaledDeltaTime;
+            if (resolveTimer > 0f)
+                return;
+
+            resolveTimer = 0.25f;
+            skillSlots = FindAnyObjectByType<SkillSlotController>();
+            if (skillSlots == null)
+                return;
+        }
 
         Refresh();
     }
@@ -49,13 +77,16 @@ public class SkillBarUI : MonoBehaviour
             if (slot == null)
                 continue;
 
-            backgrounds[i] = slot.GetComponent<Image>();
+            slotTransforms[i] = slot;
             icons[i] = FindChild<Image>(slot, "Icon");
             glyphTexts[i] = FindChild<TextMeshProUGUI>(slot, "Glyph");
             cooldownFills[i] = FindChild<Image>(slot, "Cooldown");
             keyTexts[i] = FindChild<TextMeshProUGUI>(slot, "Key");
             nameTexts[i] = FindChild<TextMeshProUGUI>(slot, "Name");
-            statusTexts[i] = FindChild<TextMeshProUGUI>(slot, "Status");
+            levelTexts[i] = FindChild<TextMeshProUGUI>(slot, "Status");
+
+            Transform keyBacking = slot.Find("KeyBacking");
+            keyBackings[i] = keyBacking != null ? keyBacking.gameObject : null;
         }
     }
 
@@ -65,61 +96,261 @@ public class SkillBarUI : MonoBehaviour
         return child != null ? child.GetComponent<T>() : null;
     }
 
+    private void BuildCard(int index)
+    {
+        Transform slot = slotTransforms[index];
+        if (slot == null)
+            return;
+
+        RectTransform card = (RectTransform)slot;
+        card.anchorMin = card.anchorMax = new Vector2(0.5f, 0.5f);
+        card.pivot = new Vector2(0.5f, 0.5f);
+        card.sizeDelta = new Vector2(CardWidth, CardHeight);
+        card.anchoredPosition = new Vector2((index - 1) * CardGap, 0f);
+
+        Image cardOutline = slot.GetComponent<Image>();
+        if (cardOutline != null)
+        {
+            cardOutline.sprite = SkillUIUtility.RoundedSprite(22);
+            cardOutline.type = Image.Type.Sliced;
+            cardOutline.color = outlineColor;
+        }
+
+        CreatePlate(slot, "Frame", Vector2.zero,
+            new Vector2(CardWidth - 10f, CardHeight - 10f), 20, frameColor, 0f);
+
+        panels[index] = CreatePlate(slot, "Panel", new Vector2(0f, -2f),
+            new Vector2(128f, 186f), 18, panelColor, 4f);
+
+        Image headerFill = CreatePlate(slot, "Header", new Vector2(0f, CardHeight * 0.5f + 12f),
+            new Vector2(108f, 34f), 13, frameColor, 4f);
+
+        RectTransform badge = CreateGroup(slot, "Badge", new Vector2(0.5f, 0.5f),
+            new Vector2(0f, -CardHeight * 0.5f - 9f), new Vector2(46f, 30f));
+        Image badgeFill = CreatePlate(badge, "BadgePlate", Vector2.zero,
+            new Vector2(46f, 30f), 9, textColor, 4f);
+        badges[index] = badge.gameObject;
+
+        if (keyBackings[index] != null)
+            keyBackings[index].SetActive(false);
+
+        StyleCooldown(index, panels[index].transform);
+        StyleIcon(index, panels[index].transform);
+        StyleGlyph(index, panels[index].transform);
+        StyleLevel(index, panels[index].transform);
+        StyleName(index, headerFill.transform);
+        StyleKey(index, badgeFill.transform);
+
+        crossLinesA[index] = CreateCrossLine(panels[index].transform, "CrossA", 45f);
+        crossLinesB[index] = CreateCrossLine(panels[index].transform, "CrossB", -45f);
+        crossLinesA[index].enabled = false;
+        crossLinesB[index].enabled = false;
+    }
+
+    private static RectTransform CreateGroup(Transform parent, string name, Vector2 anchor, Vector2 position, Vector2 size)
+    {
+        GameObject go = new GameObject(name, typeof(RectTransform));
+        go.transform.SetParent(parent, false);
+
+        RectTransform rect = go.GetComponent<RectTransform>();
+        rect.anchorMin = rect.anchorMax = anchor;
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.anchoredPosition = position;
+        rect.sizeDelta = size;
+        return rect;
+    }
+
+    private Image CreatePlate(Transform parent, string name, Vector2 position, Vector2 size, int radius, Color color, float inset)
+    {
+        if (inset <= 0f)
+            return CreateRounded(parent, name, position, size, radius, color);
+
+        Image outline = CreateRounded(parent, name + "Outline", position, size, radius, outlineColor);
+        Image fill = CreateRounded(parent, name, position, size - Vector2.one * (inset * 2f),
+            Mathf.Max(1, radius - (int)inset), color);
+        return fill;
+    }
+
+    private static Image CreateRounded(Transform parent, string name, Vector2 position, Vector2 size, int radius, Color color)
+    {
+        Image image = SkillUIUtility.CreateImage(parent, name, new Vector2(0.5f, 0.5f), position, size, color);
+        image.sprite = SkillUIUtility.RoundedSprite(radius);
+        image.type = Image.Type.Sliced;
+        image.pixelsPerUnitMultiplier = 1f;
+        return image;
+    }
+
+    private void StyleCooldown(int index, Transform parent)
+    {
+        Image cooldown = cooldownFills[index];
+        if (cooldown == null)
+            return;
+
+        cooldown.transform.SetParent(parent, false);
+        cooldown.rectTransform.SetAsFirstSibling();
+        cooldown.rectTransform.anchorMin = Vector2.zero;
+        cooldown.rectTransform.anchorMax = Vector2.one;
+        cooldown.rectTransform.offsetMin = Vector2.zero;
+        cooldown.rectTransform.offsetMax = Vector2.zero;
+        cooldown.type = Image.Type.Filled;
+        cooldown.sprite = SkillUIUtility.RoundedSprite(16);
+        cooldown.fillMethod = Image.FillMethod.Vertical;
+        cooldown.fillOrigin = (int)Image.OriginVertical.Bottom;
+        cooldown.color = new Color(0f, 0f, 0f, 0.35f);
+    }
+
+    private void StyleIcon(int index, Transform parent)
+    {
+        Image icon = icons[index];
+        if (icon == null)
+            return;
+
+        icon.transform.SetParent(parent, false);
+        SetCenter(icon.rectTransform, new Vector2(0f, 12f), new Vector2(80f, 80f));
+        icon.preserveAspect = true;
+    }
+
+    private void StyleGlyph(int index, Transform parent)
+    {
+        TextMeshProUGUI glyph = glyphTexts[index];
+        if (glyph == null)
+            return;
+
+        glyph.transform.SetParent(parent, false);
+        SetCenter(glyph.rectTransform, new Vector2(0f, 14f), new Vector2(90f, 90f));
+        glyph.fontSize = 46f;
+        glyph.fontStyle = FontStyles.Bold;
+        glyph.color = frameColor;
+        glyph.alignment = TextAlignmentOptions.Center;
+    }
+
+    private void StyleLevel(int index, Transform parent)
+    {
+        TextMeshProUGUI level = levelTexts[index];
+        if (level == null)
+            return;
+
+        level.transform.SetParent(parent, false);
+        RectTransform rect = level.rectTransform;
+        rect.anchorMin = new Vector2(0f, 0f);
+        rect.anchorMax = new Vector2(1f, 0f);
+        rect.pivot = new Vector2(0.5f, 0f);
+        rect.anchoredPosition = new Vector2(0f, 3f);
+        rect.sizeDelta = new Vector2(0f, 26f);
+        level.fontSize = 14f;
+        level.fontStyle = FontStyles.Bold;
+        level.color = frameColor;
+        level.alignment = TextAlignmentOptions.Center;
+    }
+
+    private void StyleName(int index, Transform parent)
+    {
+        TextMeshProUGUI name = nameTexts[index];
+        if (name == null)
+            return;
+
+        name.transform.SetParent(parent, false);
+        SetStretch(name.rectTransform, 4f, 4f, 0f, 0f);
+        name.enableAutoSizing = true;
+        name.fontSizeMin = 9f;
+        name.fontSizeMax = 16f;
+        name.fontStyle = FontStyles.Bold;
+        name.color = textColor;
+        name.alignment = TextAlignmentOptions.Center;
+    }
+
+    private void StyleKey(int index, Transform parent)
+    {
+        TextMeshProUGUI key = keyTexts[index];
+        if (key == null)
+            return;
+
+        key.transform.SetParent(parent, false);
+        SetStretch(key.rectTransform, 2f, 2f, 0f, 0f);
+        key.enableAutoSizing = true;
+        key.fontSizeMin = 8f;
+        key.fontSizeMax = 16f;
+        key.fontStyle = FontStyles.Bold;
+        key.color = frameColor;
+        key.alignment = TextAlignmentOptions.Center;
+    }
+
+    private Image CreateCrossLine(Transform parent, string name, float angle)
+    {
+        Image line = SkillUIUtility.CreateImage(parent, name, new Vector2(0.5f, 0.5f), new Vector2(0f, 2f), new Vector2(82f, 7f), textColor);
+        line.transform.localRotation = Quaternion.Euler(0f, 0f, angle);
+        return line;
+    }
+
+    private static void SetCenter(RectTransform rect, Vector2 position, Vector2 size)
+    {
+        rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.anchoredPosition = position;
+        rect.sizeDelta = size;
+    }
+
+    private static void SetStretch(RectTransform rect, float left, float right, float bottom, float top)
+    {
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = new Vector2(left, bottom);
+        rect.offsetMax = new Vector2(-right, -top);
+    }
+
     private void Refresh()
     {
         for (int i = 0; i < SkillSlotController.SlotCount; i++)
         {
             SkillSlotState slot = skillSlots != null ? skillSlots.GetSlot(i) : null;
+            bool empty = slot == null || slot.IsEmpty;
 
-            if (keyTexts[i] != null)
-                keyTexts[i].text = SkillUIUtility.BindingLabel(
-                    skillSlots != null ? skillSlots.GetSlotBinding(i) : default, true);
+            SetText(keyTexts[i], SkillUIUtility.BindingLabel(
+                skillSlots != null ? skillSlots.GetSlotBinding(i) : default, true));
 
-            if (slot == null || slot.IsEmpty)
+            // The reference only shows the key badge on equipped skills.
+            if (badges[i] != null)
+                badges[i].SetActive(!empty);
+
+            if (empty)
             {
-                SetText(nameTexts[i], "EMPTY");
-                SetText(statusTexts[i], "-");
-                SetFill(cooldownFills[i], 0f);
-                SetColor(backgrounds[i], emptyColor);
-                if (icons[i] != null)
-                    icons[i].enabled = false;
+                SetText(nameTexts[i], "Empty");
+                SetText(levelTexts[i], "");
                 SetText(glyphTexts[i], "");
+                SetActive(icons[i], false);
+                SetActive(crossLinesA[i], true);
+                SetActive(crossLinesB[i], true);
+                SetFill(cooldownFills[i], 0f);
+                SetColor(panels[i], emptyPanelColor);
                 continue;
             }
 
             SetText(nameTexts[i], slot.Skill.skillName);
 
+            bool hasIcon = slot.Skill.icon != null;
             if (icons[i] != null)
             {
                 icons[i].sprite = slot.Skill.icon;
-                icons[i].enabled = slot.Skill.icon != null;
+                icons[i].enabled = hasIcon;
             }
 
-            SetText(glyphTexts[i], slot.Skill.icon != null ? "" : GetGlyph(slot.Skill));
-
-            string level = $"Lv {slot.Level}/{slot.Skill.maxLevel}";
+            SetText(glyphTexts[i], hasIcon ? "" : GetGlyph(slot.Skill));
+            SetActive(crossLinesA[i], false);
+            SetActive(crossLinesB[i], false);
+            SetColor(panels[i], slot.IsActive ? Color.Lerp(panelColor, activeTint, 0.55f) : panelColor);
 
             if (slot.IsActive)
             {
-                SetText(statusTexts[i], $"{level}  ·  ACTIVE {slot.ActiveRemaining:0.0}s");
+                SetText(levelTexts[i], $"ACTIVE {slot.ActiveRemaining:0.0}s");
                 SetFill(cooldownFills[i], 0f);
-                SetColor(backgrounds[i], activeColor);
                 continue;
             }
 
+            SetText(levelTexts[i], $"Level {slot.Level}");
+
             float totalCooldown = slot.Skill.GetCooldown(slot.Level);
-            if (slot.CooldownRemaining > 0f)
-            {
-                SetText(statusTexts[i], $"{level}  ·  {slot.CooldownRemaining:0.0}s");
-                SetFill(cooldownFills[i], totalCooldown > 0f ? slot.CooldownRemaining / totalCooldown : 0f);
-                SetColor(backgrounds[i], readyColor);
-            }
-            else
-            {
-                SetText(statusTexts[i], $"{level}  ·  READY");
-                SetFill(cooldownFills[i], 0f);
-                SetColor(backgrounds[i], readyColor);
-            }
+            SetFill(cooldownFills[i],
+                slot.CooldownRemaining > 0f && totalCooldown > 0f ? slot.CooldownRemaining / totalCooldown : 0f);
         }
     }
 
@@ -144,5 +375,11 @@ public class SkillBarUI : MonoBehaviour
     {
         if (image != null)
             image.color = color;
+    }
+
+    private static void SetActive(Component component, bool active)
+    {
+        if (component != null && component.gameObject.activeSelf != active)
+            component.gameObject.SetActive(active);
     }
 }

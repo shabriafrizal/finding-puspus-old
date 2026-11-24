@@ -19,7 +19,8 @@ using UnityEngine.UI;
 /// </list>
 /// The intro locks player control without stopping the clock so the camera can
 /// move; the victory screen freezes time with <c>Time.timeScale</c>. Both match
-/// the pause/upgrade modals.
+/// the pause/upgrade modals. The intro, HUD bar and victory screens are authored
+/// prefabs in <c>Resources/Boss/</c>, so they can be edited without this script.
 /// </summary>
 public class BossEncounter : MonoBehaviour
 {
@@ -27,8 +28,10 @@ public class BossEncounter : MonoBehaviour
     public const string BossDisplayName = "THE WARDEN";
     public const string BossTitle = "GUARDIAN OF PUSPUS";
 
-    private const string MainMenuSceneName = "MainMenu";
     private const string BossVisualResourcePath = "Boss/BossVisual";
+    private const string BossIntroResourcePath = "Boss/BossIntro";
+    private const string BossBarResourcePath = "Boss/BossHealthBar";
+    private const string BossVictoryResourcePath = "Boss/BossVictory";
 
     // Extra scale on the authored boss visual; the art reads a little small at prefab size.
     private const float BossVisualScale = 1.2f;
@@ -281,34 +284,8 @@ public class BossEncounter : MonoBehaviour
         if (GameManager.Instance != null)
             GameManager.Instance.SetPauseInputEnabled(false);
 
-        GameObject panel = new GameObject("BossIntro", typeof(RectTransform), typeof(CanvasGroup));
-        panel.transform.SetParent(canvas.transform, false);
-        panel.transform.SetAsLastSibling();
-        Stretch(panel.GetComponent<RectTransform>());
-
-        CanvasGroup group = panel.GetComponent<CanvasGroup>();
-        group.alpha = 0f;
-        group.blocksRaycasts = false;
-        group.interactable = false;
-
-        CreateShade(panel.transform);
-        CreateBar(panel.transform, "BarTop", true);
-        CreateBar(panel.transform, "BarBottom", false);
-
-        SkillUIUtility.CreateText(
-            panel.transform, "BossLabel", "BOSS", 26, new Color(1f, 0.35f, 0.3f),
-            TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), new Vector2(0f, 95f),
-            new Vector2(900f, 40f), true);
-
-        SkillUIUtility.CreateText(
-            panel.transform, "BossName", BossDisplayName, 84, Color.white,
-            TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero,
-            new Vector2(1400f, 120f), true);
-
-        SkillUIUtility.CreateText(
-            panel.transform, "BossTitle", BossTitle, 28, new Color(1f, 0.85f, 0.6f, 0.9f),
-            TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), new Vector2(0f, -85f),
-            new Vector2(1200f, 50f));
+        GameObject panel = SpawnUI(BossIntroResourcePath, canvas.transform);
+        CanvasGroup group = panel != null ? panel.GetComponent<CanvasGroup>() : null;
 
         // Zoom in on the boss while the title fades in.
         StartCoroutine(Fade(group, 0f, 1f, 0.5f));
@@ -336,7 +313,8 @@ public class BossEncounter : MonoBehaviour
         if (GameManager.Instance != null)
             GameManager.Instance.SetPauseInputEnabled(true);
 
-        Destroy(panel);
+        if (panel != null)
+            Destroy(panel);
     }
 
     /// <summary>Lerps the Cinemachine lens orthographic size on unscaled time.</summary>
@@ -398,50 +376,18 @@ public class BossEncounter : MonoBehaviour
     private void BuildBossBar()
     {
         Canvas canvas = SkillUIUtility.GetOrCreateCanvas();
+        bossBarRoot = SpawnUI(BossBarResourcePath, canvas.transform);
 
-        bossBarRoot = new GameObject("BossHealthBar", typeof(RectTransform), typeof(Image));
-        bossBarRoot.transform.SetParent(canvas.transform, false);
-        bossBarRoot.transform.SetAsLastSibling();
+        if (bossBarRoot == null)
+            return;
 
-        RectTransform rootRect = bossBarRoot.GetComponent<RectTransform>();
-        rootRect.anchorMin = new Vector2(0.5f, 1f);
-        rootRect.anchorMax = new Vector2(0.5f, 1f);
-        rootRect.pivot = new Vector2(0.5f, 1f);
-        rootRect.anchoredPosition = new Vector2(0f, -28f);
-        rootRect.sizeDelta = new Vector2(1000f, 64f);
+        Transform fill = bossBarRoot.transform.Find("Fill");
+        if (fill != null)
+            bossBarFill = fill.GetComponent<Image>();
 
-        Image background = bossBarRoot.GetComponent<Image>();
-        background.sprite = SkillUIUtility.WhiteSprite;
-        background.color = new Color(0.03f, 0.03f, 0.06f, 0.92f);
-        background.raycastTarget = false;
-
-        GameObject fillObject = new GameObject("Fill", typeof(RectTransform), typeof(Image));
-        fillObject.transform.SetParent(bossBarRoot.transform, false);
-
-        RectTransform fillRect = fillObject.GetComponent<RectTransform>();
-        fillRect.anchorMin = Vector2.zero;
-        fillRect.anchorMax = Vector2.one;
-        fillRect.offsetMin = new Vector2(4f, 4f);
-        fillRect.offsetMax = new Vector2(-4f, -4f);
-        fillRect.pivot = new Vector2(0.5f, 0.5f);
-
-        bossBarFill = fillObject.GetComponent<Image>();
-        bossBarFill.sprite = SkillUIUtility.WhiteSprite;
-        bossBarFill.type = Image.Type.Filled;
-        bossBarFill.fillMethod = Image.FillMethod.Horizontal;
-        bossBarFill.fillOrigin = (int)Image.OriginHorizontal.Left;
-        bossBarFill.color = new Color(0.82f, 0.16f, 0.22f, 1f);
-        bossBarFill.raycastTarget = false;
-
-        SkillUIUtility.CreateText(
-            bossBarRoot.transform, "BossNameLabel", BossDisplayName, 22,
-            new Color(1f, 1f, 1f, 0.95f), TextAlignmentOptions.Left,
-            new Vector2(0.5f, 0.5f), new Vector2(-270f, 0f), new Vector2(420f, 40f), true);
-
-        bossBarValue = SkillUIUtility.CreateText(
-            bossBarRoot.transform, "BossHealthValue", "", 22,
-            new Color(1f, 1f, 1f, 0.95f), TextAlignmentOptions.Right,
-            new Vector2(0.5f, 0.5f), new Vector2(390f, 0f), new Vector2(180f, 40f), true);
+        Transform value = bossBarRoot.transform.Find("BossHealthValue");
+        if (value != null)
+            bossBarValue = value.GetComponent<TMP_Text>();
 
         UpdateBossBar(boss.CurrentHealth, boss.MaxHealth);
     }
@@ -462,56 +408,22 @@ public class BossEncounter : MonoBehaviour
     private void BuildVictoryScreen()
     {
         Canvas canvas = SkillUIUtility.GetOrCreateCanvas();
+        GameObject panel = SpawnUI(BossVictoryResourcePath, canvas.transform);
 
-        GameObject panel = new GameObject("BossVictory", typeof(RectTransform), typeof(Image));
-        panel.transform.SetParent(canvas.transform, false);
-        panel.transform.SetAsLastSibling();
-        Stretch(panel.GetComponent<RectTransform>());
+        if (panel == null)
+            return;
 
-        Image background = panel.GetComponent<Image>();
-        background.sprite = SkillUIUtility.WhiteSprite;
-        background.color = new Color(0.02f, 0.025f, 0.05f, 0.95f);
-        background.raycastTarget = true;
+        SetChildText(panel.transform, "StatsBody", BuildStatsText());
+        SetChildText(panel.transform, "SkillsBody", BuildSkillsText());
+        SetChildText(panel.transform, "Score", BuildFooterText());
+    }
 
-        SkillUIUtility.CreateText(
-            panel.transform, "VictoryTitle", "VICTORY", 86, new Color(1f, 0.84f, 0.35f),
-            TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), new Vector2(0f, 330f),
-            new Vector2(1200f, 110f), true);
+    private static void SetChildText(Transform parent, string childName, string value)
+    {
+        Transform child = parent.Find(childName);
 
-        SkillUIUtility.CreateText(
-            panel.transform, "VictorySubtitle", "PUSPUS HAS BEEN FOUND", 30,
-            new Color(1f, 1f, 1f, 0.8f), TextAlignmentOptions.Center,
-            new Vector2(0.5f, 0.5f), new Vector2(0f, 255f), new Vector2(1200f, 50f));
-
-        SkillUIUtility.CreateText(
-            panel.transform, "StatsHeader", "RUN STATS", 22, new Color(0.6f, 0.8f, 1f),
-            TextAlignmentOptions.Left, new Vector2(0.5f, 0.5f), new Vector2(-460f, 160f),
-            new Vector2(640f, 36f), true);
-
-        SkillUIUtility.CreateText(
-            panel.transform, "SkillsHeader", "SKILLS", 22, new Color(0.6f, 0.8f, 1f),
-            TextAlignmentOptions.Left, new Vector2(0.5f, 0.5f), new Vector2(460f, 160f),
-            new Vector2(640f, 36f), true);
-
-        SkillUIUtility.CreateText(
-            panel.transform, "StatsBody", BuildStatsText(), 26, Color.white,
-            TextAlignmentOptions.TopLeft, new Vector2(0.5f, 0.5f), new Vector2(-460f, 30f),
-            new Vector2(640f, 300f));
-
-        SkillUIUtility.CreateText(
-            panel.transform, "SkillsBody", BuildSkillsText(), 26, Color.white,
-            TextAlignmentOptions.TopLeft, new Vector2(0.5f, 0.5f), new Vector2(460f, 30f),
-            new Vector2(640f, 300f));
-
-        SkillUIUtility.CreateText(
-            panel.transform, "Score", BuildFooterText(), 24, new Color(1f, 1f, 1f, 0.75f),
-            TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), new Vector2(0f, -210f),
-            new Vector2(1200f, 40f));
-
-        Button menuButton = SkillUIUtility.CreateButton(
-            panel.transform, "MainMenu", "MAIN MENU", new Vector2(0.5f, 0.5f),
-            new Vector2(0f, -320f), new Vector2(340f, 76f), 26);
-        menuButton.onClick.AddListener(LoadMainMenu);
+        if (child != null && child.TryGetComponent(out TMP_Text text))
+            text.text = value;
     }
 
     private string BuildStatsText()
@@ -562,64 +474,23 @@ public class BossEncounter : MonoBehaviour
         return $"SCORE {score}     TIME {elapsed:0.0}s";
     }
 
-    private void LoadMainMenu()
-    {
-        Time.timeScale = 1f;
-
-        if (GameManager.Instance != null)
-        {
-            GameManager.Instance.GoToMainMenu(MainMenuSceneName);
-            return;
-        }
-
-        if (SceneLoader.Instance != null)
-            SceneLoader.Instance.LoadScene(MainMenuSceneName);
-        else
-            SceneManager.LoadScene(MainMenuSceneName);
-    }
-
     // ------------------------------------------------------------------
     // UI helpers
     // ------------------------------------------------------------------
 
-    private static void Stretch(RectTransform rect)
+    /// <summary>Instantiates an authored boss UI prefab and puts it on top of the HUD.</summary>
+    private static GameObject SpawnUI(string resourcePath, Transform parent)
     {
-        rect.anchorMin = Vector2.zero;
-        rect.anchorMax = Vector2.one;
-        rect.offsetMin = Vector2.zero;
-        rect.offsetMax = Vector2.zero;
-        rect.pivot = new Vector2(0.5f, 0.5f);
-    }
+        GameObject prefab = Resources.Load<GameObject>(resourcePath);
 
-    private static Image CreateShade(Transform parent)
-    {
-        GameObject shadeObject = new GameObject("Shade", typeof(RectTransform), typeof(Image));
-        shadeObject.transform.SetParent(parent, false);
-        Stretch(shadeObject.GetComponent<RectTransform>());
+        if (prefab == null)
+        {
+            Debug.LogError($"BossEncounter: missing Resources/{resourcePath}.prefab; boss UI is disabled.");
+            return null;
+        }
 
-        Image shade = shadeObject.GetComponent<Image>();
-        shade.sprite = SkillUIUtility.WhiteSprite;
-        shade.color = new Color(0f, 0f, 0f, 0.5f);
-        shade.raycastTarget = false;
-        return shade;
-    }
-
-    private static Image CreateBar(Transform parent, string name, bool top)
-    {
-        GameObject barObject = new GameObject(name, typeof(RectTransform), typeof(Image));
-        barObject.transform.SetParent(parent, false);
-
-        RectTransform rect = barObject.GetComponent<RectTransform>();
-        rect.anchorMin = new Vector2(0f, top ? 1f : 0f);
-        rect.anchorMax = new Vector2(1f, top ? 1f : 0f);
-        rect.pivot = new Vector2(0.5f, top ? 1f : 0f);
-        rect.anchoredPosition = Vector2.zero;
-        rect.sizeDelta = new Vector2(0f, 150f);
-
-        Image bar = barObject.GetComponent<Image>();
-        bar.sprite = SkillUIUtility.WhiteSprite;
-        bar.color = Color.black;
-        bar.raycastTarget = false;
-        return bar;
+        GameObject instance = Instantiate(prefab, parent, false);
+        instance.transform.SetAsLastSibling();
+        return instance;
     }
 }

@@ -37,8 +37,10 @@ public class SkillSlotController : MonoBehaviour
     };
 
     [Header("Shield Visual")]
-    [SerializeField] private Color shieldColor = new Color(0.4f, 0.9f, 1f, 0.35f);
+    [SerializeField] private Color shieldColor = new Color(1f, 1f, 1f, 0.5f);
     [SerializeField] private float shieldScale = 1.5f;
+
+    private const string ShieldSpritePath = "UI/ShieldBubble";
 
     private PlayerStats stats;
     private PlayerTopDownMovement movement;
@@ -248,7 +250,7 @@ public class SkillSlotController : MonoBehaviour
             case SkillType.BubbleShield:
                 stats.SetShieldCharges(Mathf.Max(1, skill.GetIntValue(level)));
                 slot.ActiveRemaining = Mathf.Max(0.05f, skill.GetDuration(level));
-                ShowShield(skill);
+                ShowShield();
                 break;
 
             case SkillType.MultiShot:
@@ -294,7 +296,7 @@ public class SkillSlotController : MonoBehaviour
         }
     }
 
-    private void ShowShield(SkillData skill)
+    private void ShowShield()
     {
         if (shieldVisual == null)
         {
@@ -306,7 +308,8 @@ public class SkillSlotController : MonoBehaviour
             shieldVisual.sortingOrder = 175;
         }
 
-        shieldVisual.sprite = skill.icon != null ? skill.icon : GetFallbackSprite();
+        Sprite sprite = Resources.Load<Sprite>(ShieldSpritePath);
+        shieldVisual.sprite = sprite != null ? sprite : GetFallbackSprite();
         shieldVisual.color = shieldColor;
         shieldVisual.gameObject.SetActive(true);
     }

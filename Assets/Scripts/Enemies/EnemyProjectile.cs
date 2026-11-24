@@ -180,9 +180,10 @@ public class EnemyProjectile : MonoBehaviour
         if (owner != null && (other.gameObject == owner || other.transform.IsChildOf(owner.transform)))
             return;
 
-        // Friendly fire off: skip enemy bodies and other enemy bullets.
+        // Friendly fire off: skip enemy bodies, other enemy bullets and player bullets.
         if (other.GetComponentInParent<EnemyBase>() != null ||
-            other.GetComponentInParent<EnemyProjectile>() != null)
+            other.GetComponentInParent<EnemyProjectile>() != null ||
+            other.GetComponentInParent<Projectile>() != null)
             return;
 
         bool isPlayer = other.GetComponentInParent<PlayerStats>() != null ||

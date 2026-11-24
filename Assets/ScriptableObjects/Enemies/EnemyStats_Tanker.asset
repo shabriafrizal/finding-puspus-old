@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 259fa9706f1e4973a3cefd360af75165, type: 3}
   m_Name: EnemyStats_Tanker
   m_EditorClassIdentifier: Assembly-CSharp::EnemyStatsSO
-  maxHealth: 150
+  maxHealth: 75
   moveSpeed: 1.2
   roamRadius: 1.5
   roamSpeedMultiplier: 0.45

@@ -46,7 +46,7 @@ or prefab. Existing assets are left untouched so tuning survives re-runs. **Tool
 Roguelike Kit > Configure Enemy Layers In Level 01** re-applies the Player/Obstacle layers
 to the scene.
 
-## Sprite animation (Cacing / Kelinci)
+## Sprite animation (Cacing / Kelinci / Lele)
 
 The art in `Assets/Art/Sprite/Enemy/` ships as individual PNG frames and is wired as a
 flipbook on the matching variant:
@@ -55,6 +55,7 @@ flipbook on the matching variant:
 | --- | --- | --- |
 | `EnemyMelee` | `Cacing/` | `Idle/1–4` · `Walk/1–4` · `Attack/g1–g5` |
 | `EnemyRanged` | `Kelinci/` | `Idle/1–5` · `Walk/1–5` · `Attack/1–5` |
+| `EnemyTanker` | `Lele/` | `Idle/Idle 1–4` · `Walk/walk 1–4` · `Attack/Atatck 1–4` |
 | Boss visual (`Resources/Boss/BossVisual.prefab`) | `Kura Kura/` | `Idle/Idle 1–4` · `Walk/J1–J5` · `Attack/attack 1–3` |
 
 - `EnemySpriteAnimator` sits on the variant root (not on `Visual`) for the minions; the boss
@@ -68,13 +69,16 @@ flipbook on the matching variant:
   frame until `deathDestroyDelay` removes the object.
 - The art is 100 px per unit, so the minion variants scale `Visual` to `0.28` (about 1.3
   units tall next to the 1-unit player square). `FirePoint` sits at local `(1.9, 0, 0)` under
-  `Visual`, which puts the muzzle at the front edge of the sprite. The boss visual uses
-  scale `0.42` (its art is ~419×540 px) so the Warden reads bigger than a minion.
-- Prefabs without an `EnemySpriteAnimator` (`EnemyTanker`) keep the color-tint placeholder.
+  `Visual`, which puts the muzzle at the front edge of the sprite. The tanker uses scale
+  `0.35` (Lele is ~5 units wide at import) so the tanker reads bigger than Cacing/Kelinci.
+  The boss visual uses scale `0.42` (its art is ~419×540 px) so the Warden reads bigger than
+  a minion.
+- Every shipped archetype now carries an `EnemySpriteAnimator`; only `EnemyBase.prefab`
+  itself keeps the color-tint placeholder used by the installer.
 - Hit feedback lives in `EnemyBase`, so every archetype (art or placeholder) flashes
   `hitFlashColor` for `hitFlashDuration` (0.1 s) and pops `Visual` to `hitScale` (1.2×) for
   `hitScaleDuration` (0.15 s) on every `TakeDamage`. The pop restores the captured
-  `Visual` scale, so variant scales like `0.28` and `1.25` survive. The same per-frame
+  `Visual` scale, so variant scales like `0.28`, `0.35` and `0.42` survive. The same per-frame
   write animates squash & stretch: Walk bobs (`walkSquash` 0.08 at 6 Hz), Idle breathes
   (`idleBreath` 0.02 at 1.2 Hz), and the attack wind-up stretches by `attackStretch` (0.15)
   over `attackStretchDuration` (0.2 s).
@@ -221,7 +225,8 @@ raw stat value, so the enemy commits to the chase instead of dropping it on the 
 
 **Damage/death** — implements both damage interfaces, spawns `FloatingDamageTextSystem`
 numbers, plays optional SFX, then disables the collider and destroys after
-`deathDestroyDelay`, after puffing `HitParticles.SmokeBurst` at the sprite centre. Death
+`deathDestroyDelay`, after puffing the white `HitParticles.SmokeBurst` and releasing a
+rising `HitParticles.SoulEscape` ghost at the sprite centre. Death
 also raises `KillEvents.EnemyKilled` with that position, so the player's kill reward drops
 a `HealthPickup` where the enemy fell. Player crits arrive through `IDamageableWithInfo`.
 
@@ -237,7 +242,7 @@ ranged marks the fire point.
 
 ### `EnemyMelee`
 Chase + single-target hit. The base handles fading in/out of range; `PerformAttack` only
-applies `attackDamage` through the cached `IDamageable` and optionally plays `attackSFX`.
+applies `attackDamage` through the cached `IDamageable` and plays `AttackSound` (`Melee_Attack`).
 
 ### `EnemyTanker : EnemyMelee`
 High-health/low-speed stats plus a committed slam:
@@ -292,11 +297,11 @@ Ranged-only boss used by `Level_10`. It never melees and never roams:
   prefab is missing.
 - `AttackWindUp` is 0.12 s and the stat cooldown is 0.55 s (~2 shots/s, kept deliberately
   low so the minions carry the pressure). Each shot is a runtime-built
-  `EnemyProjectile` (`shotSpeed` 10, `shotLifetime` 4, `shotSize` 0.32, spawned at
+  `EnemyProjectile` (`shotSpeed` 10, `shotLifetime` 4, `shotSize` 0.48, spawned at
   `muzzleOffset` 1.9 from the body) with the boss as owner, so its own colliders are
   ignored.
 - Spawned by `BossEncounter` on scene load, so there is no `EnemyStatsSO` asset to wire:
-  the encounter calls `EnemyStatsSO.CreateRuntime(...)` (health 160, speed 3.4,
+  the encounter calls `EnemyStatsSO.CreateRuntime(...)` (health 500, speed 3.4,
   detection 30, deaggro 70, range 8.5, damage 6, cooldown 0.55, mass 3, resistance 0.45)
   and `BossEnemy.Configure(...)` while the object is inactive. The body visual is the
   `Resources/Boss/BossVisual.prefab` child (scale 0.42 × 1.2 ≈ 0.5), collider radius 1.05,
@@ -313,14 +318,18 @@ pulled into the build, so the prefabs stay the single source of truth for minion
 stats, alert UI and projectiles.
 
 `EnemyShots` builds a trigger bullet at runtime and is used only by the boss itself (which
-has no authored projectile prefab). Prefab minions keep their own `EnemyProjectile` prefab.
+has no authored projectile prefab). The bullet renders the `Resources/Boss/BossProjectile.png`
+sprite (right-facing, centre pivot, 151 px per unit so the drawn bullet is 1 unit wide) and
+falls back to the pink square when
+that asset is missing. Prefab minions keep their own `EnemyProjectile` prefab.
 
 ### `EnemyProjectile`
 Trigger-based 2D bullet: gravity 0, continuous collision, a hard lifetime, owner-collider
 ignoring, and one `IDamageable` hit (a `consumed` flag prevents double damage from
 multiple colliders in one physics step). Skips the shooter, every `EnemyBase` (friendly
 fire off) and other enemy bullets. Layers outside `hitMask` are ignored (when the mask is
-empty it hits everything except those exclusions). A zero `layers` value passed to
+empty it hits everything except those exclusions). Player bullets are skipped too, so enemy
+shots and the player's shots pass through each other. A zero `layers` value passed to
 `Initialize` keeps the prefab's serialized `hitMask`. Optional `impactEffect`. Walls do not
 delete it: the bullet snaps flush to the impact point and fades out over `wallFadeTime`
 (5 s), while a damageable target removes it immediately. The lifetime is a countdown while
@@ -420,7 +429,7 @@ create another by hand: right-click `EnemyBase.prefab` → **Create > Prefab Var
 | --- | --- | --- |
 | `EnemyMelee` | `EnemyMelee` (+ `EnemySpriteAnimator` for Cacing) | Stats = Melee SO |
 | `EnemyRanged` | `EnemyRanged` (+ `EnemySpriteAnimator` for Kelinci) | Stats = Ranged SO, Projectile = EnemyProjectile prefab (`Projectile Hit Mask` = Player + Obstacle) |
-| `EnemyTanker` | `EnemyTanker` | Stats = Tanker SO; tune slam fields |
+| `EnemyTanker` | `EnemyTanker` (+ `EnemySpriteAnimator` for Lele) | Stats = Tanker SO; tune slam fields |
 
 On every variant set:
 
@@ -465,9 +474,9 @@ For **EnemyTanker**, the defaults are 0.7 s wind-up, 2.2 slam radius, 2.5 knockb
 
 - [ ] Leave an enemy alone: it wanders inside the green roam gizmo, pauses, and picks a new
       point without walking into walls.
-- [ ] Cacing and Kelinci show their art, not the colored square: idle frames loop while
-      standing, walk frames play while roaming/chasing, the attack clip plays once per swing,
-      and the sprite freezes on the last frame when killed.
+- [ ] Cacing, Kelinci and Lele (tanker) show their art, not the colored square: idle frames
+      loop while standing, walk frames play while roaming/chasing, the attack clip plays once
+      per swing, and the sprite freezes on the last frame when killed.
 - [ ] Walk into a melee enemy's yellow gizmo → it stops, turns, shows `!` **once**, holds for
       the pop + `standbyHoldDuration`, then chases and attacks; player HP drops (0.5 s player
       i-frames apply).
@@ -499,7 +508,7 @@ For **EnemyTanker**, the defaults are 0.7 s wind-up, 2.2 slam radius, 2.5 knockb
 | --- | --- |
 | No `!` icon | TMP Essentials imported; camera tagged `MainCamera`; `EnemyAlertUI` present on the variant |
 | Enemy is still a colored square | `EnemySpriteAnimator` missing on the variant root (or on the boss's `Visual`), or its `idleFrames`/`walkFrames`/`attackFrames` arrays are empty |
-| Enemy art is huge or tiny | `Visual` local scale (`0.28` for the Cacing/Kelinci art at 100 px per unit) |
+| Enemy art is huge or tiny | `Visual` local scale (`0.28` for the Cacing/Kelinci art at 100 px per unit, `0.35` for Lele) |
 | `!` replays every time the player moves in and out of range | A custom archetype is calling `SetState(EnemyState.Standby)` or `EnterStandby()` from `UpdateAttack`, or calling `Show`-equivalent logic itself. Only `Idle → Standby` should enter standby |
 | Enemy never leaves Standby | `EnemyAlertUI.popDuration` is very long, or a custom UI never calls `OnAlertIndicatorShown`; `alertIndicatorDuration` is the safety fallback |
 | Enemies never notice | Active `PlayerStats` in the scene, or assign `playerTarget`; detection radius; `Obstacle Layer Mask` must not include the player |

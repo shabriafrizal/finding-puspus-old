@@ -13,8 +13,9 @@ Whatever you add, follow these rules and the systems will cooperate:
 - **Additive math only** — new bonuses go through `StatBlock`/`SkillMath`; never multiply
   a previously upgraded value.
 - **Self-heal at runtime** — find dependencies with `FindAnyObjectByType` when the
-  serialized field is empty; still build modal UI at runtime when missing (see
-  `SkillSlotPickerUI`). Scene-authored HUD like `SkillBarUI` is the exception.
+  serialized field is empty. UI is authored in prefabs and binds its children by name (see
+  `SkillBarUI`, `SkillSlotPickerUI`), but still builds itself at runtime when that
+  hierarchy is missing. Scene-authored HUD like `SkillBarUI` binds to its tiles.
 - **No namespaces, no asmdefs** — match the existing style.
 - **Reset statics** — if you add a class with static events or a static cache, clear them
   in a `[RuntimeInitializeOnLoadMethod(SubsystemRegistration)]` method.

@@ -17,6 +17,11 @@ public class OptionsUI : MonoBehaviour
     [SerializeField] private Slider bgmSlider;
     [SerializeField] private Slider sfxSlider;
 
+    [Header("Mute Toggles")]
+    [SerializeField] private Toggle masterMuteToggle;
+    [SerializeField] private Toggle bgmMuteToggle;
+    [SerializeField] private Toggle sfxMuteToggle;
+
     [Header("Toggle")]
     [SerializeField] private Toggle fullscreenToggle;
 
@@ -75,6 +80,9 @@ public class OptionsUI : MonoBehaviour
         if (masterSlider != null) masterSlider.onValueChanged.AddListener(HandleMasterChanged);
         if (bgmSlider != null) bgmSlider.onValueChanged.AddListener(HandleBgmChanged);
         if (sfxSlider != null) sfxSlider.onValueChanged.AddListener(HandleSfxChanged);
+        if (masterMuteToggle != null) masterMuteToggle.onValueChanged.AddListener(HandleMasterMuteChanged);
+        if (bgmMuteToggle != null) bgmMuteToggle.onValueChanged.AddListener(HandleBgmMuteChanged);
+        if (sfxMuteToggle != null) sfxMuteToggle.onValueChanged.AddListener(HandleSfxMuteChanged);
         if (fullscreenToggle != null) fullscreenToggle.onValueChanged.AddListener(HandleFullscreenChanged);
     }
 
@@ -83,6 +91,9 @@ public class OptionsUI : MonoBehaviour
         if (masterSlider != null) masterSlider.onValueChanged.RemoveListener(HandleMasterChanged);
         if (bgmSlider != null) bgmSlider.onValueChanged.RemoveListener(HandleBgmChanged);
         if (sfxSlider != null) sfxSlider.onValueChanged.RemoveListener(HandleSfxChanged);
+        if (masterMuteToggle != null) masterMuteToggle.onValueChanged.RemoveListener(HandleMasterMuteChanged);
+        if (bgmMuteToggle != null) bgmMuteToggle.onValueChanged.RemoveListener(HandleBgmMuteChanged);
+        if (sfxMuteToggle != null) sfxMuteToggle.onValueChanged.RemoveListener(HandleSfxMuteChanged);
         if (fullscreenToggle != null) fullscreenToggle.onValueChanged.RemoveListener(HandleFullscreenChanged);
     }
 
@@ -96,6 +107,9 @@ public class OptionsUI : MonoBehaviour
         if (masterSlider != null) masterSlider.SetValueWithoutNotify(options.MasterVolume);
         if (bgmSlider != null) bgmSlider.SetValueWithoutNotify(options.BgmVolume);
         if (sfxSlider != null) sfxSlider.SetValueWithoutNotify(options.SfxVolume);
+        if (masterMuteToggle != null) masterMuteToggle.SetIsOnWithoutNotify(options.IsMasterMuted);
+        if (bgmMuteToggle != null) bgmMuteToggle.SetIsOnWithoutNotify(options.IsBgmMuted);
+        if (sfxMuteToggle != null) sfxMuteToggle.SetIsOnWithoutNotify(options.IsSfxMuted);
         if (fullscreenToggle != null) fullscreenToggle.SetIsOnWithoutNotify(options.IsFullscreen);
     }
 
@@ -319,6 +333,21 @@ public class OptionsUI : MonoBehaviour
     private void HandleSfxChanged(float value)
     {
         if (OptionsManager.Instance != null) OptionsManager.Instance.SetSfxVolume(value);
+    }
+
+    private void HandleMasterMuteChanged(bool muted)
+    {
+        if (OptionsManager.Instance != null) OptionsManager.Instance.SetMasterMuted(muted);
+    }
+
+    private void HandleBgmMuteChanged(bool muted)
+    {
+        if (OptionsManager.Instance != null) OptionsManager.Instance.SetBgmMuted(muted);
+    }
+
+    private void HandleSfxMuteChanged(bool muted)
+    {
+        if (OptionsManager.Instance != null) OptionsManager.Instance.SetSfxMuted(muted);
     }
 
     private void HandleFullscreenChanged(bool value)

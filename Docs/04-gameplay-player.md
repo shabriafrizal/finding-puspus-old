@@ -96,12 +96,14 @@ Hold LMB to charge, release to fire toward the cursor. `[RequireComponent]` pull
   first hit. The first enemy takes full damage; every pierce after it takes **half** the
   bullet's main damage. Walls always stop the bullet, and the `EnemyTanker`
   (`IProjectileBlocker`) stops it too, even on a High-tier shot.
+- **Enemy bullets** are ignored by both sides: player shots never stop on enemy projectiles,
+  and enemy shots pass through the player's bullets.
 - **Quill cost** — the player is the hedgehog and every shot throws one of her quills: it
   spends `quillHealthCost` (5) HP through `PlayerStats.TrySpendHealth`, once per shot
   (Multi Shot still costs 5 total). The cost ignores i-frames and Bubble Shield. A shot that
   would leave her at 0 HP is refused, and dropping to that range mid-charge cancels the
   charge, so her own quills can never kill her.
-- Fires `fireSFX` through `AudioManager`.
+- Fires `AudioNames.Player_Attack` through `AudioManager`.
 - Losing focus mid-charge (button no longer held without a release edge) fires the shot
   instead of leaving the player permanently slowed; `OnDisable` also resets the charge.
 
@@ -263,7 +265,7 @@ counts — enemies, runtime-spawned bosses and training dummies.
 | Method | Behavior |
 | --- | --- |
 | `ApplyUpgrade(UpgradeData)` | Stat cards only (active skills are handled by `StageUpgradeUI`). A **Max Health** pick also heals the gained amount immediately; the bonus is saved to `RunState` so it survives the next level |
-| `TakeDamage(float)` / `TakeDamage(DamageInfo)` | Ignored while dead, during `invulnerabilityDuration` (0.5 s), or absorbed by a **Shield Charge** (one per hit). Plays `hurtSFX`; death plays `deathSFX` and triggers `GameManager.TriggerGameOver()`. A `DamageInfo` with knockback also pushes the player through `PlayerTopDownMovement.ApplyKnockback` |
+| `TakeDamage(float)` / `TakeDamage(DamageInfo)` | Ignored while dead, during `invulnerabilityDuration` (0.5 s), or absorbed by a **Shield Charge** (one per hit). Plays `AudioNames.Player_Hit`; death plays `deathSFX` (no library entry yet) and triggers `GameManager.TriggerGameOver()`. A `DamageInfo` with knockback also pushes the player through `PlayerTopDownMovement.ApplyKnockback` |
 | `Heal(float)` / `ResetHealth()` | Clamp to max; reset also clears shields/multishot and invulnerability |
 | `TrySpendHealth(float)` | Pays an attack cost (quill: 5 HP). Bypasses i-frames and shields; returns `false` when the cost would leave 0 HP (or she is already dead), so the shot is never taken |
 | `SetShieldCharges(int)` / `SetMultiShotCount(int)` | Written by `SkillSlotController` |

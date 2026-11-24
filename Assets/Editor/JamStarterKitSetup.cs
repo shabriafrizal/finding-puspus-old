@@ -24,6 +24,7 @@ internal static class JamStarterKitSetup
 {
     public const string SystemsPrefabPath = "Assets/Resources/[SYSTEMS].prefab";
     public const string MixerPath = "Assets/Audio/GameMixer.mixer";
+    public const string AudioLibraryPath = "Assets/Audio/AudioLibrary.asset";
     public const string MainMenuScenePath = "Assets/Scenes/MainMenu.unity";
     public const string LevelScenePath = "Assets/Scenes/Level_01.unity";
     public const string PlayerPrefabPath = "Assets/Prefabs/Player/Player.prefab";
@@ -35,6 +36,7 @@ internal static class JamStarterKitSetup
     {
         return AssetDatabase.LoadAssetAtPath<GameObject>(SystemsPrefabPath) == null
             || AssetDatabase.LoadAssetAtPath<AudioMixer>(MixerPath) == null
+            || AssetDatabase.LoadAssetAtPath<AudioLibrarySO>(AudioLibraryPath) == null
             || AssetDatabase.LoadAssetAtPath<SceneAsset>(LevelScenePath) == null;
     }
 
@@ -53,7 +55,8 @@ internal static class JamStarterKitSetup
         JamSetupUtils.EnsureFolder("Assets/Prefabs/Player");
 
         AudioMixer mixer = CreateOrLoadMixer();
-        CreateOrLoadSystemsPrefab(mixer);
+        AudioLibrarySO audioLibrary = CreateOrLoadAudioLibrary();
+        CreateOrLoadSystemsPrefab(mixer, audioLibrary);
         JamDemoSceneBuilder.Build(mixer);
         EnsureBuildSettings();
         WireMainMenu(interactive: false);
@@ -261,10 +264,33 @@ internal static class JamStarterKitSetup
     }
 
     // ------------------------------------------------------------------
+    // Audio library
+    // ------------------------------------------------------------------
+
+    private static AudioLibrarySO CreateOrLoadAudioLibrary()
+    {
+        AudioLibrarySO library = AssetDatabase.LoadAssetAtPath<AudioLibrarySO>(AudioLibraryPath);
+
+        if (library == null)
+        {
+            library = ScriptableObject.CreateInstance<AudioLibrarySO>();
+            library.PopulateDefaults();
+            AssetDatabase.CreateAsset(library, AudioLibraryPath);
+            Debug.Log("[Jam] Created Assets/Audio/AudioLibrary.asset with the template sound entries.");
+            return library;
+        }
+
+        // Keep the template complete without touching clips the user assigned.
+        library.PopulateDefaults();
+        EditorUtility.SetDirty(library);
+        return library;
+    }
+
+    // ------------------------------------------------------------------
     // [SYSTEMS] prefab
     // ------------------------------------------------------------------
 
-    private static GameObject CreateOrLoadSystemsPrefab(AudioMixer mixer)
+    private static GameObject CreateOrLoadSystemsPrefab(AudioMixer mixer, AudioLibrarySO audioLibrary)
     {
         GameObject existing = AssetDatabase.LoadAssetAtPath<GameObject>(SystemsPrefabPath);
         if (existing != null)
@@ -276,10 +302,25 @@ internal static class JamStarterKitSetup
             if (existingAudio != null)
             {
                 SerializedObject audio = new SerializedObject(existingAudio);
+                bool changed = false;
+
                 SerializedProperty mixerProperty = audio.FindProperty("mixer");
                 if (mixerProperty != null && mixer != null && mixerProperty.objectReferenceValue != mixer)
                 {
                     mixerProperty.objectReferenceValue = mixer;
+                    changed = true;
+                }
+
+                SerializedProperty libraryProperty = audio.FindProperty("library");
+                if (libraryProperty != null && audioLibrary != null &&
+                    libraryProperty.objectReferenceValue != audioLibrary)
+                {
+                    libraryProperty.objectReferenceValue = audioLibrary;
+                    changed = true;
+                }
+
+                if (changed)
+                {
                     audio.ApplyModifiedPropertiesWithoutUndo();
                     EditorUtility.SetDirty(existingAudio);
                 }
@@ -345,12 +386,13 @@ internal static class JamStarterKitSetup
             bgmSource.playOnAwake = false;
             bgmSource.loop = true;
 
-            AudioSource sfxSource = root.AddComponent<AudioSource>();
-            sfxSource.playOnAwake = false;
-            sfxSource.loop = false;
+            AudioSource bgmSourceB = root.AddComponent<AudioSource>();
+            bgmSourceB.playOnAwake = false;
+            bgmSourceB.loop = true;
 
             JamSetupUtils.SetObjectField(audioManager, "bgmSource", bgmSource);
-            JamSetupUtils.SetObjectField(audioManager, "sfxSource", sfxSource);
+            JamSetupUtils.SetObjectField(audioManager, "bgmSourceB", bgmSourceB);
+            JamSetupUtils.SetObjectField(audioManager, "library", audioLibrary);
             JamSetupUtils.SetObjectField(audioManager, "mixer", mixer);
             JamSetupUtils.SetObjectField(optionsManager, "mainMixer", mixer);
 

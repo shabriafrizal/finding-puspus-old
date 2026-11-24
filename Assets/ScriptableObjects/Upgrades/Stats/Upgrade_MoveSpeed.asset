@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UpgradeData
   upgradeName: +10% Move Speed
   description: Move 10% faster, even while charging.
-  icon: {fileID: 21300000, guid: 6a324d9588211584aa84e6b9e51543d6, type: 3}
+  icon: {fileID: 21300000, guid: 4a3bf62c9299463d85a9ad6cc8282040, type: 3}
   category: 0
   statType: 2
   percentBonus: 0.1

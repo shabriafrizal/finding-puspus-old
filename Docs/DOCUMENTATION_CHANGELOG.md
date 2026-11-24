@@ -15,6 +15,175 @@ Format per entry:
 
 ---
 
+## 2026-11-19 — Skill HUD binds its controller after late setup
+**Code changes:** `Assets/Scripts/UI/SkillBarUI.cs` (`Update` retries `FindAnyObjectByType<SkillSlotController>()` every 0.25 s while unbound, instead of giving up after `Awake`)
+**Docs updated:** `Docs/06-upgrades-and-skills.md`, `Docs/09-api-reference.md`, `Docs/DOCUMENTATION_CHANGELOG.md`
+**Summary:** In Level_00 the skill bar bound to the player's `SkillSlotController` only once, in `Awake`. That controller is added by `StageUpgradeUI`, so when the bar ran first it never refreshed and kept the authored placeholder, so picking a skill showed no icon. The bar now keeps looking until it finds the controller, so picked skills show their icon in every level.
+
+---
+
+## 2026-11-19 — Scene music plays automatically
+**Code changes:** `Assets/Scripts/Core/AudioManager.cs` (subscribes to `SceneManager.sceneLoaded` in `OnEnable`/`OnDisable`; `Start` plays the first scene's track; `MusicForScene` maps `MainMenu`→`Music_Lobby`, `Level_00`→`Music_Arena_Training`, `Level_01`–`09`→`Music_Arena_Stage1`–`9`, `Level_10`→`Music_BossStage`)
+**Docs updated:** `Docs/03-core-systems.md`, `Docs/DOCUMENTATION_CHANGELOG.md`
+**Summary:** Nothing ever called `PlayMusic`, so no BGM played. `AudioManager` now picks the track for each scene on load, so music starts from the main menu onward and changes per level. Stage tracks follow the level number (Level_01 uses Stage1). `Music_Arena_Stage10` has no level and is unused.
+
+---
+
+## 2026-11-19 — Gameplay sounds play from the audio library
+**Code changes:** `Assets/Scripts/Enemies/EnemyBase.cs` (serialized `hurtSFX`/`deathSFX` removed; virtual `HitSound`/`DeathSound`/`AttackSound` library names), `EnemyMelee.cs`, `EnemyTanker.cs`, `EnemyRanged.cs`, `BossEnemy.cs` (per-archetype names; boss now plays `Boss_Attack` on each shot; tanker slam plays `Tank_Attack`), `Assets/Scripts/Player/PlayerStats.cs`, `PlayerHealth.cs` (hit plays `Player_Hit`), `PlayerChargeShooter.cs` (shot plays `Player_Attack`; serialized `fireSFX` removed). Player death keeps its `deathSFX` clip field because the library has no `Player_Die` entry.
+**Docs updated:** `Docs/04-gameplay-player.md`, `Docs/09-api-reference.md`, `Docs/12-enemy-ai.md`, `Docs/DOCUMENTATION_CHANGELOG.md`
+**Summary:** Gameplay sounds now resolve through `AudioLibrarySO` by name, so the folder import drives them. Previously every script played an empty Inspector clip field, so nothing played even with the library set up.
+
+---
+
+## 2026-11-19 — Folder import covers range and generic enemy clips
+**Code changes:** `Assets/Editor/AudioLibraryFolderImporter.cs` (`Prefix 1-4` files fill `Prefix1`…`Prefix4`; `Enemy_X` fills `Melee_X`/`Range_X`/`Tank_X` where empty; generic clips processed last)
+**Docs updated:** `Docs/08-editor-tooling.md`, `Docs/09-api-reference.md`, `Docs/DOCUMENTATION_CHANGELOG.md`
+**Summary:** The folder import now handles the current `Assets/Audio` files: the two `Music_Arena_Stage` ranges fill Stage1–9, and `Enemy_Walk`/`Enemy_Attack` fill the Melee, Ranged and Tanker entries. Specific clips always win over generic enemy clips.
+
+---
+
+## 2026-11-19 — Import audio clips from a folder
+**Code changes:** `Assets/Editor/AudioLibraryFolderImporter.cs` (new: `Tools > Jam Starter Kit > Import Audio From Folder` assigns each clip in a chosen `Assets` folder to the `AudioLibrarySO` entry with the same file name, logs unmatched files)
+**Docs updated:** `Docs/03-core-systems.md`, `Docs/08-editor-tooling.md`, `Docs/09-api-reference.md`, `Docs/10-project-structure.md`, `Docs/DOCUMENTATION_CHANGELOG.md`, `README.md`
+**Summary:** Audio clips can now be bulk-assigned from a folder instead of dragging each one onto its library entry. Matching is by exact file name, so `Player_Hit.wav` fills `Player_Hit`; range-named music such as `Music_Arena_Stage 1-4.mp3` and enemy clips without a matching entry are reported and still need manual assignment.
+
+---
+
+## 2026-11-19 — Bubble Shield uses dedicated bubble art
+**Code changes:** `Assets/Scripts/Skills/SkillSlotController.cs` (`ShowShield()` loads `Resources/UI/ShieldBubble`, shield tint default now white @ 50% alpha, falls back to the square when the sprite is missing), `Assets/Resources/UI/ShieldBubble.png` (new)
+**Docs updated:** `Docs/06-upgrades-and-skills.md`, `Docs/09-api-reference.md`, `Docs/10-project-structure.md`
+**Summary:** The Bubble Shield visual no longer reuses the skill icon/white square placeholder; it loads the dedicated `ShieldBubble` sprite from `Resources`, keeping `shieldColor` and `shieldScale` as the tint and size controls.
+
+---
+
+## 2026-11-19 — ScriptableObject audio library + named audio API
+**Code changes:** `Assets/Scripts/Core/AudioLibrarySO.cs` (new: grouped `AudioEntry` lists, O(1) dictionary cache, 33 template entries), `Assets/Scripts/Core/AudioNames.cs` (new: compile-time name constants), `Assets/Scripts/Core/AudioManager.cs` (rewritten: persistent singleton, library-name SFX overloads, 8-source pool, positional/looping SFX, crossfading music with same-track guard, warn-once validation, legacy clip overloads kept), `Assets/Scripts/Core/OptionsManager.cs` (mute PlayerPrefs keys + setters, `MinVolume=0`, public `ApplyVolumes`), `Assets/Scripts/UI/OptionsUI.cs` (optional mute toggles), `Assets/Editor/JamStarterKitSetup.cs` (creates/wires `Audio/AudioLibrary.asset`, auto-setup detects it)
+**Docs updated:** `Docs/02-architecture.md`, `Docs/03-core-systems.md`, `Docs/07-ui-systems.md`, `Docs/08-editor-tooling.md`, `Docs/09-api-reference.md`, `Docs/10-project-structure.md`, `README.md`
+**Summary:** Audio is now data-driven: an `AudioLibrarySO` asset holds categorized, per-entry volume/pitch/loop settings and exposes an O(1) name lookup. `AudioManager` gained `PlaySFX(name)` (2D/3D/looping), `PlayMusic`/`StopMusic` crossfades, `StopSFX`, and a pooled SFX channel; the old clip overloads remain for existing scene scripts. Master/music/SFX mute toggles persist in `PlayerPrefs` and apply immediately, and the editor setup now generates and wires the library asset.
+
+---
+
+## 2026-11-19 — Boss max health raised to 500
+**Code changes:** `Assets/Scripts/Demo/BossEncounter.cs` (`SpawnBoss` runtime `EnemyStatsSO` `maxHealth` 160 → 500)
+**Docs updated:** `Docs/09-api-reference.md`, `Docs/12-enemy-ai.md`
+**Summary:** The final boss now has 500 HP instead of 160, making the fight last longer.
+
+## 2026-11-19 — Death souls and white smoke
+**Code changes:** `Assets/Scripts/Combat/HitParticles.cs` (new `[SoulEscape]` emitter and `SoulEscape(Vector3)` — one rising, fading ghost particle; smoke now uses the white `Particles/particle_smoke` texture and a white tint; shared `LoadTexture` cache; `TryCreate` gained a `spin` flag so only heal still tumbles), `Assets/Scripts/Enemies/EnemyBase.cs` and `Assets/Scripts/Demo/TrainingDummy.cs` (`SoulEscape` on death), `Assets/Resources/Particles/particle_soul.png` and `particle_smoke.png` (new art + sprite import metas)
+**Docs updated:** `Docs/05-combat-and-enemies.md`, `Docs/09-api-reference.md`, `Docs/10-project-structure.md`, `Docs/12-enemy-ai.md`
+**Summary:** Kills now release a ghost that drifts upward and fades, and the old grey placeholder puff was replaced by the supplied white cloud sprite. Both effects reuse the existing pooled emitters, so no per-death objects are allocated.
+
+---
+
+## 2026-11-19 — Runtime pools use the authored skill and icon assets
+**Code changes:** `Assets/Scripts/Skills/SkillLibrary.cs` (default skills load `Resources/UI/Skills/Skill_*`), `Assets/Scripts/Upgrades/UpgradeLibrary.cs` (stat cards load `Resources/UI/Skills/Stat_{StatType}`, skill cards reuse `SkillData.icon`, `StatDamage` only as fallback), `Assets/Resources/Skills/` (SkillData assets moved here from `Assets/ScriptableObjects/Skills`), `Assets/Resources/UI/Skills/` (icon sprites moved here from `Assets/Art/UI`)
+**Docs updated:** `Docs/06-upgrades-and-skills.md`, `Docs/09-api-reference.md`, `Docs/10-project-structure.md`
+**Summary:** The letters and placeholder star were not an icon problem but a loading problem: `SkillLibrary` scans `Resources/Skills` (the assets sat outside Resources), and every scene has `contentVersion: 0`, so `UpgradeLibrary` rebuilt the pool at runtime with the old fallback icon. The skill assets now live in `Resources/Skills` and both runtime builders load the real art, so HUD cards and draft cards show the supplied icons without re-stamping every scene.
+
+---
+
+## 2026-11-19 — Supplied art for every skill and stat card
+**Code changes:** `Assets/Art/UI/Skills/` (10 icons: shield, multishot, dash + `Stat_*` for Max Health, Move Speed, Attack Damage, Crit Damage, Crit Rate, Bullet Size, Bullet Speed), `Assets/ScriptableObjects/Skills/*.asset` and `Assets/ScriptableObjects/Upgrades/Active/*.asset` / `Stats/*.asset` (icons assigned), `Assets/Scripts/UI/SkillBarUI.cs` (HUD icon 80×80)
+**Docs updated:** `Docs/06-upgrades-and-skills.md`, `Docs/09-api-reference.md`, `Docs/10-project-structure.md`
+**Summary:** Every skill and stat upgrade now shows its own supplied artwork on both the HUD skill cards and the draft cards. Attack Damage/Crit Damage share the starburst and Bullet Size/Crit Rate share the slash art, since eight illustrations cover ten upgrades. `Resources/UI/StatDamage` remains only the fallback for upgrades generated at runtime.
+
+---
+
+## 2026-11-19 — Skill icons replace the letter glyphs
+**Code changes:** `Assets/Art/UI/Skills/Skill_Shield.png`, `Skill_Multishot.png`, `Skill_Dash.png` (new 256×256 icons + sprite metas), `Assets/ScriptableObjects/Skills/*.asset` (`icon` assigned), `Assets/ScriptableObjects/Upgrades/Active/*.asset` (same icons on the upgrade cards), `Assets/Scripts/UI/SkillBarUI.cs` (card icon now 94×94)
+**Docs updated:** `Docs/06-upgrades-and-skills.md`
+**Summary:** The HUD cards now show real skill art instead of the initial letter. The three icons live in one folder and are shared by the skill assets and their active upgrade assets, so the draft cards and the equipped-skill cards match; the letter remains only as a fallback for skills without an icon.
+
+---
+
+## 2026-11-19 — Skill HUD uses card UI
+**Code changes:** `Assets/Scripts/UI/SkillBarUI.cs` (rewritten as three 160×220 cards: rounded frame, header tab with the skill name, beige panel with icon/letter + `Level n`, bottom keybind badge, cross on empty slots, vertical cooldown shade; card layers built at runtime), `Assets/Scripts/UI/SkillUIUtility.cs` (`RoundedSprite(int radius)` 9-sliced rounded-rect sprite with cache + domain-reload reset), `Assets/Prefabs/UI/HUD.prefab` (SkillBar 512×220 at y=80, slots 160×220, new card colour fields)
+**Docs updated:** `Docs/06-upgrades-and-skills.md`, `Docs/09-api-reference.md`, `README.md`
+**Summary:** The skill HUD now matches the card mockup: each slot is a framed card with a name tab on top, an art/level panel, and a keybind badge on the bottom edge; empty slots show a dark crossed-out card. Layout is driven by `SkillBarUI` at runtime, so the authored `Slot_1..3` objects keep working without re-authoring the prefab.
+
+---
+
+## 2026-11-19 — Heal tint ping-pongs between two greens
+**Code changes:** `Assets/Scripts/Combat/HitParticles.cs` (new `HealTint(float time)` — `#5FE002` ↔ `#C4DBB4` ping-pong at `HealColorCycle=1` cycle/s; heal particles sample it at emission; the lifetime colour gradient override was removed so the sampled colour is exact), `Assets/Scripts/Combat/HealthPickup.cs` (pickup caches its `SpriteRenderer` and re-tints it from `HitParticles.HealTint(Time.time)` every frame)
+**Docs updated:** `Docs/05-combat-and-enemies.md`, `Docs/09-api-reference.md`
+**Summary:** Heal feedback now visibly changes colour instead of using a fixed palette. The drop and every sparkle it emits share one clock, so the sprite pulses `#5FE002` → `#C4DBB4` → back while the particles are born in whatever shade the pulse is passing through.
+
+---
+
+## 2026-11-19 — Heal colours form a siren gradient
+**Code changes:** `Assets/Scripts/Combat/HitParticles.cs` (per-particle heal tint is a random mix of saturated `(0.4, 1, 0.55, 0.9)` and pale `(0.78, 0.94, 0.82, 0.9)` green; the heal emitter's colour-over-lifetime now runs that same gradient instead of alpha only), `Assets/Scripts/Combat/HealthPickup.cs` (pickup tint `(0.35, 1, 0.55)` → low-saturation `(0.6, 0.92, 0.7)`)
+**Docs updated:** `Docs/05-combat-and-enemies.md`, `Docs/09-api-reference.md`
+**Summary:** Heal feedback no longer reads as one flat green. Each mote starts on a different point between a saturated siren green and a washed-out pale green and drifts toward the pale end as it fades, and the pickup sits at the pale end so the drop and the sparkles share one palette.
+
+---
+
+## 2026-11-19 — Heal pickup and heal sparkles use the heart sprite
+**Code changes:** `Assets/Scripts/Combat/HitParticles.cs` (the heal emitter loads `Resources/Particles/particle_heal`, assigns it to the material and spins particles ±360°/s with a random start angle; heal size 0.1 → 0.18), `Assets/Scripts/Combat/HealthPickup.cs` (pickup renders the same `Resources/Particles/particle_heal` sprite; the runtime-generated ring placeholder was deleted), `Assets/Resources/Particles/particle_heal.png` (new art + sprite import meta)
+**Docs updated:** `Docs/05-combat-and-enemies.md`, `Docs/09-api-reference.md`, `Docs/10-project-structure.md`
+**Summary:** The heal drop is no longer a generated white ring. The same green-tinted heart sprite is both the pickup and the particle texture, and the rising glints rotate as they drift so the effect reads as spinning motes instead of dots.
+
+---
+**Code changes:** `Assets/Scripts/UI/SkillSlotPickerUI.cs` (binds the authored `Title`, `Subtitle`, `Slot_1..3`, `Key_1..3` and `Back` children by name; the runtime builder now only runs as the fallback), `Assets/Editor/SkillSlotPickerPrefabSetup.cs` (new — **Tools > Roguelike Kit > Create Skill Slot Picker Prefab** builds `Assets/Prefabs/UI/SkillSlotPicker.prefab`, instances it inactive under every `Level_*` Canvas and wires `StageUpgradeUI.slotPicker`)
+**Docs updated:** `Docs/06-upgrades-and-skills.md`, `Docs/07-ui-systems.md`, `Docs/08-editor-tooling.md`, `Docs/09-api-reference.md`, `Docs/10-project-structure.md`, `Docs/11-extending-the-game.md`, `README.md`
+**Summary:** The equip/keybind modal is now authored UI like the HUD, so its layout, wording, font and colours can be edited in Prefab Mode. `SkillSlotPickerUI` still builds the same panel at runtime when a scene has no instance, so scenes the installer never touched keep working.
+
+---
+
+## 2026-11-19 — Boss screens are authored prefabs
+**Code changes:** `Assets/Scripts/Demo/BossEncounter.cs` (intro card, boss HP bar and victory screen are now instantiated from `Resources/Boss/BossIntro`, `BossHealthBar`, `BossVictory`; the victory button uses the prefab's own `GameFlowUI`; the runtime UI builders and `LoadMainMenu` were deleted), `Assets/Resources/Boss/BossIntro.prefab`, `BossHealthBar.prefab`, `BossVictory.prefab` (new)
+**Docs updated:** `Docs/01-overview.md`, `Docs/07-ui-systems.md`, `Docs/09-api-reference.md`, `Docs/10-project-structure.md`, `README.md`
+**Summary:** The final-boss UI is no longer generated in code, so its wording, layout, fonts and colours can be edited in Prefab Mode. `BossEncounter` still owns the flow (camera, fades, health binding, stats text) but instantiates the three prefabs and resolves `Fill`, `BossHealthValue`, `StatsBody`, `SkillsBody` and `Score` by child name; a missing prefab logs an error instead of throwing.
+
+---
+
+## 2026-11-19 — Tanker plays the Lele flipbook
+**Code changes:** `Assets/Prefabs/Enemies/EnemyTanker.prefab` (adds `EnemySpriteAnimator` with the Lele idle/walk/attack frames, white sprite tint, Lele idle as the editor preview sprite, `Visual` scale `1.25` → `0.35`)
+**Docs updated:** `Docs/05-combat-and-enemies.md`, `Docs/09-api-reference.md`, `Docs/10-project-structure.md`, `Docs/12-enemy-ai.md`
+**Summary:** The tanker no longer renders as a colour-tinted placeholder. It plays the Lele (catfish-with-hammer) art from `Assets/Art/Sprite/Enemy/Lele/`: idle loops while standing, walk while roaming/chasing, and a one-shot attack clip during the slam wind-up. Wiring follows the Cacing/Kelinci variants, so `EnemyBase.SetVisualState` drives it with no code change.
+
+---
+
+## 2026-11-19 — Temporary upgrade-card icon
+**Code changes:** `Assets/Scripts/Upgrades/UpgradeLibrary.cs` (both factory methods assign the `Resources/UI/StatDamage` sprite), `Assets/Resources/UI/StatDamage.png` (new starburst icon + import meta), all `Assets/ScriptableObjects/Upgrades/**` assets (icon guid swapped off `PlaceholderSquare`)
+**Docs updated:** `Docs/06-upgrades-and-skills.md`, `Docs/09-api-reference.md`, `Docs/10-project-structure.md`
+**Summary:** Upgrade cards no longer fall back to the placeholder square or show no icon. The authored starburst is now the stand-in art for every stat and skill card, loaded from `Resources/UI/StatDamage` for the runtime default pool and referenced directly by the serialized upgrade assets; each card can be given its own icon later.
+
+---
+
+## 2026-11-19 — Boss bullet size trimmed
+**Code changes:** `Assets/Scripts/Enemies/BossEnemy.cs` (`shotSize` 0.64 → 0.48)
+**Docs updated:** `Docs/09-api-reference.md`, `Docs/12-enemy-ai.md`, `Docs/DOCUMENTATION_CHANGELOG.md`
+**Summary:** The boss bullet is scaled to 75% of its previous size.
+
+---
+
+## 2026-11-19 — Boss bullet sprite swapped
+**Code changes:** `Assets/Resources/Boss/BossProjectile.png` (new plug-shaped bullet art), `Assets/Resources/Boss/BossProjectile.png.meta` (`spritePixelsToUnits` 273 → 151 to keep the drawn bullet 1 unit wide)
+**Docs updated:** `Docs/12-enemy-ai.md`, `Docs/DOCUMENTATION_CHANGELOG.md`
+**Summary:** The boss now fires the plain plug-shaped bullet instead of the flame-tailed one. The import scale was recomputed from the new image's opaque bounds so the bullet keeps the same on-screen size; no code changed.
+
+---
+
+## 2026-11-19 — Bigger boss bullet, no bullet-vs-bullet hits
+**Code changes:** `Assets/Scripts/Enemies/BossEnemy.cs` (`shotSize` 0.32 → 0.64), `Assets/Scripts/Player/Projectile.cs` (ignores `EnemyProjectile` colliders), `Assets/Scripts/Enemies/EnemyProjectile.cs` (ignores `Projectile` colliders)
+**Docs updated:** `Docs/04-gameplay-player.md`, `Docs/09-api-reference.md`, `Docs/12-enemy-ai.md`
+**Summary:** The boss bullet is twice as big and player and enemy shots now pass through each other instead of one stopping or fading on the other.
+
+---
+
+## 2026-11-19 — Boss bullet art
+**Code changes:** `Assets/Scripts/Enemies/EnemyShots.cs` (new `ShotSprite` loaded from `Resources/Boss/BossProjectile`, white tint for the art, pink square fallback, static-cache reset hook), `Assets/Resources/Boss/BossProjectile.png` (new bullet sprite + import meta)
+**Docs updated:** `Docs/09-api-reference.md`, `Docs/10-project-structure.md`, `Docs/12-enemy-ai.md`
+**Summary:** Boss shots now render the authored bullet art instead of a pink square. The sprite is loaded once from `Resources/Boss/BossProjectile` and the old square remains only as the missing-asset fallback; prefab minion projectiles are untouched.
+
+---
+
+## 2026-11-19 — Squeeze & stretch on every UI button
+**Code changes:** `Assets/Scripts/UI/UIButtonJuice.cs` (new), `Assets/Scripts/UI/SkillUIUtility.cs` (`CreateButton` attaches the juice)
+**Docs updated:** `Docs/07-ui-systems.md`, `Docs/09-api-reference.md`, `Docs/10-project-structure.md`
+**Summary:** Every `Button` now springs between idle, hover and press scales. Hover stretches it wider, holding the mouse down squashes it flat and the release overshoots back. The component auto-attaches to all scene buttons on scene load (including buttons inside inactive panels and level-to-level loads) and to runtime-built buttons in `CreateButton`, and it runs on unscaled time so paused menus still animate.
+
 ---
 
 ## 2026-11-19 — Pause options page and restart confirmation

@@ -10,31 +10,39 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 65227301122317061, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
       propertyPath: m_LocalScale.x
-      value: 1.25
+      value: 0.35
       objectReference: {fileID: 0}
     - target: {fileID: 65227301122317061, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
       propertyPath: m_LocalScale.y
-      value: 1.25
+      value: 0.35
       objectReference: {fileID: 0}
     - target: {fileID: 65227301122317061, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
       propertyPath: m_LocalScale.z
-      value: 1.25
+      value: 0.35
       objectReference: {fileID: 0}
     - target: {fileID: 119724959698525206, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
       propertyPath: m_AdditionalShaderChannelsFlag
       value: 25
       objectReference: {fileID: 0}
+    - target: {fileID: 2786015870044385657, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
+      propertyPath: m_Sprite
+      value: 
+      objectReference: {fileID: 1585917053005213071, guid: 12256d4022b83284595f79b2bdd4f975, type: 3}
     - target: {fileID: 1777941759380605872, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
       propertyPath: m_Radius
       value: 0.58
       objectReference: {fileID: 0}
     - target: {fileID: 2786015870044385657, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
       propertyPath: m_Color.g
-      value: 0.42
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2786015870044385657, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
       propertyPath: m_Color.r
-      value: 0.28
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2786015870044385657, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
+      propertyPath: m_Color.b
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3497211819676086869, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
       propertyPath: m_fontColor32.rgba
@@ -103,6 +111,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 9112791938334132313, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
       insertIndex: -1
       addedObject: {fileID: 4163502944270535601}
+    - targetCorrespondingSourceObject: {fileID: 9112791938334132313, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: -5742135901055887133}
   m_SourcePrefab: {fileID: 100100000, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
 --- !u!4 &3926249918535078897 stripped
 Transform:
@@ -172,3 +183,33 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 256
   slamSFX: {fileID: 0}
+--- !u!114 &-5742135901055887133
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5254662144620626093}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 095e2a60cbf60cee9df0d730169f3cae, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemySpriteAnimator
+  idleFrames:
+  - {fileID: 1585917053005213071, guid: 12256d4022b83284595f79b2bdd4f975, type: 3}
+  - {fileID: -5479147466416519662, guid: af78e4799065642468a3b2baad539f23, type: 3}
+  - {fileID: -4262480979730768918, guid: dd0b2366f9f99944899642d7b4bef3d0, type: 3}
+  - {fileID: -509599625052753507, guid: 3f927dd09351c5a46ab4c68b192c2f9d, type: 3}
+  walkFrames:
+  - {fileID: 3333254761949951694, guid: 1b846de92b48e9b47848b0ca9fe540bb, type: 3}
+  - {fileID: -5781783385214410200, guid: 1e77a7b935dc13848a587c11baff9ade, type: 3}
+  - {fileID: 3687824005749692170, guid: f5184b9dd9caf6b4f913e368ae65de66, type: 3}
+  - {fileID: 6722532575842317165, guid: fe8aa6673a21e0245853105ea40afcb1, type: 3}
+  attackFrames:
+  - {fileID: -2357624878394661565, guid: 1f20e7af007000b48aba51b350fdd9b1, type: 3}
+  - {fileID: -5791198558384404518, guid: 12831919fefe7d14380e618e95da0df7, type: 3}
+  - {fileID: -6956415246818424069, guid: 3cc9a43b3d09bff4786378a370190bc4, type: 3}
+  - {fileID: -305664940938469313, guid: bd8100df00aa6ce48b30278481cb834d, type: 3}
+  framesPerSecond: 12
+  walkSpeedThreshold: 0.15
+  targetRenderer: {fileID: 0}

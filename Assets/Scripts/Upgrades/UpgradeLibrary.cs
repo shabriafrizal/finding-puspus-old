@@ -13,6 +13,9 @@ public static class UpgradeLibrary
     /// <summary>Bump whenever the supported stat/skill set changes.</summary>
     public const int ContentVersion = 2;
 
+    /// <summary>Fallback art if a per-card icon is missing.</summary>
+    private const string FallbackIconPath = "UI/StatDamage";
+
     private static List<UpgradeData> defaults;
 
     public static void ResetCache()
@@ -72,6 +75,7 @@ public static class UpgradeLibrary
         upgrade.category = UpgradeCategory.Stat;
         upgrade.statType = stat;
         upgrade.percentBonus = percentBonus;
+        upgrade.icon = LoadIcon($"Stat_{stat}");
         return upgrade;
     }
 
@@ -83,7 +87,14 @@ public static class UpgradeLibrary
         upgrade.category = UpgradeCategory.Active;
         upgrade.abilityID = skill.type.ToString();
         upgrade.skill = skill;
+        upgrade.icon = skill.icon != null ? skill.icon : Resources.Load<Sprite>(FallbackIconPath);
         return upgrade;
+    }
+
+    private static Sprite LoadIcon(string name)
+    {
+        Sprite sprite = Resources.Load<Sprite>($"UI/Skills/{name}");
+        return sprite != null ? sprite : Resources.Load<Sprite>(FallbackIconPath);
     }
 
     private static bool IsSupported(UpgradeData upgrade)

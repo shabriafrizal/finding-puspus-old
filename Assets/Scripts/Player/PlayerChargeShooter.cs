@@ -27,9 +27,6 @@ public class PlayerChargeShooter : MonoBehaviour
     [SerializeField] private Transform firePoint;
     [SerializeField] private Projectile projectilePrefab;
 
-    [Header("Audio")]
-    [SerializeField] private AudioClip fireSFX;
-
     [Header("Multi Shot")]
     [SerializeField] private float multiShotSpread = 12f; // Total fan angle in degrees.
 
@@ -225,7 +222,7 @@ public class PlayerChargeShooter : MonoBehaviour
             movement.ApplyKnockback(-movement.AimDirection, knockbackDistance, knockbackDuration);
 
         if (AudioManager.Instance != null)
-            AudioManager.Instance.PlaySFX(fireSFX);
+            AudioManager.Instance.PlaySFX(AudioNames.Player_Attack);
 
         ammo = Mathf.Max(0, ammo - 1);
         OnAmmoChanged?.Invoke(ammo, MagazineSize);

@@ -8,8 +8,12 @@ using Object = UnityEngine.Object;
 /// <summary>
 /// Slot and keybind menu. When a new skill is picked it asks which slot the
 /// skill should go into (replacing whatever is there). Every slot's key can
-/// also be rebound: click a key button, then press the new key. Built at
-/// runtime so it works without an editor setup step.
+/// also be rebound: click a key button, then press the new key.
+///
+/// The layout is authored in Assets/Prefabs/UI/SkillSlotPicker.prefab (an
+/// inactive instance under the Canvas, like the HUD); this script only binds
+/// the children by name. Scenes without that instance still get the
+/// runtime-built panel, so the menu never goes missing.
 /// </summary>
 public class SkillSlotPickerUI : MonoBehaviour
 {
@@ -94,6 +98,10 @@ public class SkillSlotPickerUI : MonoBehaviour
 
         built = true;
 
+        if (BindAuthoredPanel())
+            return;
+
+        // Fallback: build the panel for scenes that have no authored instance.
         titleText = SkillUIUtility.CreateText(
             transform, "Title", "KEYBINDS", 46, Color.white, TextAlignmentOptions.Center,
             new Vector2(0.5f, 0.5f), new Vector2(0f, 300f), new Vector2(1200f, 60f), true);
@@ -133,6 +141,62 @@ public class SkillSlotPickerUI : MonoBehaviour
             transform, "Back", "BACK", new Vector2(0.5f, 0.5f),
             new Vector2(0f, -305f), new Vector2(200f, 56f), 22);
         back.onClick.AddListener(Close);
+    }
+
+    /// <summary>
+    /// Binds the authored prefab children by name. Returns false when any of
+    /// them is missing so the caller builds the panel instead.
+    /// </summary>
+    private bool BindAuthoredPanel()
+    {
+        TextMeshProUGUI title = FindChild<TextMeshProUGUI>(transform, "Title");
+        var slots = new Button[SkillSlotController.SlotCount];
+        var keys = new Button[SkillSlotController.SlotCount];
+
+        for (int i = 0; i < SkillSlotController.SlotCount; i++)
+        {
+            slots[i] = FindChild<Button>(transform, $"Slot_{i + 1}");
+            keys[i] = FindChild<Button>(transform, $"Key_{i + 1}");
+        }
+
+        bool complete = title != null;
+
+        for (int i = 0; i < SkillSlotController.SlotCount; i++)
+            complete &= slots[i] != null && keys[i] != null;
+
+        if (!complete)
+        {
+            if (title != null || slots[0] != null)
+                Debug.LogWarning("SkillSlotPicker: authored panel is incomplete, building it at runtime instead.");
+
+            return false;
+        }
+
+        titleText = title;
+        subtitleText = FindChild<TextMeshProUGUI>(transform, "Subtitle");
+
+        for (int i = 0; i < SkillSlotController.SlotCount; i++)
+        {
+            int index = i;
+            slotButtons[i] = slots[i];
+            keyButtons[i] = keys[i];
+            slotLabels[i] = slots[i].GetComponentInChildren<TextMeshProUGUI>();
+            keyLabels[i] = keys[i].GetComponentInChildren<TextMeshProUGUI>();
+            slots[i].onClick.AddListener(() => OnSlotClicked(index));
+            keys[i].onClick.AddListener(() => BeginListening(index));
+        }
+
+        Button back = FindChild<Button>(transform, "Back");
+        if (back != null)
+            back.onClick.AddListener(Close);
+
+        return true;
+    }
+
+    private static T FindChild<T>(Transform parent, string name) where T : Component
+    {
+        Transform child = parent.Find(name);
+        return child != null ? child.GetComponent<T>() : null;
     }
 
     public void Open(SkillData skill, Action onChosenCallback)

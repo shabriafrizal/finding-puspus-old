@@ -17,6 +17,14 @@ public enum BindingInputResult { None, Captured, Cancelled }
 public static class SkillUIUtility
 {
     private static Sprite whiteSprite;
+    private static readonly System.Collections.Generic.Dictionary<int, Sprite> roundedSprites = new System.Collections.Generic.Dictionary<int, Sprite>();
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics()
+    {
+        whiteSprite = null;
+        roundedSprites.Clear();
+    }
 
     public static Sprite WhiteSprite
     {
@@ -42,6 +50,53 @@ public static class SkillUIUtility
             return whiteSprite;
         }
     }
+
+    /// <summary>
+    /// White 9-sliced rounded rectangle with anti-aliased corners. Tint it with
+    /// Image.color; the sprite is cached per radius.
+    /// </summary>
+    public static Sprite RoundedSprite(int radius)
+    {
+        if (roundedSprites.TryGetValue(radius, out Sprite cached) && cached != null)
+            return cached;
+
+        int size = radius * 2 + 16;
+        float half = size * 0.5f;
+
+        Texture2D texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+        {
+            hideFlags = HideFlags.HideAndDontSave,
+            filterMode = FilterMode.Bilinear,
+            wrapMode = TextureWrapMode.Clamp
+        };
+
+        Color32[] pixels = new Color32[size * size];
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                // Signed distance to a rounded box; alpha fades over one pixel.
+                float px = Mathf.Abs(x + 0.5f - half) - half + radius;
+                float py = Mathf.Abs(y + 0.5f - half) - half + radius;
+                float outside = Mathf.Sqrt(Mathf.Max(px, 0f) * Mathf.Max(px, 0f) + Mathf.Max(py, 0f) * Mathf.Max(py, 0f));
+                float distance = outside + Mathf.Min(Mathf.Max(px, py), 0f) - radius;
+                byte alpha = (byte)(Mathf.Clamp01(0.5f - distance) * 255f);
+                pixels[y * size + x] = new Color32(255, 255, 255, alpha);
+            }
+        }
+
+        texture.SetPixels32(pixels);
+        texture.Apply();
+
+        float border = radius + 1f;
+        Sprite sprite = Sprite.Create(
+            texture, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), 100f, 0,
+            SpriteMeshType.FullRect, new Vector4(border, border, border, border));
+        sprite.hideFlags = HideFlags.HideAndDontSave;
+        roundedSprites[radius] = sprite;
+        return sprite;
+    }
+
 
     /// <summary>Short display name for a key, e.g. Digit1 -> "1".</summary>
     public static string KeyLabel(Key key)
@@ -313,6 +368,7 @@ public static class SkillUIUtility
         textRect.offsetMin = new Vector2(6f, 3f);
         textRect.offsetMax = new Vector2(-6f, -3f);
 
+        UIButtonJuice.Attach(button);
         return button;
     }
 }

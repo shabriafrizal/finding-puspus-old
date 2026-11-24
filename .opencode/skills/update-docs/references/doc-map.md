@@ -10,8 +10,9 @@ Maps every code area to the documents that describe it. When a file changes, upd
 | `Assets/Scripts/Core/Singleton.cs` | API, `02-architecture.md`, `03-core-systems.md` | Accessor/recovery semantics |
 | `Assets/Scripts/Core/JamBootstrapper.cs` | API, `02-architecture.md`, `03-core-systems.md`, `10-project-structure.md` | `[SYSTEMS]` name constant, boot-sequence diagram |
 | `Assets/Scripts/Core/SceneLoader.cs` | API, `03-core-systems.md`, `02-architecture.md` | Fade defaults (0.35/0.1), queue behavior |
-| `Assets/Scripts/Core/AudioManager.cs` | API, `03-core-systems.md` | Method signatures, pitch variance 0.08, mixer group names BGM/SFX |
-| `Assets/Scripts/Core/OptionsManager.cs` | API, `03-core-systems.md` | PlayerPrefs keys, DefaultVolume 0.8, MinVolume 0.0001, dB formula |
+| `Assets/Scripts/Core/AudioManager.cs` | API, `03-core-systems.md` | Method signatures, pool defaults (8), 3D distances (2/25), mixer group names BGM/SFX |
+| `Assets/Scripts/Core/AudioLibrarySO.cs`, `AudioNames.cs` | API, `03-core-systems.md`, `10-project-structure.md` | Entry names/count (33), per-entry defaults, asset path `Assets/Audio/AudioLibrary.asset` |
+| `Assets/Scripts/Core/OptionsManager.cs` | API, `03-core-systems.md` | PlayerPrefs keys, DefaultVolume 0.8, MinVolume 0, dB formula, mute flags |
 | `Assets/Scripts/Core/SpriteYSorter.cs` | API, `07-ui-systems.md`, `12-enemy-ai.md` | CharacterBaseOrder 100, ordersPerUnit 8, HUD orders (bars 200, alert 210, damage text 300, particles 190, bullets 180) |
 | `Assets/Scripts/Stats/*` | API, `06-upgrades-and-skills.md` | StatType members, additive formula |
 | `Assets/Scripts/Combat/*` | API, `05-combat-and-enemies.md` | Interface signatures, DamageMode members, enemy code sample |

@@ -8,7 +8,8 @@ what's missing and never overwrite values you already tuned.
 
 | Menu item | Class | What it does |
 | --- | --- | --- |
-| **Tools > Jam Starter Kit > Setup Project** | `JamStarterKitSetup.SetupAll` | Creates `GameMixer.mixer` (Master/BGM/SFX + exposed volumes), `Resources/[SYSTEMS].prefab` with all managers, the legacy demo level, build settings, and MainMenu wiring |
+| **Tools > Jam Starter Kit > Setup Project** | `JamStarterKitSetup.SetupAll` | Creates `GameMixer.mixer` (Master/BGM/SFX + exposed volumes), `Audio/AudioLibrary.asset` with the template sound entries, `Resources/[SYSTEMS].prefab` with all managers, the legacy demo level, build settings, and MainMenu wiring |
+| **Tools > Jam Starter Kit > Import Audio From Folder** | `AudioLibraryFolderImporter.Import` | Picks a folder inside `Assets`, then assigns each audio clip to the `AudioLibrary` entry with the same name (`Player_Hit.wav` → `Player_Hit`), `Music_Arena_Stage 1-4.mp3` → `Music_Arena_Stage1`…`4`, and `Enemy_Walk.wav` → `Melee_Walk`/`Range_Walk`/`Tank_Walk` where those are still empty. Overwrites that entry's clip; files with no matching entry are listed in the console |
 | **Tools > Jam Starter Kit > Wire Main Menu Buttons** | `JamStarterKitSetup.WireMainMenuFromMenu` | Re-wires Start/Quit to `GameFlowUI` (interactive: reports what changed) |
 | **Tools > Jam Starter Kit > Select [SYSTEMS] Prefab** | `JamStarterKitSetup.SelectSystemsPrefab` | Pings the prefab in the Project window |
 | **Tools > Roguelike Kit > Build Level 01 (Roguelike)** | `RoguelikeDemoBuilder.BuildFromMenu` → `BuildAll` | Creates projectile/player prefabs, upgrade assets, and the full Level_01 arena + UI. **Only builds the scene when Level_01 is missing** — delete the scene first for a clean regeneration |
@@ -20,23 +21,26 @@ what's missing and never overwrite values you already tuned.
 | **Tools > Roguelike Kit > Configure Enemy Layers In Level 01** | `EnemyAISetup.ConfigureLevelLayers` | Opens Level_01, puts every wall collider on `Obstacle` and the player instance on `Player`; saves only when something changed |
 | **Tools > Organize Level Scene** | `LevelSceneOrganizer.OrganizeLevelScene` | Regroups the open `Level_*` Hierarchy by responsibility (Environment / Gameplay / Cameras / UI Canvas / EventSystem), gives gameplay scripts their own objects (`StageController`, `LevelBootstrap`, `GoalZone`) and leaves UI on the Canvas. Single Undo step, safe to re-run; refuses to run in Prefab Mode or on non-level scenes |
 | **Tools > Roguelike Kit > Extract UI Prefabs** | `LevelUIPrefabSetup.ExtractUI` | Creates `Assets/Prefabs/UI/{HUD,PausePanel,GameOverPanel,UpgradePanel}.prefab`, gives each button-bearing panel a local `GameFlowUI`, and replaces the four panels in Level_00/Level_01 with prefab instances. Existing prefabs are reused; panels already instanced are skipped |
+| **Tools > Roguelike Kit > Create Skill Slot Picker Prefab** | `SkillSlotPickerPrefabSetup.Create` | Creates `Assets/Prefabs/UI/SkillSlotPicker.prefab` from the runtime menu layout (generated sprite swapped for the builtin UI sprite), then reuses or places an inactive prefab instance under every `Level_*` Canvas and wires it to `StageUpgradeUI.slotPicker`. Existing prefab and instances are reused |
 
 All menu actions refuse to run while entering Play Mode.
 
 ## Auto-setup
 
 `JamAutoSetup` (`[InitializeOnLoad]`, inside `JamStarterKitSetup.cs`) runs once per
-editor session via `EditorApplication.delayCall`. When `[SYSTEMS].prefab`, the mixer or
-Level_01 is missing, it calls `SetupAll()` automatically. Skipped in batch mode, while
-compiling/updating, or when entering Play Mode; guarded by a `SessionState` key.
+editor session via `EditorApplication.delayCall`. When `[SYSTEMS].prefab`, the mixer, the
+audio library or Level_01 is missing, it calls `SetupAll()` automatically. Skipped in batch
+mode, while compiling/updating, or when entering Play Mode; guarded by a `SessionState` key.
 
 ## Builders
 
 ### JamStarterKitSetup (internal static)
 
-Public surface: path constants (`SystemsPrefabPath`, `MixerPath`, `MainMenuScenePath`,
-`LevelScenePath`, `PlayerPrefabPath`), `NeedsSetup()`, and the three menu methods above.
-Scene names are hard-coded: `MainMenu`, `Level_01`.
+Public surface: path constants (`SystemsPrefabPath`, `MixerPath`, `AudioLibraryPath`,
+`MainMenuScenePath`, `LevelScenePath`, `PlayerPrefabPath`), `NeedsSetup()`, and the three menu
+methods above. `CreateOrLoadAudioLibrary()` creates the asset with template entries, or adds
+missing names to an existing one without touching assigned clips. Scene names are hard-coded:
+`MainMenu`, `Level_01`.
 
 ### RoguelikeDemoBuilder (internal static)
 
@@ -103,6 +107,24 @@ the four panel prefabs with `PrefabUtility.SaveAsPrefabAssetAndConnect`. After c
 `SceneUIManager` and `StageUpgradeUI` on the Canvas point at the prefab instances, and the
 panel prefabs each own their `GameFlowUI`. Re-running is safe: existing prefab assets are
 never overwritten and already-instanced panels are skipped.
+
+### SkillSlotPickerPrefabSetup (public static)
+
+`Create()` — see table. Builds the equip/keybind menu once with
+`SkillSlotPickerUI.EnsureFor` inside a temporary scene, swaps `SkillUIUtility`'s generated
+white sprite for the builtin `UISprite` (so the prefab references a real asset), and saves
+`Assets/Prefabs/UI/SkillSlotPicker.prefab`. Each `Level_*` scene then gets an inactive
+prefab instance under `Canvas` (last sibling) and a `StageUpgradeUI.slotPicker` reference.
+The prefab is never overwritten afterwards — edit it in Prefab Mode; the runtime builder
+stays as the fallback for scenes without an instance.
+
+### AudioLibraryFolderImporter (public static)
+
+`Import()` — see table. Needs `Assets/Audio/AudioLibrary.asset` (run **Setup Project** first).
+Matching is exact and case-sensitive against `AudioLibrarySO` entry names, with two extra
+patterns: `Prefix 1-4` expands to `Prefix1`…`Prefix4`, and `Enemy_X` fills the Melee/Range/Tank
+`X` entries that have no clip. Generic `Enemy_` clips run last, so they never replace a clip
+that a specific file already assigned.
 
 ## JamSetupUtils (internal static)
 

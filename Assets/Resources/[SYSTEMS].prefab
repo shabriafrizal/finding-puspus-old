@@ -234,8 +234,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6fb29abbd0696ca4e959621d7a4eb00a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AudioManager
+  library: {fileID: 11400000, guid: b08f119931b240a4fad2b9980a1c4f11, type: 2}
   bgmSource: {fileID: 4333453861358244337}
-  sfxSource: {fileID: 1126743737270715664}
+  bgmSourceB: {fileID: 0}
+  sfxPoolSize: 8
+  sfxMinDistance: 2
+  sfxMaxDistance: 25
   mixer: {fileID: 24100000, guid: e059cfea258e2274f9fa80a1b39316ae, type: 2}
 --- !u!114 &5896002745006039161
 MonoBehaviour:

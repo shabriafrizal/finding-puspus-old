@@ -11,9 +11,9 @@ using UnityEngine;
 /// </summary>
 public class EnemyMelee : EnemyBase
 {
-    [Header("Melee")]
-    [Tooltip("Optional swing sound. Played only when an attack actually connects.")]
-    [SerializeField] private AudioClip attackSFX;
+    protected override string AttackSound => AudioNames.Melee_Attack;
+    protected override string HitSound => AudioNames.Melee_Hit;
+    protected override string DeathSound => AudioNames.Melee_Die;
 
     /// <summary>
     /// Deals one hit to the cached player damageable. The base class has already
@@ -50,7 +50,8 @@ public class EnemyMelee : EnemyBase
 
         DealDamage(damageable, Stats.AttackDamage, ToTargetDirection());
 
-        if (AudioManager.Instance != null && attackSFX != null)
-            AudioManager.Instance.PlaySFX(attackSFX);
+        // Sound plays only when the hit connects, so a whiffed swing stays silent.
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.PlaySFX(AttackSound);
     }
 }

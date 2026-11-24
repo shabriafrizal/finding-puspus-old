@@ -15,7 +15,6 @@ public class PlayerHealth : MonoBehaviour
     [SerializeField] private float invulnerabilityDuration = 0.6f;
 
     [Header("Audio")]
-    [SerializeField] private AudioClip hurtSFX;
     [SerializeField] private AudioClip deathSFX;
 
     public int CurrentHealth { get; private set; }
@@ -54,7 +53,7 @@ public class PlayerHealth : MonoBehaviour
         OnHealthChanged?.Invoke(CurrentHealth, maxHealth);
 
         if (AudioManager.Instance != null)
-            AudioManager.Instance.PlaySFX(hurtSFX);
+            AudioManager.Instance.PlaySFX(AudioNames.Player_Hit);
 
         if (CurrentHealth == 0)
             Die();

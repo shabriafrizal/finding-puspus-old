@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UpgradeData
   upgradeName: +10% Attack Damage
   description: All charge tiers deal 10% more damage.
-  icon: {fileID: 21300000, guid: 6a324d9588211584aa84e6b9e51543d6, type: 3}
+  icon: {fileID: 21300000, guid: 9b9b6c4b4c8b40d8a1ff1e4ef6c75915, type: 3}
   category: 0
   statType: 1
   percentBonus: 0.1

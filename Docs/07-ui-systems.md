@@ -53,7 +53,8 @@ per-menu scripts:
 
 ### OptionsUI
 
-Binds three sliders + fullscreen toggle to `OptionsManager`. Refreshes from saved values
+Binds three sliders, three optional mute toggles (`masterMuteToggle`, `bgmMuteToggle`,
+`sfxMuteToggle`) and the fullscreen toggle to `OptionsManager`. Refreshes from saved values
 in `OnEnable` (`SetValueWithoutNotify`), applies-and-stores on every change, removes
 listeners in `OnDisable`. Optional `panelRoot` with `Show()` / `Hide()` / `TogglePanel()`.
 
@@ -73,27 +74,32 @@ options page and the restart confirmation (so reopening pause always starts clea
 
 ### BossEncounter (final level)
 
-`Assets/Scripts/Demo/BossEncounter.cs` builds the final-fight UI entirely at runtime on the
-HUD canvas, so `Level_10` needs no authored panels:
+`Assets/Scripts/Demo/BossEncounter.cs` drives the final fight in `Level_10` and loads its
+three screens from authored prefabs under `Assets/Resources/Boss/`, instantiated on the HUD
+canvas. Edit those prefabs in Prefab Mode to change wording, layout, fonts or colours:
 
-- **Intro cutscene** — the player's movement/shooter/skills are disabled (the clock keeps
-  running so Cinemachine can move), the aim-camera target is parked on the boss and the CM
-  lens zooms from the normal ortho size to `closeUpOrthographicSize` (3.2) over 1 s. Black
-  letterbox bars and a 50% shade frame the `BOSS` / `THE WARDEN` /
-  `GUARDIAN OF PUSPUS` title, which fades in, holds 1.6 s and fades out. The camera then
-  pulls back to the player over 0.8 s and controls are restored.
-- **Boss HUD bar** — after the cutscene a 1000×64 bar is pinned to the top centre of the
-  canvas with the boss name and a filled red bar plus `current / max` text, bound to
+- `BossIntro.prefab` — **intro cutscene**. The player's movement/shooter/skills are disabled
+  (the clock keeps running so Cinemachine can move), the aim-camera target is parked on the
+  boss and the CM lens zooms from the normal ortho size to `closeUpOrthographicSize` (3.2)
+  over 1 s. The prefab supplies the black letterbox bars, the 50% shade and the `BOSS` /
+  `THE WARDEN` / `GUARDIAN OF PUSPUS` title (`BossLabel` / `BossName` / `BossTitle`); the
+  script fades its root `CanvasGroup` in, holds 1.6 s and fades out. The camera then pulls
+  back to the player over 0.8 s and controls are restored.
+- `BossHealthBar.prefab` — **boss HUD bar**, pinned to the top centre (1000×64) with the boss
+  name (`BossNameLabel`), a red `Fill` image and `current / max` text (`BossHealthValue`).
+  The script resolves `Fill` and `BossHealthValue` by name and drives them from
   `EnemyBase.HealthChanged`. It is hidden when the victory screen appears and exists only
   because `BossEncounter` runs in `Level_10`.
-- **Victory screen** — on the boss `Died` event it freezes time, calls
-  `GameManager.TriggerVictory()`, then builds a full-screen panel with the run stats
-  (`PlayerStats` getters), the three skill slots with their bound keys and levels, and
-  score/time. Its **MAIN MENU** button calls `GameManager.GoToMainMenu("MainMenu")`.
+- `BossVictory.prefab` — **victory screen**. On the boss `Died` event the script freezes
+  time, calls `GameManager.TriggerVictory()`, then fills `StatsBody` (run stats from
+  `PlayerStats`), `SkillsBody` (the three skill slots with bound keys and levels) and
+  `Score` (score/time). The prefab's **MAIN MENU** button carries its own `GameFlowUI`
+  (`LoadMainMenu`) and returns to `MainMenu`.
 
-The intro and victory overlays are last-sibling children of the canvas returned by
-`SkillUIUtility.GetOrCreateCanvas()`; the intro uses unscaled-time coroutines and the
-victory screen owns `Time.timeScale = 0`, like the other modal screens.
+The intro and victory prefabs are instantiated as last-sibling children of the canvas
+returned by `SkillUIUtility.GetOrCreateCanvas()`; the intro uses unscaled-time coroutines
+and the victory screen owns `Time.timeScale = 0`, like the other modal screens. If a prefab
+is missing, `BossEncounter` logs an error and skips that screen instead of throwing.
 
 ## HUD elements
 
@@ -106,7 +112,8 @@ Health text + fill bar. `PlayerStatsUI` listens to one `PlayerStats` instance
 ### ChargeBarUI
 
 Mounted on the player prefab's world-space `Canvas` (`ChargingBar`), so the bar floats with
-the player; the HUD copy is deactivated. Listens to `PlayerChargeShooter.OnChargeProgress`:
+the player; the HUD copy is deactivated. The canvas sorts at 900, above every
+`SpriteRenderer` (character band tops out at 164; sprites use at most 191). Listens to `PlayerChargeShooter.OnChargeProgress`:
 fill amount = progress (min 0.02 while charging, 0 when idle) in the image's own (white)
 color. Starts hidden, fades in while charging and fades back out over 0.35 s on release
 (a `CanvasGroup` is added at runtime when missing).
@@ -136,11 +143,14 @@ to report the picked data.
 
 `SkillBarUI`, `SkillSlotPickerUI` and `SkillUIUtility` are documented with the skill
 system in [06 — Upgrades & Skills](06-upgrades-and-skills.md#skill-ui). Key point for UI
-architecture: the skill bar is a scene object under `HUD` that binds its children in
-`Awake`, while `SkillSlotPickerUI` is built **at runtime** (`EnsureFor`) on a screen-space
-canvas found or created by `SkillUIUtility.GetOrCreateCanvas()` (which also guarantees an
-`EventSystem` with `InputSystemUIInputModule`), so menus work on scenes the editor
-installer never touched. Canvas choice prefers the overlay that owns `HUD`, else the
+architecture: both are prefab-authored scene objects — the skill bar is `SkillBar` under
+`HUD`, the equip/keybind menu is `Assets/Prefabs/UI/SkillSlotPicker.prefab`, instanced
+inactive under each `Level_*` Canvas by **Tools > Roguelike Kit > Create Skill Slot Picker
+Prefab** — and both bind their children by name in `Awake`. Only when that hierarchy is
+missing does `SkillSlotPickerUI.EnsureFor` build the menu on a screen-space canvas found or
+created by `SkillUIUtility.GetOrCreateCanvas()` (which also guarantees an `EventSystem` with
+`InputSystemUIInputModule`), so menus work on scenes the editor installer never touched.
+Canvas choice prefers the overlay that owns `HUD`, else the
 lowest `sortingOrder`, so the persistent `[SYSTEMS]` fade canvas (sorting 1000) is never
 used — anything parented there would inherit its fade-to-zero `CanvasGroup`.
 
@@ -156,6 +166,16 @@ used — anything parented there would inherit its fade-to-zero `CanvasGroup`.
   the arena's Y range, so characters overlap by height instead of a fixed order. The
   player's gun sorts one order above the body. See
   [09 — API reference](09-api-reference.md) and [12 — Enemy AI](12-enemy-ai.md).
+
+## Button juice (UIButtonJuice)
+
+Every `UnityEngine.UI.Button` gets a squeeze-and-stretch spring at runtime — no per-scene
+wiring: `UIButtonJuice` scans the loaded scenes after the first scene load and on every
+`SceneManager.sceneLoaded` (inactive panels included), and `SkillUIUtility.CreateButton`
+attaches it to buttons built at runtime. Hovering stretches the button wider, holding it
+down squashes it, and the spring overshoots on release. It reads `Time.unscaledDeltaTime`,
+so the pause, options and upgrade menus animate while `timeScale == 0`, and it resets to
+its authored scale in `OnDisable` so hidden panels never keep a distorted button.
 
 ## UI conventions
 

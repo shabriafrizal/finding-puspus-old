@@ -53,8 +53,8 @@ The in-scene pause menu (`PausePanel`) pauses with `Time.timeScale = 0`, hides t
 offers:
 
 - **Resume** (or `Esc` again)
-- **Options** — master / music / SFX sliders, a fullscreen toggle and the **SKILL KEYBINDS**
-  column, all authored in `Assets/Prefabs/UI/PausePanel.prefab`
+- **Options** - master / music / SFX sliders and mute toggles, a fullscreen toggle and the
+  **SKILL KEYBINDS** column, all authored in `Assets/Prefabs/UI/PausePanel.prefab`
 - **Restart Run** — opens a confirmation dialog, then starts a fresh run from **Level_00**
   (run progress, upgrades and skills are reset)
 - **Main Menu**
@@ -116,8 +116,8 @@ nested `Environment / Gameplay / Cameras / UI Canvas` grouping, run
 **Tools > Organize Level Scene** on the open level. The operation is executable in edit
 mode, is a single Undo step (`Ctrl+Z`), and can be run repeatedly.
 
-`Level_10` uses the same layout minus the enemies: `BossEncounter` is created at runtime, and
-its cutscene/victory panels are built on the Canvas instead of being authored.
+`Level_10` uses the same layout minus the enemies: `BossEncounter` is created at runtime and
+instances its cutscene/HUD/victory prefabs from `Resources/Boss/` on the Canvas.
 
 ## What is implemented
 
@@ -125,14 +125,16 @@ its cutscene/victory panels are built on the Canvas instead of being authored.
 Assets/
 ├── Art/PlaceholderSquare.png        1×1 m white sprite used by the demos
 ├── Audio/GameMixer.mixer            Master / BGM / SFX groups + exposed volumes
+├── Audio/AudioLibrary.asset         Named SFX/music catalogue (33 template entries)
 ├── Editor/
-│   ├── JamStarterKitSetup.cs        Managers, mixer, MainMenu wiring
+│   ├── JamStarterKitSetup.cs        Managers, mixer, audio library, MainMenu wiring
 │   ├── JamDemoSceneBuilder.cs       Legacy platformer scene generator
 │   ├── RoguelikeDemoBuilder.cs      Level_01 / roguelike prefabs + upgrades
 │   ├── EnemyAISetup.cs              Enemy layers, stats assets + prefab variants
 │   ├── AimCameraSetup.cs            Cinemachine follow rig installer (aim camera)
 │   ├── LevelSceneOrganizer.cs       Regroups a Level_* Hierarchy by responsibility
 │   ├── LevelUIPrefabSetup.cs        Extracts the four UI panels into prefabs
+│   ├── AudioLibraryFolderImporter.cs  Assigns audio clips from a folder to library entries
 │   └── JamSetupUtils.cs             UI/asset/serialization helpers
 ├── Prefabs/
 │   ├── Enemies/
@@ -153,6 +155,9 @@ Assets/
 │   ├── [SYSTEMS].prefab             Persistent managers (must stay in Resources)
 │   ├── Boss/BossMinionCatalog.asset Prefab list the final boss summons from
 │   ├── Boss/BossVisual.prefab       Kura Kura flipbook used by the final boss
+│   ├── Boss/BossIntro.prefab        Title-card cutscene overlay (editable prefab)
+│   ├── Boss/BossHealthBar.prefab    Boss HUD health bar (editable prefab)
+│   ├── Boss/BossVictory.prefab      Victory summary screen (editable prefab)
 │   └── Skills/                      SkillData assets (Skill_Dash, ...)
 ├── Scenes/
 │   ├── MainMenu.unity               Start / Quit wired to GameFlowUI
@@ -172,8 +177,10 @@ Assets/
 │   │   ├── GameManager.cs           State machine, score, pause, scene flow
 │   │   ├── RunState.cs              Run-wide stat bonuses + skill loadout (survives level loads)
 │   │   ├── SceneLoader.cs           Async load + unscaled fade
-│   │   ├── AudioManager.cs          Looping BGM + pitch-randomized SFX
-│   │   ├── OptionsManager.cs        PlayerPrefs + AudioMixer dB conversion
+│   │   ├── AudioManager.cs          Library-driven SFX pool + crossfading music
+│   │   ├── AudioLibrarySO.cs        Named sound entries with O(1) runtime lookup
+│   │   ├── AudioNames.cs            Compile-time sound name constants
+│   │   ├── OptionsManager.cs        PlayerPrefs volumes/mutes + AudioMixer dB conversion
 │   │   └── SpriteYSorter.cs         Y-based sprite depth order for characters
 │   ├── UI/
 │   │   ├── SceneUIManager.cs        Toggles HUD / Pause / GameOver / Victory
@@ -296,9 +303,10 @@ the screen automatically when the last target dies, then unlocks the level's `Go
 
 ### Active skills, HUD and keybinds
 
-Three skill slots, bound to `1`, `2`, `3` by default. The HUD shows three 150×150 icons at bottom
-center, with the skill name and level/status (`READY`, cooldown, `ACTIVE`) just above each icon and
-a cooldown fill over it.
+Three skill slots, bound to `1`, `2`, `3` by default. The HUD shows three cards: a dark frame
+with the skill name on a top tab, the icon (or initial letter) and `Level n` on a beige panel, and
+the keybind on a small badge under the card. Empty slots show a dark crossed-out card; a vertical
+shade drains over the panel during cooldown, and active skills tint the panel (`ACTIVE x.xs`).
 
 - **New skill**: the upgrade card opens the *Equip Skill* menu. Choose a slot and the skill is
   assigned to that slot/key. A filled slot is replaced and its level is lost.
@@ -322,8 +330,9 @@ resolution), `SkillSlotController` (slots, bindings, cooldowns, effects), `Skill
 mouse button / wheel binding), `SkillBarUI` (HUD), `SkillSlotPickerUI` (equip/keybind menu),
 `PlayerStats.ShieldCharges` / `MultiShotCount`.
 
-> The HUD, menu, slots and default assets are also created at runtime if the editor installer was
-> never run, so pressing Play on a level scene always works.
+> The skill menu is authored as `Assets/Prefabs/UI/SkillSlotPicker.prefab` but builds itself at
+> runtime when a scene has no instance; slots and default assets fall back the same way, so
+> pressing Play on a level scene always works.
 
 ### Damage
 
@@ -389,15 +398,16 @@ the scene needs no extra objects:
   random **prefab** minions (the shipped `EnemyMelee`, `EnemyRanged` or `EnemyTanker`, up to
   4 alive) through `Resources/Boss/BossMinionCatalog.asset`.
 - The intro pans the Cinemachine camera in for a close-up of the boss under a letterboxed
-  title card. Player controls are locked during the card, then the camera pulls back and the
-  boss stays idle for another beat before the fight begins.
+  title card (`Resources/Boss/BossIntro.prefab`). Player controls are locked during the card,
+  then the camera pulls back and the boss stays idle for another beat before the fight begins.
 - Its idle / walk / attack clips come from the Kura Kura art: it idles during the breather,
   walks while orbiting and plays the 3-frame attack clip when it fires.
-- A huge boss health bar is pinned to the top of the HUD for this level only, with the name
-  and `current / max` HP.
-- Killing it freezes time, triggers `Victory`, and shows the **VICTORY** summary: max health,
-  damage, speed, bullet and crit stats, the three skill slots with levels and keybinds, plus
-  score and elapsed time. **MAIN MENU** loads `MainMenu`.
+- A huge boss health bar (`Resources/Boss/BossHealthBar.prefab`) is pinned to the top of the
+  HUD for this level only, with the name and `current / max` HP.
+- Killing it freezes time, triggers `Victory`, and shows the **VICTORY** summary
+  (`Resources/Boss/BossVictory.prefab`): max health, damage, speed, bullet and crit stats, the
+  three skill slots with levels and keybinds, plus score and elapsed time. **MAIN MENU** loads
+  `MainMenu`. Edit those three prefabs in Prefab Mode to change the boss screens.
 
 `StageController` runs with `RewardOnClear = false` on this level, so the boss clear never
 opens the upgrade draft.
@@ -416,9 +426,10 @@ GameManager.Instance.LoadLevel("Level_01");   // keeps Playing
 SceneLoader.Instance.LoadScene("Level_02");
 SceneLoader.Instance.ReloadCurrentScene();
 
-// Audio (uses the generated mixer automatically)
-AudioManager.Instance.PlayBGM(musicClip);
-AudioManager.Instance.PlaySFX(hitClip);
+// Audio (names resolve from Assets/Audio/AudioLibrary.asset)
+AudioManager.Instance.PlaySFX(AudioNames.Player_Hit);
+AudioManager.Instance.PlayMusic(AudioNames.Music_Lobby);
+AudioManager.Instance.StopMusic();
 
 // Options (0..1 sliders, stored in PlayerPrefs)
 OptionsManager.Instance.SetMasterVolume(0.7f);

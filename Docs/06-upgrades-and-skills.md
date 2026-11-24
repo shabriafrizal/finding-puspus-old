@@ -61,7 +61,9 @@ Pure data, shared by the runtime fallback pool and the editor installer:
 - `GetDefaults()` rebuilds the pool if any cached entry was destroyed (no-domain-reload
   safety).
 - `CreateStatUpgrade(...)` / `CreateSkillUpgrade(skill)` create runtime instances
-  (also used by the installer to author real assets).
+  (also used by the installer to author real assets). Both assign the
+  `Resources/UI/StatDamage` fallback sprite; the authored upgrade and skill assets
+  carry their own icons from `Assets/Resources/UI/Skills/`.
 
 ## The draft flow (`StageUpgradeUI`)
 
@@ -158,8 +160,10 @@ with `IsEmpty / IsReady / IsActive`.
 - **Activation** — `TryActivate(index)` when ready: starts the cooldown, then by type:
   - *Dash* → `movement.Dash(input.Move, distance, duration)` (aim direction when still).
   - *Bubble Shield* → `stats.SetShieldCharges(value)`, runs the duration timer, shows a
-    bubble sprite child. A blocked hit consumes one charge; at 0 charges the effect ends
-    early (via `PlayerStats.OnShieldBlocked`).
+    bubble sprite child using `Resources/UI/ShieldBubble.png` (tinted by `shieldColor`,
+    scaled by `shieldScale`, sorting order 175; a plain white square is the fallback if
+    the sprite is missing). A blocked hit consumes one charge; at 0 charges the effect
+    ends early (via `PlayerStats.OnShieldBlocked`).
   - *Multi Shot* → `stats.SetMultiShotCount(value)`, runs the duration timer.
 - **Timers** tick in `Update` and freeze with `Time.timeScale = 0`. `EndEffect` cleans up
   shields/multishot when the active timer expires or the slot is cleared.
@@ -167,17 +171,27 @@ with `IsEmpty / IsReady / IsActive`.
   any other slot), `UpgradeSkill` (+1, clamped), `ClearSlot`, `FindSlot`, `IsOwned`,
   `GetLevel`, `CanUpgrade`.
 - **HUD** — the scene's `SkillBar` object carries `SkillBarUI`, which binds to the player's
-  `SkillSlotController` at `Awake`.
+  `SkillSlotController`. The controller may be added later by `StageUpgradeUI`, so the bar
+  retries the lookup every 0.25 s until it finds it.
 
 ### Skill UI
 
-- **`SkillBarUI`** - bottom-center HUD strip authored in the level scenes (`SkillBar` under `HUD`):
-  three 150×150 icons (`Slot_1..3`, 24 px gap, anchored at y=200). `Awake` binds the
-  `Icon`, `Glyph`, `Cooldown`, `Key`, `Name` and `Status` children by name; the strip is no
-  longer built at runtime. Each icon shows the slot binding badge (`1`, `RMB`,
-  `W↑`, …), a vertical cooldown fill, and — just above the icon — the skill name plus
-  `Lv n/max` and `READY` / cooldown seconds / `ACTIVE x.x s`. Empty slots show `EMPTY`;
-  skills without a sprite show an initial-letter glyph.
+- **`SkillBarUI`** - card-style HUD bar authored in the level scenes (`SkillBar` under `HUD`):
+  three 160×220 cards (`Slot_1..3`, 174 px apart, anchored at y=80). `Awake` binds the
+  `Icon`, `Glyph`, `Cooldown`, `Key`, `Name` and `Status` children by name, hides
+  `KeyBacking`, then builds the card skin at runtime: dark frame, top header tab with the
+  skill name, beige panel with the icon (or initial-letter glyph when `SkillData.icon` is
+  empty) and `Level n`, plus a bottom keybind badge (`1`, `RMB`, `W↑`, …) hidden on empty
+  slots. All icon art lives in `Assets/Resources/UI/Skills/`: actives use `Skill_Shield`,
+  `Skill_Multishot`, `Skill_Dash`; stats use `Stat_MaxHealth`, `Stat_MoveSpeed`,
+  `Stat_AttackDamage`, `Stat_CritDamage`, `Stat_CritRate`, `Stat_BulletSize` and
+  `Stat_BulletSpeed` (Attack Damage/Crit Damage and Bullet Size/Crit Rate share the
+  starburst and slash art). Each icon is assigned on `SkillData` (HUD) and on its
+  `UpgradeData` (draft card), so both views match; `UpgradeLibrary` loads the same
+  sprites for upgrades it builds at runtime. The skill assets live in
+  `Assets/Resources/Skills/`, which is what `SkillLibrary` loads. Empty slots show a dark
+  panel and a cross. A vertical shade drains over the panel during cooldown; active skills
+  tint the panel and read `ACTIVE x.x s` on the level line.
 - **Keybinds** — rebound from the pause/options panel (`OptionsUI` builds a **SKILL
   KEYBINDS** column at runtime: slot name + binding button). Click a binding button, then
   press a key, mouse button or wheel direction; `Esc` cancels while pause input is locked.
@@ -185,6 +199,10 @@ with `IsEmpty / IsReady / IsActive`.
 - **`SkillSlotPickerUI`** — full-screen modal. *Equip mode* (a new skill is waiting):
   click a slot to assign. *Keybind mode*: click a slot or its binding button, then press the
   new key, mouse button or wheel direction (`Esc` cancels the listen, or closes the menu).
-  Pauses the game and locks pause input like the draft screen. Both are built entirely at
-  runtime through `SkillUIUtility` (canvas, buttons, texts, event system, white sprite,
-  `KeyLabel` / `BindingLabel` formatting like `Digit1 → "1"`).
+  Pauses the game and locks pause input like the draft screen. The layout is authored in
+  `Assets/Prefabs/UI/SkillSlotPicker.prefab` (inactive instance under the Canvas, created by
+  **Tools > Roguelike Kit > Create Skill Slot Picker Prefab**): `Title`, `Subtitle`,
+  `Slot_1..3` (name + level), `Key_1..3`, `Hint` and `Back`. The script binds those children
+  by name; only when they are missing does it build the same panel through `SkillUIUtility`
+  (canvas, buttons, texts, event system, white sprite, `KeyLabel` / `BindingLabel` formatting
+  like `Digit1 → "1"`).

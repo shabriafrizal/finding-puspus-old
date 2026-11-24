@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SkillData
   skillName: Bubble Shield
   description: A bubble covers the next hit that would damage you.
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 99dc718750ea4af0bec023f53701f4d3, type: 3}
   type: 1
   maxLevel: 3
   baseCooldown: 20

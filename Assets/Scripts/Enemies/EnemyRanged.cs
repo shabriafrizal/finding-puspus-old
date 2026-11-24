@@ -40,7 +40,9 @@ public class EnemyRanged : EnemyBase
     [Tooltip("Layers the fired projectile may hit (usually Player + Obstacle). Leave empty to hit everything except enemies.")]
     [SerializeField] private LayerMask projectileHitMask;
 
-    [SerializeField] private AudioClip fireSFX;
+    protected override string AttackSound => AudioNames.Range_Attack;
+    protected override string HitSound => AudioNames.Range_Hit;
+    protected override string DeathSound => AudioNames.Range_Die;
 
     private bool warnedMissingProjectile;
 
@@ -152,8 +154,8 @@ public class EnemyRanged : EnemyBase
             gameObject,
             projectileHitMask);
 
-        if (AudioManager.Instance != null && fireSFX != null)
-            AudioManager.Instance.PlaySFX(fireSFX);
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.PlaySFX(AttackSound);
     }
 
     /// <summary>True when the player is inside range and no obstacle blocks the shot.</summary>

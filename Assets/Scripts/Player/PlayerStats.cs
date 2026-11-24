@@ -40,7 +40,6 @@ public class PlayerStats : MonoBehaviour, IDamageable, IDamageableWithInfo
     [SerializeField] private float healthPerKill = 10f;
 
     [Header("Audio")]
-    [SerializeField] private AudioClip hurtSFX;
     [SerializeField] private AudioClip deathSFX;
 
     private readonly StatBlock bonuses = new StatBlock();
@@ -200,7 +199,7 @@ public class PlayerStats : MonoBehaviour, IDamageable, IDamageableWithInfo
             visualState.Flash();
 
         if (AudioManager.Instance != null)
-            AudioManager.Instance.PlaySFX(hurtSFX);
+            AudioManager.Instance.PlaySFX(AudioNames.Player_Hit);
 
         if (IsDead)
         {

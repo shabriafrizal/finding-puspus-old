@@ -48,15 +48,35 @@ skill slots (skill, level, keybinds). `GameManager.StartNewGame` resets it, and
 ### `class AudioManager : Singleton<AudioManager>`
 | Kind | Member |
 | --- | --- |
-| Methods | `PlayBGM(AudioClip clip, bool loop = true, bool restartIfSame = false)` · `StopBGM()` · `PlaySFX(AudioClip clip, float volume = 1f, float pitchVariance = 0.08f)` · `PlaySFX(AudioClip[] clips, float volume = 1f, float pitchVariance = 0.08f)` · `SetFallbackVolumes(float master, float bgm, float sfx)` |
-| Config | `bgmSource` · `sfxSource` · `mixer` (groups resolved by name: BGM, SFX) |
+| Methods | `PlaySFX(string soundName)` · `PlaySFX(string, Vector3 worldPosition)` · `PlaySFX(string, bool loop)` · `PlaySFX(string, Vector3, bool loop)` · `PlayMusic(string musicName, float fadeDuration = 0.5f)` · `StopMusic(float fadeDuration = 0.25f)` · `StopSFX(string soundName)` · `PlaySFX(AudioClip clip, float volume = 1f, float pitchVariance = 0.08f)` · `PlaySFX(AudioClip[] clips, float volume = 1f, float pitchVariance = 0.08f)` · `PlayBGM(AudioClip clip, bool loop = true, bool restartIfSame = false)` · `StopBGM()` · `SetFallbackVolumes(float master, float bgm, float sfx)` |
+| Config | `library` · `bgmSource` / `bgmSourceB` (crossfade pair) · `sfxPoolSize=8` · `sfxMinDistance=2` · `sfxMaxDistance=25` · `mixer` (groups resolved by name: BGM, SFX) |
+
+### `class AudioLibrarySO : ScriptableObject`
+| Kind | Member |
+| --- | --- |
+| Methods | `bool TryGetEntry(string soundName, out AudioEntry entry)` · `void RebuildCache()` · `void PopulateDefaults()` |
+| Config | Six `AudioEntry[]` lists under Inspector headers: `playerSfx` · `meleeSfx` · `rangedSfx` · `tankSfx` · `bossSfx` · `music` |
+
+Entries are cached into a `Dictionary<string, AudioEntry>` on first lookup and rebuilt after
+domain reload / Inspector edits. `PopulateDefaults` (also on `Reset` and the asset context
+menu) adds the 33 template names without changing existing clips.
+
+### `class AudioEntry` *(serializable)*
+| Kind | Member |
+| --- | --- |
+| Fields | `string name` · `AudioClip clip` · `float volume=1` · `float pitchVariation=0.05` · `bool loop` |
+
+### `static class AudioNames`
+Compile-time constants for every template entry: `Player_*` (4), `Melee_*` (4), `Range_*` (4),
+`Tank_*` (4), `Boss_*` (4), and music `Music_Lobby`, `Music_Arena_Training`,
+`Music_Arena_Stage1`..`Music_Arena_Stage10`, `Music_BossStage`.
 
 ### `class OptionsManager : Singleton<OptionsManager>`
 | Kind | Member |
 | --- | --- |
-| Constants | `MasterKey="MasterVol"` · `BgmKey="BGMVol"` · `SfxKey="SFXVol"` · `FullscreenKey="Fullscreen"` · `DefaultVolume=0.8f` · `MinVolume=0.0001f` |
-| Properties | `float MasterVolume { get; }` · `float BgmVolume { get; }` · `float SfxVolume { get; }` · `bool IsFullscreen { get; }` |
-| Methods | `SetMasterVolume(float)` · `SetBgmVolume(float)` · `SetSfxVolume(float)` · `SetFullscreen(bool)` · `ResetToDefaults()` · `static float ToDecibels(float linearValue)` |
+| Constants | `MasterKey="MasterVol"` · `BgmKey="BGMVol"` · `SfxKey="SFXVol"` · `MasterMuteKey="MasterMuted"` · `BgmMuteKey="BGMMuted"` · `SfxMuteKey="SFXMuted"` · `FullscreenKey="Fullscreen"` · `DefaultVolume=0.8f` · `MinVolume=0f` |
+| Properties | `float MasterVolume { get; }` · `float BgmVolume { get; }` · `float SfxVolume { get; }` · `bool IsMasterMuted { get; }` · `bool IsBgmMuted { get; }` · `bool IsSfxMuted { get; }` · `bool IsFullscreen { get; }` |
+| Methods | `SetMasterVolume(float)` · `SetBgmVolume(float)` · `SetSfxVolume(float)` · `SetMasterMuted(bool)` · `SetBgmMuted(bool)` · `SetSfxMuted(bool)` · `SetFullscreen(bool)` · `ResetToDefaults()` · `ApplyVolumes()` · `static float ToDecibels(float linearValue)` |
 | Config | `mainMixer` |
 
 ### `static class JamBootstrapper`
@@ -121,26 +141,34 @@ clamped to zero. `KnockbackDistance` is the reference slide at mass 1 — receiv
 divide it by their own mass or resistance. `KnockbackDuration` is the hit-stun window.
 
 ### `static class HitParticles`
-Shared combat bursts. Four emitter objects (`[HitParticles]` for sparks, `[DeathSmoke]` for
-death smoke, `[DashDust]` for dash dust, `[HealSparkles]` for heal glints, each created on
-its first burst) are reused; `Emit` pushes per-particle colour, position, direction and
-speed, so no GameObject or array is allocated per burst.
+Shared combat bursts. Five emitter objects (`[HitParticles]` for sparks, `[DeathSmoke]` for
+death smoke, `[SoulEscape]` for the rising ghost, `[DashDust]` for dash dust, `[HealSparkles]`
+for heal glints, each created on its first burst) are reused; `Emit` pushes per-particle
+colour, position, direction and speed, so no GameObject or array is allocated per burst.
 | Kind | Member |
 | --- | --- |
 | Static | `Burst(Vector3 position, Color color)` |
-| Static | `SmokeBurst(Vector3 position)` |
+| Static | `SmokeBurst(Vector3 position)` — white puff using the `Resources/Particles/particle_smoke` sprite |
+| Static | `SoulEscape(Vector3 position)` — one ghost particle using `Resources/Particles/particle_soul`; rises and fades |
 | Static | `DashDust(Vector3 position, Vector2 direction)` — dust flies opposite `direction` |
-| Static | `HealSparkles(Vector3 position, int count)` — rising green sparkles; one reads as an idle glint, a dozen as the absorb burst |
+| Static | `HealSparkles(Vector3 position, int count)` — rising green glints using the `Resources/Particles/particle_heal` sprite; one reads as an idle glint, a dozen as the absorb burst |
+| Static | `HealTint(float time)` — shared heal tint: `#5FE002` → `#C4DBB4` ping-pong, one cycle per second |
 | Constants | Sparks: `BurstCount=8` · speed 1.5–3.5 · lifetime 0.25 · size 0.12 (×0.7–1.2) · `gravityModifier=0.4` · sorting order 190 |
-| Constants | Smoke: `SmokeCount=14` · speed 0.4–1.4 (biased up) · lifetime 0.9 (×0.7–1.1) · size 0.45 (×0.7–1.3) · grey `(0.58, 0.58, 0.62, 0.85)` · `gravityModifier=-0.05` · sorting order 189 |
+| Constants | Smoke: `SmokeCount=14` · speed 0.4–1.4 (biased up) · lifetime 0.9 (×0.7–1.1) · size 0.45 (×0.7–1.3) · white `(1, 1, 1, 0.9)` · `gravityModifier=-0.05` · texture `Particles/particle_smoke` · sorting order 189 |
+| Constants | Soul: one particle · forward drift ±0.15 with upward speed 0.8 · lifetime 1.5 · size 1.3 · white · `gravityModifier=-0.15` (accelerates upward) · texture `Particles/particle_soul` · sorting order 189 |
 | Constants | Dust: `DustCount=6` · speed 0.6–1.6 opposite the dash + 0.8 spread · lifetime 0.3 (×0.7–1.2) · size 0.32 (×0.7–1.2) · tan `(0.72, 0.69, 0.62, 0.8)` · `gravityModifier=-0.02` · sorting order 20 (below characters) |
-| Constants | Heal: speed 0.6–1.8 (biased up) · lifetime 0.6 (×0.7–1.2) · size 0.1 (×0.7–1.3) · green `(0.4, 1, 0.55, 0.9)` · `gravityModifier=-0.4` · sorting order 191 |
+| Constants | Heal: speed 0.6–1.8 (biased up) · lifetime 0.6 (×0.7–1.2) · size 0.18 (×0.7–1.3) · tint sampled from `HealTint(Time.time)` — `#5FE002` ↔ `#C4DBB4`, `HealColorCycle=1` cycle/s · `gravityModifier=-0.4` · texture `Particles/particle_heal` · spin ±360°/s with a random start angle · sorting order 191 |
 
 Built at runtime with the `Universal Render Pipeline/2D/Sprite-Unlit-Default` shader
 (falls back to `Sprites/Default`); a missing shader makes the bursts no-ops instead of
-logging. The emitters are plain scene objects, so they are rebuilt after a scene load; the
-`SubsystemRegistration` hook only clears the cached references. `Burst` is called from
-`PlayerVisualState.Flash()` and `EnemyBase.PlayHitFeedback()`; `SmokeBurst` is called from
+logging. The smoke, soul and heal emitters load their sprite textures through a shared
+`Resources.Load<Sprite>` cache; only heal enables rotation over lifetime, so the glints
+tumble as they rise. Each heal particle samples `HealTint(Time.time)` when it is emitted,
+so consecutive glints are slightly different shades of the same ping-pong gradient
+(`#5FE002` ↔ `#C4DBB4`, one cycle per second). The emitters are plain scene objects, so
+they are rebuilt after a scene load; the `SubsystemRegistration` hook only clears the
+cached references. `Burst` is called from `PlayerVisualState.Flash()` and
+`EnemyBase.PlayHitFeedback()`; `SmokeBurst` and `SoulEscape` are called from
 `EnemyBase.Die()` and a `TrainingDummy`'s death; `DashDust` is called from
 `PlayerVisualState` at dash start and every `dashDustInterval` (0.06 s) while the dash lasts;
 `HealSparkles` is called from `HealthPickup` for the idle glint and the collect burst.
@@ -154,7 +182,7 @@ reports the same kill. `PlayerStats` subscribes to spawn a `HealthPickup` with i
 
 ### `class HealthPickup : MonoBehaviour`
 Kill-reward drop created by `PlayerStats` through the static factory; no prefab or scene
-wiring. The ring art is a runtime-generated placeholder sprite.
+wiring. The art is the `Resources/Particles/particle_heal` sprite, tinted green.
 | Kind | Member |
 | --- | --- |
 | Static | `Spawn(Vector3 position, float healAmount, PlayerStats player)` — no-op when the amount is not positive or the player is missing |
@@ -163,9 +191,9 @@ wiring. The ring art is a runtime-generated placeholder sprite.
 Bobs in place, homes into the player inside `MagnetRadius`, and on `CollectRadius` calls
 `PlayerStats.Heal(healAmount)` (clamped to max), emits `HitParticles.HealSparkles` and
 destroys itself. Pickups despawn after `Lifetime` or when the player dies; `Time.deltaTime`
-freezes them while paused. The 32×32 white ring texture is generated in memory, tinted
-green, scaled to 0.6 and depth-sorted two orders below characters (`SpriteYSorter` base
-order 98).
+freezes them while paused. The 187×138 sprite (140 PPU) is tinted every frame from
+`HitParticles.HealTint(Time.time)` (alpha 0.95), scaled to 0.6 and depth-sorted two orders
+below characters (`SpriteYSorter` base order 98), so it pulses in step with its sparkles.
 
 ---
 
@@ -197,7 +225,7 @@ Requires: `Rigidbody2D` (adds a runtime `CircleCollider2D` if the prefab has non
 | Public methods | `OnReceiveAlert(Transform alertTarget)` · `OnAlertIndicatorShown()` · `SetAlertIndicatorDuration(float seconds)` · `ApplyKnockback(Vector2 direction, float distance, float duration)` · `TakeDamage(float amount)` · `TakeDamage(DamageInfo damage)` · `SetStatsForRuntime(EnemyStatsSO runtimeStats)` — inject tuning from a runtime spawner before `Awake` |
 | Protected helpers | `DealDamage(IDamageable target, float amount, Vector2 direction)` — damage + push scaled by `amount * 0.24` over 0.15 s · `SetStateColors(Color walk, Color attack, Color die)` — restyle the placeholder tint |
 | Protected | `IDamageable TargetDamageable` · `bool HasTarget` · `bool IsAttackReady` · `bool IsAttacking` · `virtual float AttackWindUp` · `bool HitOnAnimationEvent` · `float DistanceToTarget` · `float CurrentDeaggroRadius` · `abstract PerformAttack()` · `virtual UpdateIdle/UpdateStandby/UpdateAttack()` · `virtual bool CanDetectTarget()` · `ChaseTarget(float)` · `SetMoveDirection(Vector2, float)` · `StopMoving()` · `ToTargetDirection()` · `FaceDirection(Vector2, float degreesPerSecond = 0)` · `GetFacingAngle(Vector2)` · `HasLineOfSight(Vector2 origin, Vector2 direction, float distance)` · `ConsumeAttackCooldown()` · `StartAttack()` · `SetVisualState(EnemyVisualState)` · `SetState(EnemyState)` · `EnterStandby()` · `EnterIdle()` · `ResolveTarget()` · `SetTarget(Transform)` · `IsTargetValid()` · `virtual Die()` · `virtual OnDrawGizmosSelected()` |
-| Config | `stats` · `playerTarget` · `enemyLayerMask` · `obstacleLayerMask` · `visualRoot` · `rotateVisual=false` · `avoidanceLookAhead=1.2` · `avoidanceStrength=1` · `moveAcceleration=60` · `stopAcceleration=90` · `alertIndicatorDuration=0.3` (fallback; `EnemyAlertUI` overrides it with its pop duration) · `standbyHoldDuration=0.15` · `standbyTurnSpeed=720` · `aggroLeashBuffer=4` · `knockbackScale=1` · `attackWindUp=0.25` · `hitOnAnimationEvent=false` · `tintStateColors=true` · `walkColor` · `attackColor` · `dieColor` · `showHealthBar=true` · `showDamageText=true` · `damageTextOffset=(0,0.6,0)` · `hurtSFX` · `deathSFX` · `deathDestroyDelay=0.35` · `hitFlashColor` · `hitFlashDuration=0.1` · `hitScale=1.2` · `hitScaleDuration=0.15` · `walkSquash=0.08` (0–0.5) · `walkSquashFrequency=6` · `idleBreath=0.02` (0–0.5) · `idleBreathFrequency=1.2` · `attackStretch=0.15` (0–0.5) · `attackStretchDuration=0.2` · `drawGizmos=true` |
+| Config | `stats` · `playerTarget` · `enemyLayerMask` · `obstacleLayerMask` · `visualRoot` · `rotateVisual=false` · `avoidanceLookAhead=1.2` · `avoidanceStrength=1` · `moveAcceleration=60` · `stopAcceleration=90` · `alertIndicatorDuration=0.3` (fallback; `EnemyAlertUI` overrides it with its pop duration) · `standbyHoldDuration=0.15` · `standbyTurnSpeed=720` · `aggroLeashBuffer=4` · `knockbackScale=1` · `attackWindUp=0.25` · `hitOnAnimationEvent=false` · `tintStateColors=true` · `walkColor` · `attackColor` · `dieColor` · `showHealthBar=true` · `showDamageText=true` · `damageTextOffset=(0,0.6,0)` · `deathDestroyDelay=0.35` · `hitFlashColor` · `hitFlashDuration=0.1` · `hitScale=1.2` · `hitScaleDuration=0.15` · `walkSquash=0.08` (0–0.5) · `walkSquashFrequency=6` · `idleBreath=0.02` (0–0.5) · `idleBreathFrequency=1.2` · `attackStretch=0.15` (0–0.5) · `attackStretchDuration=0.2` · `drawGizmos=true` |
 
 Target rescans every 0.5 s. Alert broadcast uses a 32-entry non-alloc buffer and falls back
 to all layers when `enemyLayerMask` is empty. The attack cooldown floor is 0.05 s.
@@ -249,7 +277,7 @@ clears the override.
 | Kind | Member |
 | --- | --- |
 | Methods | `AnimationDealDamage()` — call from an attack-clip Animation Event |
-| Config | `attackSFX` |
+| Config | Sounds are library names: `AttackSound` = `Melee_Attack`, `HitSound` = `Melee_Hit`, `DeathSound` = `Melee_Die` |
 
 `EnemyMelee` also uses the shared `attackWindUp` from `EnemyBase` (0.25 s default; the shipped
 Cacing variant uses 0.42 s so its 5-frame attack clip at 12 fps ends on the hit frame) and
@@ -259,16 +287,18 @@ Animation Event lands it on the exact frame.
 ### `class EnemyTanker : EnemyMelee, IProjectileBlocker`
 | Kind | Member |
 | --- | --- |
-| Config | `windUpDuration=0.7` · `slamRadius=2.2` · `knockbackDistance=2.5` · `knockbackDuration=0.18` · `windUpTurnSpeed=540` · `slamTargetMask` · `slamSFX` |
+| Config | `windUpDuration=0.7` · `slamRadius=2.2` · `knockbackDistance=2.5` · `knockbackDuration=0.18` · `windUpTurnSpeed=540` · `slamTargetMask` · sounds are `Tank_*` names (slam uses `AttackSound`) |
 
 Slam de-duplicates colliders per damageable and always skips `EnemyBase` allies. Knockback
 prefers `PlayerTopDownMovement.ApplyKnockback`, then a dynamic `Rigidbody2D` impulse.
 The tanker blocks piercing shots: a bullet still damages it but always stops there.
+Its `EnemySpriteAnimator` plays the Lele idle/walk loops and a 4-frame attack clip at 12 fps
+that holds the outstretched hammer for the rest of the 0.7 s telegraph.
 
 ### `class EnemyRanged : EnemyBase`
 | Kind | Member |
 | --- | --- |
-| Config | `projectilePrefab` · `firePoint` (auto-finds a direct `FirePoint`, then `Visual/FirePoint`, then self) · `rotationSpeed=540` · `projectileSpeed=9` · `projectileSpeedMultiplier=3` · `projectileLifetime=4` · `aimToleranceDegrees=8` · `projectileHitMask` · `fireSFX` |
+| Config | `projectilePrefab` · `firePoint` (auto-finds a direct `FirePoint`, then `Visual/FirePoint`, then self) · `rotationSpeed=540` · `projectileSpeed=9` · `projectileSpeedMultiplier=3` · `projectileLifetime=4` · `aimToleranceDegrees=8` · `projectileHitMask` · sounds are `Range_*` names (fire uses `AttackSound`) |
 
 ### `class BossEnemy : EnemyBase`
 Ranged-only final boss. Holds `preferredRange`, backs off when crowded, orbits the player and
@@ -290,7 +320,7 @@ sprite; the purple state colours are placeholders that never show while the art 
 | Properties | `bool IsResting { get; }` — true during the idle breather |
 | Methods | `Configure(EnemyStatsSO runtimeStats)` — call while the object is inactive, before `Awake` · `BeginFight(float delay = 0)` — leaves `Idle` after `delay` seconds |
 | Protected | `CanDetectTarget()` (false until the fight starts) · `AttackWindUp = 0.12` · `PerformAttack()` · `UpdateAttack()` · `OnDisable()` |
-| Config | `preferredRange=6` · `rangeTolerance=1.2` · `strafeSpeedMultiplier=0.75` · `strafeFlipInterval=6` · `attackPhaseDuration=4.5` · `restDuration=1.4` · `summonsPerRest=2` · `maxLiveMinions=3` · `summonRadius=2.5` · `shotSpeed=10` · `shotLifetime=4` · `shotSize=0.32` · `muzzleOffset=1.9` · `aimToleranceDegrees=12` |
+| Config | `preferredRange=6` · `rangeTolerance=1.2` · `strafeSpeedMultiplier=0.75` · `strafeFlipInterval=6` · `attackPhaseDuration=4.5` · `restDuration=1.4` · `summonsPerRest=2` · `maxLiveMinions=3` · `summonRadius=2.5` · `shotSpeed=10` · `shotLifetime=4` · `shotSize=0.48` · `muzzleOffset=1.9` · `aimToleranceDegrees=12` |
 
 ### `class BossMinionCatalog : ScriptableObject` — `Roguelike/Boss Minion Catalog`
 Asset at `Assets/Resources/Boss/BossMinionCatalog.asset`; loaded by
@@ -308,15 +338,15 @@ enemies keep their authored art, stats, alert UI, projectile prefab and health b
 ### `static class EnemyShots`
 | Kind | Member |
 | --- | --- |
-| Static | `Sprite SolidSprite { get; }` — shared 1-unit white square for the runtime boss · `EnemyProjectile Spawn(float damage, Vector2 origin, Vector2 direction, float speed, float size, float lifetime, GameObject owner)` — builds a trigger bullet with the standard owner/allied-enemy filtering |
+| Static | `Sprite SolidSprite { get; }` — shared 1-unit white square for the runtime boss · `Sprite ShotSprite { get; }` — `Resources/Boss/BossProjectile.png` sprite, falls back to `SolidSprite` · `EnemyProjectile Spawn(float damage, Vector2 origin, Vector2 direction, float speed, float size, float lifetime, GameObject owner)` — builds a trigger bullet with the standard owner/allied-enemy filtering |
 
 Used by `BossEnemy` (which has no authored projectile prefab); prefab minions keep their own
 `EnemyProjectile` prefab.
 
 ### `class EnemySpriteAnimator : MonoBehaviour`
 Optional flipbook player for archetypes that have art (Cacing on `EnemyMelee`, Kelinci on
-`EnemyRanged`, Kura Kura on the boss's `Visual`). `EnemyBase.SetVisualState` routes every
-state change to it and keeps the renderer white (only the hit flash tints it).
+`EnemyRanged`, Lele on `EnemyTanker`, Kura Kura on the boss's `Visual`). `EnemyBase.SetVisualState`
+routes every state change to it and keeps the renderer white (only the hit flash tints it).
 | Kind | Member |
 | --- | --- |
 | Methods | `Play(EnemyVisualState state)` — called by `EnemyBase`; `Attack` plays once and holds its last frame, `Die` freezes on the current frame (there is no death art) |
@@ -365,7 +395,7 @@ Properties (all read-only): `Vector2 Move` · `bool JumpPressed` · `bool JumpHe
 | Properties | `float CurrentHealth { get; }` · `bool IsDead { get; }` · `bool IsAlive { get; }` · `int ShieldCharges { get; }` · `int MultiShotCount { get; }` |
 | Methods | `ApplyUpgrade(UpgradeData)` (Stat category only; MaxHealth also heals the gain; saved to `RunState`) · `TakeDamage(float)` · `TakeDamage(DamageInfo)` (applies the payload's knockback through `PlayerTopDownMovement`, then `PlayerVisualState.Flash()`) · `Heal(float)` · `ResetHealth()` · `TrySpendHealth(float)` (attack cost; bypasses i-frames/shields, refuses a cost that would reach 0 HP) · `SetShieldCharges(int)` · `SetMultiShotCount(int)` |
 | Stat getters | `GetMaxHealth()` · `GetAttackDamage()` · `GetMoveSpeed()` · `GetBulletSpeed()` · `GetBulletSize()` · `GetCritChance()` (clamped 0..1) · `GetCritDamage()` — `base × (1 + Σ bonuses)`, except `GetCritChance()` = `base + Σ bonuses` (flat) |
-| Config | `baseMaxHealth=100` · `baseAttackDamage=10` · `baseMoveSpeed=6` · `baseBulletSpeed=12` · `baseBulletSize=1` · `baseCritRate=0.10` · `baseCritDamage=1.5` · `invulnerabilityDuration=0.5` · `regenAmount=1` · `regenInterval=5` · `healthPerKill=10` · `hurtSFX` · `deathSFX` |
+| Config | `baseMaxHealth=100` · `baseAttackDamage=10` · `baseMoveSpeed=6` · `baseBulletSpeed=12` · `baseBulletSize=1` · `baseCritRate=0.10` · `baseCritDamage=1.5` · `invulnerabilityDuration=0.5` · `regenAmount=1` · `regenInterval=5` · `healthPerKill=10` · `deathSFX` (hit plays `Player_Hit`) |
 
 `OnEnable` subscribes to `KillEvents.EnemyKilled` and drops a `HealthPickup` carrying
 `healthPerKill` (10 HP, clamped to max by `Heal` when absorbed) at the death position for
@@ -392,7 +422,7 @@ Requires: `PlayerStats`, `PlayerTopDownMovement`, `PlayerInputReader`.
 | --- | --- |
 | Events | `Action<ChargeTier, float> OnChargeProgress` (tier, 0..1 progress) · `Action OnFired` · `Action<int, int> OnAmmoChanged` (current, magazine) |
 | Properties | `ChargeTier CurrentTier { get; }` · `bool IsCharging { get; }` · `float ChargeProgress { get; }` · `int Ammo { get; }` · `int MagazineSize { get; }` · `bool IsReloading { get; }` · `float ReloadProgress { get; }` |
-| Config | `firePoint` · `projectilePrefab` · `fireSFX` · `multiShotSpread=12°` · `mediumTierTime=0.5` · `highTierTime=1.2` · `damageMultipliers={1, 1.5, 2.5}` · `bulletSpeedMultipliers={1, 1.3, 1.8}` · `playerMoveSpeedMultipliers={1, 0.7, 0.4}` · `knockbackDistances={0.25, 0.55, 1.0}` · `knockbackDuration=0.12` · `enemyKnockbackDistances={0.25, 0.7, 1.4}` · `enemyKnockbackDuration=0.14` · `quillHealthCost=5` · `magazineSize=1` · `reloadDuration=2` · `reloadMoveSpeedMultiplier=0.5` |
+| Config | `firePoint` · `projectilePrefab` · `multiShotSpread=12°` (fire plays `Player_Attack`) · `mediumTierTime=0.5` · `highTierTime=1.2` · `damageMultipliers={1, 1.5, 2.5}` · `bulletSpeedMultipliers={1, 1.3, 1.8}` · `playerMoveSpeedMultipliers={1, 0.7, 0.4}` · `knockbackDistances={0.25, 0.55, 1.0}` · `knockbackDuration=0.12` · `enemyKnockbackDistances={0.25, 0.7, 1.4}` · `enemyKnockbackDuration=0.14` · `quillHealthCost=5` · `magazineSize=1` · `reloadDuration=2` · `reloadMoveSpeedMultiplier=0.5` |
 
 ### `class Projectile : MonoBehaviour`
 Requires: `Rigidbody2D`, `Collider2D` (trigger).
@@ -462,7 +492,7 @@ Config: `moveSpeed=7` · `acceleration=70` · `jumpForce=12` · `groundCheck` ·
 | Events | `static event Action<int, int> OnHealthChanged` · `static event Action OnPlayerDied` |
 | Properties | `int CurrentHealth { get; }` · `int MaxHealth { get; }` · `bool IsDead { get; }` |
 | Methods | `TakeDamage(int)` · `Heal(int)` · `ResetHealth()` |
-| Config | `maxHealth=3` · `invulnerabilityDuration=0.6` · `hurtSFX` · `deathSFX` |
+| Config | `maxHealth=3` · `invulnerabilityDuration=0.6` · `deathSFX` (hit plays `Player_Hit`) |
 
 ---
 
@@ -512,9 +542,9 @@ Properties: `bool IsEmpty` · `bool IsReady` · `bool IsActive`
 Requires: `PlayerStats`, `PlayerTopDownMovement`, `PlayerInputReader`.
 | Kind | Member |
 | --- | --- |
-| Constants | `SlotCount = 3` |
+| Constants | `SlotCount = 3` · `ShieldSpritePath = "UI/ShieldBubble"` (`Resources`) |
 | Methods | `SkillSlotState GetSlot(int)` · `SkillBinding GetSlotBinding(int)` · `SetSlotBinding(int, SkillBinding)` - swaps on collision, saved to `RunState` · `int IndexOfBinding(SkillBinding)` · `int FindSlot(SkillData)` · `bool IsOwned(SkillData)` · `int GetLevel(SkillData)` · `bool CanUpgrade(SkillData)` · `AssignSkill(int, SkillData)` - level 1, replaces, saved · `UpgradeSkill(SkillData)` - +1 clamped, saved · `ClearSlot(int)` · `bool TryActivate(int)` |
-| Config | `slotBindings = {Digit1, Digit2, Digit3}` · `shieldColor` · `shieldScale=1.5` |
+| Config | `slotBindings = {Digit1, Digit2, Digit3}` · `shieldColor = white @ 50% alpha` (tints the bubble sprite) · `shieldScale=1.5` |
 
 ---
 
@@ -536,6 +566,10 @@ Static: `StatUpgradeDefinition[] All` — the seven supported stat upgrades.
 | --- | --- |
 | Constants | `ContentVersion = 2` |
 | Methods | `List<UpgradeData> GetDefaults()` · `List<UpgradeData> GetPool(List<UpgradeData> serialized, int contentVersion)` — serialized pool only when version matches and entries are supported · `UpgradeData CreateStatUpgrade(string name, string desc, StatType, float percent)` · `UpgradeData CreateSkillUpgrade(SkillData)` · `ResetCache()` |
+
+`CreateStatUpgrade`/`CreateSkillUpgrade` load the per-card sprite from
+`Resources/UI/Skills/` (`Stat_{StatType}` for stats, `SkillData.icon` for skills) and
+fall back to `Resources/UI/StatDamage` only when that sprite is missing.
 
 ---
 
@@ -571,14 +605,18 @@ Final-boss flow for `Level_10`. Auto-created on scene load by a
 plays the intro, then returns control. The intro pans/zooms the Cinemachine rig to a
 close-up of the boss (lens `closeUpOrthographicSize` 3.2) and letterboxes a title card while
 the player's movement/shooter/skills are disabled; afterwards the camera pulls back and the
-boss stays idle for `postCutsceneIdleSeconds` (1.2) before `BeginFight()`. A huge HUD bar
-(1000×64, top centre) with the boss name and current/max HP is built at the fight start and
-subscribed to `EnemyBase.HealthChanged`. On `EnemyBase.Died` it adds 1000 score, raises
-`GameManager.TriggerVictory()`, freezes time and builds the victory panel (run stats, skills
-with keybinds, score/time) whose **MAIN MENU** button returns to `MainMenu`.
+boss stays idle for `postCutsceneIdleSeconds` (1.2) before `BeginFight()`. The screens are
+authored prefabs loaded from `Resources/Boss/`: `BossIntro.prefab` (letterbox, shade and
+title text, faded through its root `CanvasGroup`), `BossHealthBar.prefab` (1000×64 top-centre
+HUD bar whose `Fill` image and `BossHealthValue` text are bound by child name and driven from
+`EnemyBase.HealthChanged`) and `BossVictory.prefab` (fills `StatsBody` / `SkillsBody` /
+`Score`; its **MAIN MENU** button uses the prefab's own `GameFlowUI.LoadMainMenu`). On
+`EnemyBase.Died` it adds 1000 score, raises `GameManager.TriggerVictory()`, freezes time and
+shows the victory prefab. Missing prefabs log an error and skip that screen.
 Constants: `BossSceneName="Level_10"` · `BossDisplayName="THE WARDEN"` ·
-`BossTitle="GUARDIAN OF PUSPUS"`.
-Boss tuning (runtime `EnemyStatsSO`): health 160 · speed 3.4 · detection 30 · deaggro 70 ·
+`BossTitle="GUARDIAN OF PUSPUS"` (the title-card text itself is serialized in
+`BossIntro.prefab`).
+Boss tuning (runtime `EnemyStatsSO`): health 500 · speed 3.4 · detection 30 · deaggro 70 ·
 range 8.5 · damage 6 · cooldown 0.55 · mass 3 · knockback resistance 0.45. The visual is the
 Kura Kura prefab at `Resources/Boss/BossVisual.prefab`, instantiated at 1.2× scale (loaded
 by `Resources.Load`, with the white-square fallback if it is missing). The boss summons
@@ -623,7 +661,8 @@ Config: `firstLevelSceneName="Level_01"` · `restartSceneName="Level_00"` · `ma
 Uses the skill keybind rows authored under `keybindContainer` (`Slot_1..3` + `Key_1..3`) when
 present, otherwise builds three rows at runtime; clicking a binding listens for the next key,
 mouse button or wheel direction and locks `GameManager.PauseInputEnabled` until assigned or `Esc`.
-Config: `masterSlider` · `bgmSlider` · `sfxSlider` · `fullscreenToggle` · `panelRoot` · `keybindContainer`.
+Config: `masterSlider` · `bgmSlider` · `sfxSlider` · `masterMuteToggle` · `bgmMuteToggle` ·
+`sfxMuteToggle` · `fullscreenToggle` · `panelRoot` · `keybindContainer`.
 
 ### `class PauseMenuUI : MonoBehaviour`
 `ShowRestartConfirm()` · `CancelRestart()`. `OnEnable` hides the options page and confirm
@@ -647,6 +686,18 @@ Config: `shooter` (auto-found) · `fill` · `fadeDuration=0.35`. Polls `shooter.
 ### `class UpgradeCardUI : MonoBehaviour`
 `Setup(UpgradeData data, string categoryLabel, string description, Action<UpgradeData> onSelectedCallback)`
 Config: `titleText` · `categoryText` · `descriptionText` · `iconImage` · `button`.
+
+### `class UIButtonJuice : MonoBehaviour`
+Requires: `Button`. Implements the pointer handlers; the button springs between three
+scale targets — idle `(1, 1)`, hover `(hoverScale + hoverStretch, hoverScale - hoverStretch)`,
+press `(1 + pressStretch, pressSquash)` — and the spring overshoots so a click squashes and
+pops back. Runs on unscaled time, so paused menus still animate.
+Static: `Attach(Button)` — adds the component once · `AttachAll()` — adds it to every
+`Button` in the loaded scenes, inactive panels included. `AttachAll()` runs once after the
+first scene load and again on every `SceneManager.sceneLoaded`; `SkillUIUtility.CreateButton`
+calls `Attach` for runtime-built buttons.
+Config: `hoverScale=1.06` · `hoverStretch=0.04` · `pressStretch=0.14` · `pressSquash=0.85` ·
+`stiffness=260` · `damping=14`.
 
 ### `class StageUpgradeUI : MonoBehaviour`
 | Kind | Member |
@@ -687,13 +738,16 @@ alert icons (210).
 ### `class SkillBarUI : MonoBehaviour`
 | Kind | Member |
 | --- | --- |
-| Config | `skillSlots` · `readyColor` · `activeColor` · `emptyColor` |
+| Config | `skillSlots` · `outlineColor` · `frameColor` · `panelColor` · `emptyPanelColor` · `textColor` · `activeTint` |
 
-Scene-authored HUD strip (`SkillBar` under `HUD`): three `Slot_1..3` children, 150×150 each,
-bottom-center at y=200. `Awake` resolves `skillSlots` and binds the child names `Icon`,
-`Glyph`, `Cooldown`, `Key`, `Name`, `Status`; missing children degrade to static tiles.
-Name + level/status text above each icon, cooldown fill over the icon, initial-letter glyph
-when the skill has no sprite. No HUD keybind button, no runtime creation.
+Scene-authored HUD card bar (`SkillBar` under `HUD`): three `Slot_1..3` cards, 160×220 each,
+174 px apart, anchored at y=80. `Update` retries the `SkillSlotController` lookup every 0.25 s until found, so the bar still updates when `StageUpgradeUI` adds the controller after this bar's `Awake`. `Awake` binds the child names `Icon`, `Glyph`, `Cooldown`,
+`Key`, `Name` and `Status`, hides `KeyBacking`, then builds the card skin at runtime from
+`SkillUIUtility` rounded sprites: outlined frame, top header tab with the skill name, beige
+panel with the icon or initial-letter glyph, a bottom keybind badge (hidden on empty slots),
+and a cross on empty slots. The level line reads `Level n` (or `ACTIVE x.x s`), a vertical
+shade drains over the panel during cooldown, and empty slots show a dark panel with `Empty`.
+Missing children are skipped instead of throwing.
 
 ### `class SkillSlotPickerUI : MonoBehaviour`
 | Kind | Member |
@@ -702,8 +756,15 @@ when the skill has no sprite. No HUD keybind button, no runtime creation.
 | Static | `SkillSlotPickerUI EnsureFor(SkillSlotController)` · `EnsureFor(SkillSlotController, Transform parent)` |
 | Methods | `Initialize(SkillSlotController)` · `Open(SkillData, Action onChosen)` — equip mode · `OpenBindings()` · `OpenBindings(int slotToRebind)` — keybind mode (keyboard, mouse buttons or wheel) |
 
+Full-screen equip/keybind modal. Binds the authored children of
+`Assets/Prefabs/UI/SkillSlotPicker.prefab` by name (`Title`, `Subtitle`, `Slot_1..3`,
+`Key_1..3`, `Back`); `EnsureFor` builds the same panel through `SkillUIUtility` only when
+the hierarchy is missing.
+
 ### `static class SkillUIUtility`
-`Sprite WhiteSprite { get; }` · `string KeyLabel(Key)` (e.g. `Digit1 → "1"`) ·
+`Sprite WhiteSprite { get; }` · `Sprite RoundedSprite(int radius)` — cached, 9-sliced,
+anti-aliased white rounded rectangle (tint with `Image.color`; use `Image.Type.Sliced`) ·
+`string KeyLabel(Key)` (e.g. `Digit1 → "1"`) ·
 `string BindingLabel(SkillBinding, bool compact = false)` — keys, `RMB`/`MMB`/`M4`/`M5`,
 `WHEEL UP` / `WHEEL DOWN` (compact `W↑` / `W↓`) ·
 `BindingInputResult ReadBindingInput(out SkillBinding)` — scans keyboard, right/middle/extra
@@ -768,6 +829,12 @@ by responsibility; one Undo step; repeatable.
 `Assets/Prefabs/UI/{HUD,PausePanel,GameOverPanel,UpgradePanel}.prefab`, adds a local
 `GameFlowUI` to button-bearing panels, and replaces the Canvas panels in Level_00/Level_01
 with prefab instances. Existing prefabs are reused; already-instanced panels are skipped.
+
+### `public static class AudioLibraryFolderImporter`
+`Import()` *[Tools/Jam Starter Kit/Import Audio From Folder]* — picks a folder under `Assets`
+and assigns each audio clip to the `AudioLibrarySO` entry with the same name. `Prefix 1-4`
+fills `Prefix1`…`Prefix4`; `Enemy_X` fills `Melee_X`/`Range_X`/`Tank_X` when empty. Overwrites
+the entry's clip; unmatched names are logged.
 
 ### `internal static class JamSetupUtils`
 `EnsureFolder(string)` · `BeginWorkScene(out Scene, out bool)` / `EndWorkScene(Scene, Scene, bool)` ·

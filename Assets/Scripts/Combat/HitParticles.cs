@@ -2,9 +2,9 @@ using UnityEngine;
 
 /// <summary>
 /// Shared particle emitters for combat feedback. Nothing is spawned per hit: a few
-/// always-playing systems are reused (sparks, death smoke, dash dust and heal sparkles)
-/// and each particle gets its own colour, position and velocity, so a burst allocates
-/// no GameObject and no array.
+/// always-playing systems are reused (sparks, death smoke, escaping souls, dash dust
+/// and heal sparkles) and each particle gets its own colour, position and velocity, so
+/// a burst allocates no GameObject and no array.
 /// </summary>
 public static class HitParticles
 {
@@ -21,6 +21,13 @@ public static class HitParticles
     private const float SmokeLifetime = 0.9f;
     private const float SmokeSize = 0.45f;
     private const float SmokeGravity = -0.05f;
+    private const string SmokeSpritePath = "Particles/particle_smoke";
+
+    private const float SoulSpeed = 0.8f;
+    private const float SoulLifetime = 1.5f;
+    private const float SoulSize = 1.3f;
+    private const float SoulGravity = -0.15f; // Negative gravity: the ghost accelerates upward.
+    private const string SoulSpritePath = "Particles/particle_soul";
 
     private const int DustCount = 6;
     private const float DustMinSpeed = 0.6f;
@@ -32,14 +39,21 @@ public static class HitParticles
     private const float HealMinSpeed = 0.6f;
     private const float HealMaxSpeed = 1.8f;
     private const float HealLifetime = 0.6f;
-    private const float HealSize = 0.1f;
+    private const float HealSize = 0.18f;
     private const float HealGravity = -0.4f; // Negative gravity: sparkles drift upward.
-    private static readonly Color HealColor = new Color(0.4f, 1f, 0.55f, 0.9f);
+    private static readonly Color HealColor = new Color32(0x5F, 0xE0, 0x02, 0xFF); // bright heal green
+    private static readonly Color HealPaleColor = new Color32(0xC4, 0xDB, 0xB4, 0xFF); // low-saturation sage
+    private const float HealColorCycle = 1f; // Ping-pong cycles per second.
+    private const string HealSpritePath = "Particles/particle_heal";
 
     private static ParticleSystem sparks;
     private static ParticleSystem smoke;
+    private static ParticleSystem souls;
     private static ParticleSystem dust;
     private static ParticleSystem heal;
+    private static Texture2D healTexture;
+    private static Texture2D soulTexture;
+    private static Texture2D smokeTexture;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics()
@@ -48,8 +62,12 @@ public static class HitParticles
         // after the next scene load and simply get rebuilt.
         sparks = null;
         smoke = null;
+        souls = null;
         dust = null;
         heal = null;
+        healTexture = null;
+        soulTexture = null;
+        smokeTexture = null;
     }
 
     /// <summary>Bursts a handful of tinted sparks at <paramref name="position"/>.</summary>
@@ -77,15 +95,15 @@ public static class HitParticles
     }
 
     /// <summary>
-    /// Puffs a low grey smoke cloud at <paramref name="position"/>. Used when a
+    /// Puffs a white smoke cloud at <paramref name="position"/>. Used when a
     /// killable target dies; it rises and fades instead of falling like sparks.
     /// </summary>
     public static void SmokeBurst(Vector3 position)
     {
-        if (smoke == null && !TryCreate("[DeathSmoke]", SmokeGravity, 189, out smoke))
+        if (smoke == null && !TryCreate("[DeathSmoke]", SmokeGravity, 189, out smoke, SmokeSprite))
             return;
 
-        Color color = new Color(0.58f, 0.58f, 0.62f, 0.85f);
+        Color color = new Color(1f, 1f, 1f, 0.9f);
 
         for (int i = 0; i < SmokeCount; i++)
         {
@@ -106,6 +124,25 @@ public static class HitParticles
                 startLifetime = SmokeLifetime * Random.Range(0.7f, 1.1f)
             }, 1);
         }
+    }
+
+    /// <summary>
+    /// Sends a single ghost drifting up out of a dead target. It keeps rising and
+    /// fades out over its lifetime.
+    /// </summary>
+    public static void SoulEscape(Vector3 position)
+    {
+        if (souls == null && !TryCreate("[SoulEscape]", SoulGravity, 189, out souls, SoulSprite))
+            return;
+
+        souls.Emit(new ParticleSystem.EmitParams
+        {
+            position = position,
+            velocity = new Vector2(Random.Range(-0.15f, 0.15f), SoulSpeed),
+            startColor = Color.white,
+            startSize = SoulSize,
+            startLifetime = SoulLifetime
+        }, 1);
     }
 
     /// <summary>
@@ -147,7 +184,7 @@ public static class HitParticles
         if (count <= 0)
             return;
 
-        if (heal == null && !TryCreate("[HealSparkles]", HealGravity, 191, out heal))
+        if (heal == null && !TryCreate("[HealSparkles]", HealGravity, 191, out heal, HealSprite, true))
             return;
 
         for (int i = 0; i < count; i++)
@@ -164,14 +201,45 @@ public static class HitParticles
             {
                 position = position + (Vector3)(Random.insideUnitCircle * 0.2f),
                 velocity = direction * Random.Range(HealMinSpeed, HealMaxSpeed),
-                startColor = HealColor,
+                startColor = HealTint(Time.time),
                 startSize = HealSize * Random.Range(0.7f, 1.3f),
-                startLifetime = HealLifetime * Random.Range(0.7f, 1.2f)
+                startLifetime = HealLifetime * Random.Range(0.7f, 1.2f),
+                rotation = Random.Range(0f, Mathf.PI * 2f)
             }, 1);
         }
     }
 
-    private static bool TryCreate(string name, float gravityModifier, int sortingOrder, out ParticleSystem created)
+    /// <summary>
+    /// Heal tint at <paramref name="time"/>: ping-pongs between `#5FE002` and `#C4DBB4`,
+    /// one full cycle per second. Particles and `HealthPickup` share it so they pulse together.
+    /// </summary>
+    public static Color HealTint(float time)
+    {
+        return Color.Lerp(HealColor, HealPaleColor, Mathf.PingPong(time * HealColorCycle, 1f));
+    }
+
+    /// <summary>Heal art texture; loaded once and cleared by the play-mode reset hook.</summary>
+    private static Texture2D HealSprite => LoadTexture(HealSpritePath, ref healTexture);
+
+    /// <summary>Soul art texture; loaded once and cleared by the play-mode reset hook.</summary>
+    private static Texture2D SoulSprite => LoadTexture(SoulSpritePath, ref soulTexture);
+
+    /// <summary>Smoke art texture; loaded once and cleared by the play-mode reset hook.</summary>
+    private static Texture2D SmokeSprite => LoadTexture(SmokeSpritePath, ref smokeTexture);
+
+    private static Texture2D LoadTexture(string path, ref Texture2D cache)
+    {
+        if (cache == null)
+        {
+            Sprite sprite = Resources.Load<Sprite>(path);
+            cache = sprite != null ? sprite.texture : null;
+        }
+
+        return cache;
+    }
+
+    private static bool TryCreate(string name, float gravityModifier, int sortingOrder,
+        out ParticleSystem created, Texture2D texture = null, bool spin = false)
     {
         created = null;
 
@@ -217,7 +285,22 @@ public static class HitParticles
         shape.enabled = false;
 
         ParticleSystemRenderer renderer = host.GetComponent<ParticleSystemRenderer>();
-        renderer.material = new Material(shader);
+        Material material = new Material(shader);
+
+        if (texture != null)
+        {
+            material.mainTexture = texture;
+
+            if (spin)
+            {
+                // The heal glints read as tumbling dots once the sprite spins as it drifts.
+                ParticleSystem.RotationOverLifetimeModule spinOverLifetime = particles.rotationOverLifetime;
+                spinOverLifetime.enabled = true;
+                spinOverLifetime.z = new ParticleSystem.MinMaxCurve(-360f, 360f);
+            }
+        }
+
+        renderer.material = material;
         renderer.sortingOrder = sortingOrder;
 
         particles.Play();

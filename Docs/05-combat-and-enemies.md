@@ -40,11 +40,11 @@ the existing `TakeDamage(float)` without an adapter.
 a `HealthPickup` carrying `healthPerKill` (10 HP). Using one broadcast means kill rewards
 also cover runtime-spawned targets (the boss) without any scene scan.
 
-`HealthPickup` is the item form of the kill reward: a green ring placeholder (a 32×32
-texture generated in memory, no asset yet) bobs at the death spot, then absorbs into the
-player once they come within `MagnetRadius` (4) and heals on contact. It emits
-`HitParticles.HealSparkles` while alive and a larger burst when absorbed; it despawns after
-20 s or if the player dies.
+`HealthPickup` is the item form of the kill reward: a heart sprite
+(`Resources/Particles/particle_heal`) that ping-pongs between `#5FE002` and `#C4DBB4` bobs
+at the death spot, then absorbs into the player once they come within `MagnetRadius` (4)
+and heals on contact. It emits `HitParticles.HealSparkles` while alive and a larger burst
+when absorbed; it despawns after 20 s or if the player dies.
 
 ### Enemy AI kit (2D)
 
@@ -83,16 +83,17 @@ Roguelike Kit > Install Enemy AI** regenerates missing assets.
   per alert, reporting its pop duration back to the AI, billboarded in `LateUpdate`.
 - **`EnemySpriteAnimator`** — optional flipbook player: `idleFrames` / `walkFrames` /
   `attackFrames` at `framesPerSecond` (12), driven by `EnemyBase.SetVisualState`. The
-  shipped Cacing (melee), Kelinci (ranged) and Kura Kura (boss) art use it; archetypes
-  without art keep the color tint.
+  shipped Cacing (melee), Kelinci (ranged), Lele (tanker) and Kura Kura (boss) art use it;
+  archetypes without art keep the color tint.
 - **Hit feedback** — `EnemyBase.TakeDamage` flashes the sprite `hitFlashColor` for
   `hitFlashDuration` (0.1 s), pops it to `hitScale` (1.2×) for `hitScaleDuration`
   (0.15 s) and fires `HitParticles.Burst` at the sprite centre, for every archetype.
   The same scale write adds procedural squash & stretch: Walk bobs (`walkSquash` 0.08),
   Idle breathes (`idleBreath` 0.02) and the attack wind-up stretches vertically
   (`attackStretch` 0.15 for 0.2 s).
-- **Death smoke** — `EnemyBase.Die()` puffs `HitParticles.SmokeBurst` at the sprite centre
-  while the corpse waits out `deathDestroyDelay`.
+- **Death effect** — `EnemyBase.Die()` puffs the white `HitParticles.SmokeBurst` at the
+  sprite centre and sends one `HitParticles.SoulEscape` ghost drifting upward while the
+  corpse waits out `deathDestroyDelay`.
 
 `OnReceiveAlert` never rebroadcasts, which prevents alert loops. Enemies that take damage
 wake, broadcast once and commit to the chase even when the hit came from outside their
@@ -136,8 +137,9 @@ The destructible stage target. Implements both damage interfaces.
 - **Health bar** — `Awake` creates an `EnemyHealthBarUI` when `showHealthBar` is on and
   none is attached (keeps hand-placed dummies working; generated levels get serialized
   bars from the builder).
-- **Death** - puffs `HitParticles.SmokeBurst`, raises `KillEvents.EnemyKilled` so the dummy
-  drops the player's health pickup, disables its collider and destroys itself after 0.2 s.
+- **Death** - puffs the white `HitParticles.SmokeBurst`, sends a rising `HitParticles.SoulEscape`
+  ghost, raises `KillEvents.EnemyKilled` so the dummy drops the player's health pickup,
+  disables its collider and destroys itself after 0.2 s.
 
 A reusable prefab lives at `Assets/Prefabs/Targets/TrainingDummy.prefab` (placeholder sprite
 + `BoxCollider2D` + `TrainingDummy`); drop it into any level or spawn it from a wave.

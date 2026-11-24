@@ -14,5 +14,3 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BossMinionCatalog
   minionPrefabs:
   - {fileID: 5883815220788825238, guid: ffab7f6b2a253b4429446a28be013fd3, type: 3}
-  - {fileID: 72099792856518973, guid: a8041a9bd20ab794dabf37c177c23dd4, type: 3}
-  - {fileID: 4163502944270535601, guid: f1be187f64b4bea499f5cd02e2e25ff3, type: 3}

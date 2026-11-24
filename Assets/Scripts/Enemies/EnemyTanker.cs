@@ -40,7 +40,9 @@ public class EnemyTanker : EnemyMelee, IProjectileBlocker
     [Tooltip("Optional layer filter for the slam. Leave empty to scan all layers; enemies are always ignored.")]
     [SerializeField] private LayerMask slamTargetMask;
 
-    [SerializeField] private AudioClip slamSFX;
+    protected override string AttackSound => AudioNames.Tank_Attack;
+    protected override string HitSound => AudioNames.Tank_Hit;
+    protected override string DeathSound => AudioNames.Tank_Die;
 
     private const int SlamBufferSize = 32;
     private readonly Collider2D[] slamHits = new Collider2D[SlamBufferSize];
@@ -147,8 +149,8 @@ public class EnemyTanker : EnemyMelee, IProjectileBlocker
             ApplyKnockback(damageable, pushDirection.normalized);
         }
 
-        if (AudioManager.Instance != null && slamSFX != null)
-            AudioManager.Instance.PlaySFX(slamSFX);
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.PlaySFX(AttackSound);
     }
 
     /// <summary>

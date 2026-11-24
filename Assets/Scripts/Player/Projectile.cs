@@ -181,7 +181,8 @@ public class Projectile : MonoBehaviour
         if (other.CompareTag("Player") ||
             other.GetComponentInParent<PlayerStats>() != null ||
             other.GetComponentInParent<PlayerHealth>() != null ||
-            other.GetComponentInParent<Projectile>() != null)
+            other.GetComponentInParent<Projectile>() != null ||
+            other.GetComponentInParent<EnemyProjectile>() != null)
         {
             return true;
         }

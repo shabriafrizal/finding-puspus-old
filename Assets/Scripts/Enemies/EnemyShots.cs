@@ -7,7 +7,10 @@ using UnityEngine;
 /// </summary>
 public static class EnemyShots
 {
+    private const string ShotSpriteResourcePath = "Boss/BossProjectile";
+
     private static Sprite solidSprite;
+    private static Sprite shotSprite;
 
     /// <summary>1-unit white square shared by runtime enemies and their bullets.</summary>
     public static Sprite SolidSprite
@@ -27,6 +30,25 @@ public static class EnemyShots
         }
     }
 
+    /// <summary>Boss bullet art; falls back to the pink square when the asset is missing.</summary>
+    public static Sprite ShotSprite
+    {
+        get
+        {
+            if (shotSprite == null)
+                shotSprite = Resources.Load<Sprite>(ShotSpriteResourcePath);
+
+            return shotSprite != null ? shotSprite : SolidSprite;
+        }
+    }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStaticCaches()
+    {
+        solidSprite = null;
+        shotSprite = null;
+    }
+
     /// <summary>Spawns one bullet headed along <paramref name="direction"/>.</summary>
     public static EnemyProjectile Spawn(float damage, Vector2 origin, Vector2 direction,
         float speed, float size, float lifetime, GameObject owner)
@@ -42,8 +64,11 @@ public static class EnemyShots
         shot.transform.localScale = Vector3.one * Mathf.Max(0.05f, size);
 
         SpriteRenderer renderer = shot.AddComponent<SpriteRenderer>();
-        renderer.sprite = SolidSprite;
-        renderer.color = new Color(1f, 0.45f, 0.9f, 1f);
+        Sprite sprite = ShotSprite;
+        renderer.sprite = sprite;
+        renderer.color = sprite == SolidSprite
+            ? new Color(1f, 0.45f, 0.9f, 1f)
+            : Color.white;
         // Above the character Y-sort band; enemy bullets must stay readable.
         renderer.sortingOrder = 180;
 

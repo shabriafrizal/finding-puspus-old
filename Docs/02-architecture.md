@@ -46,8 +46,8 @@ because `JamBootstrapper` loads it by name (`[SYSTEMS]`). It hosts:
 | --- | --- |
 | `GameManager` | Game-flow state machine, score, global pause, scene flow |
 | `SceneLoader` | Async scene loads behind an unscaled screen fade (fade canvas is a child) |
-| `AudioManager` | Looping BGM source + pitch-randomized SFX source, routed to mixer groups |
-| `OptionsManager` | PlayerPrefs-backed volumes/fullscreen, applied to the AudioMixer in dB |
+| `AudioManager` | Library-driven SFX pool + crossfading music sources, routed to mixer groups |
+| `OptionsManager` | PlayerPrefs-backed volumes/mutes/fullscreen, applied to the AudioMixer in dB |
 
 ## Run state across levels
 

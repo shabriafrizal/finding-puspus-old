@@ -1,0 +1,185 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c46f9b9cd876dbd47bf37da029c7fe14, type: 3}
+  m_Name: AudioLibrary
+  m_EditorClassIdentifier: Assembly-CSharp::AudioLibrarySO
+  playerSfx:
+  - name: Player_Hit
+    clip: {fileID: 8300000, guid: 26994209379451f4abaf683c430ff099, type: 3}
+    volume: 1
+    pitchVariation: 0.05
+    loop: 0
+  - name: Player_Charge
+    clip: {fileID: 8300000, guid: efc65e035913e7b409cebfa437b159b3, type: 3}
+    volume: 1
+    pitchVariation: 0.05
+    loop: 0
+  - name: Player_Attack
+    clip: {fileID: 8300000, guid: 56e086f157d70c54eb52889c4bf65828, type: 3}
+    volume: 1
+    pitchVariation: 0.05
+    loop: 0
+  - name: Player_Walk
+    clip: {fileID: 8300000, guid: 97950fc29760ba64aa38b09d9cc0b5ba, type: 3}
+    volume: 1
+    pitchVariation: 0.05
+    loop: 0
+  meleeSfx:
+  - name: Melee_Walk
+    clip: {fileID: 8300000, guid: 25944895beb85994f86ad4a5271b1578, type: 3}
+    volume: 1
+    pitchVariation: 0.05
+    loop: 0
+  - name: Melee_Hit
+    clip: {fileID: 0}
+    volume: 1
+    pitchVariation: 0.05
+    loop: 0
+  - name: Melee_Attack
+    clip: {fileID: 8300000, guid: eb66f141a2fadae4594c2131bca174a3, type: 3}
+    volume: 1
+    pitchVariation: 0.05
+    loop: 0
+  - name: Melee_Die
+    clip: {fileID: 0}
+    volume: 1
+    pitchVariation: 0.05
+    loop: 0
+  rangedSfx:
+  - name: Range_Walk
+    clip: {fileID: 8300000, guid: 25944895beb85994f86ad4a5271b1578, type: 3}
+    volume: 1
+    pitchVariation: 0.05
+    loop: 0
+  - name: Range_Hit
+    clip: {fileID: 0}
+    volume: 1
+    pitchVariation: 0.05
+    loop: 0
+  - name: Range_Attack
+    clip: {fileID: 8300000, guid: eb66f141a2fadae4594c2131bca174a3, type: 3}
+    volume: 1
+    pitchVariation: 0.05
+    loop: 0
+  - name: Range_Die
+    clip: {fileID: 0}
+    volume: 1
+    pitchVariation: 0.05
+    loop: 0
+  tankSfx:
+  - name: Tank_Walk
+    clip: {fileID: 8300000, guid: 25944895beb85994f86ad4a5271b1578, type: 3}
+    volume: 1
+    pitchVariation: 0.05
+    loop: 0
+  - name: Tank_Hit
+    clip: {fileID: 0}
+    volume: 1
+    pitchVariation: 0.05
+    loop: 0
+  - name: Tank_Attack
+    clip: {fileID: 8300000, guid: eb66f141a2fadae4594c2131bca174a3, type: 3}
+    volume: 1
+    pitchVariation: 0.05
+    loop: 0
+  - name: Tank_Die
+    clip: {fileID: 0}
+    volume: 1
+    pitchVariation: 0.05
+    loop: 0
+  bossSfx:
+  - name: Boss_Walk
+    clip: {fileID: 0}
+    volume: 1
+    pitchVariation: 0.05
+    loop: 0
+  - name: Boss_Hit
+    clip: {fileID: 0}
+    volume: 1
+    pitchVariation: 0.05
+    loop: 0
+  - name: Boss_Attack
+    clip: {fileID: 8300000, guid: 6d5d09d11e513bf4ba932a2ae3f97ddd, type: 3}
+    volume: 1
+    pitchVariation: 0.05
+    loop: 0
+  - name: Boss_Die
+    clip: {fileID: 0}
+    volume: 1
+    pitchVariation: 0.05
+    loop: 0
+  music:
+  - name: Music_Lobby
+    clip: {fileID: 8300000, guid: 8c11b8fd7125e3e45a317f06a7df064e, type: 3}
+    volume: 0.7
+    pitchVariation: 0
+    loop: 1
+  - name: Music_Arena_Training
+    clip: {fileID: 8300000, guid: aa9c6927edf78f643bdc6d873f180a5c, type: 3}
+    volume: 0.7
+    pitchVariation: 0
+    loop: 1
+  - name: Music_Arena_Stage1
+    clip: {fileID: 8300000, guid: cbb49f8d51ece3744b665306ee68d755, type: 3}
+    volume: 0.7
+    pitchVariation: 0
+    loop: 1
+  - name: Music_Arena_Stage2
+    clip: {fileID: 8300000, guid: cbb49f8d51ece3744b665306ee68d755, type: 3}
+    volume: 0.7
+    pitchVariation: 0
+    loop: 1
+  - name: Music_Arena_Stage3
+    clip: {fileID: 8300000, guid: cbb49f8d51ece3744b665306ee68d755, type: 3}
+    volume: 0.7
+    pitchVariation: 0
+    loop: 1
+  - name: Music_Arena_Stage4
+    clip: {fileID: 8300000, guid: cbb49f8d51ece3744b665306ee68d755, type: 3}
+    volume: 0.7
+    pitchVariation: 0
+    loop: 1
+  - name: Music_Arena_Stage5
+    clip: {fileID: 8300000, guid: 501e4bfa2d6f923468ca5566132392fa, type: 3}
+    volume: 0.7
+    pitchVariation: 0
+    loop: 1
+  - name: Music_Arena_Stage6
+    clip: {fileID: 8300000, guid: 501e4bfa2d6f923468ca5566132392fa, type: 3}
+    volume: 0.7
+    pitchVariation: 0
+    loop: 1
+  - name: Music_Arena_Stage7
+    clip: {fileID: 8300000, guid: 501e4bfa2d6f923468ca5566132392fa, type: 3}
+    volume: 0.7
+    pitchVariation: 0
+    loop: 1
+  - name: Music_Arena_Stage8
+    clip: {fileID: 8300000, guid: 501e4bfa2d6f923468ca5566132392fa, type: 3}
+    volume: 0.7
+    pitchVariation: 0
+    loop: 1
+  - name: Music_Arena_Stage9
+    clip: {fileID: 8300000, guid: 501e4bfa2d6f923468ca5566132392fa, type: 3}
+    volume: 0.7
+    pitchVariation: 0
+    loop: 1
+  - name: Music_Arena_Stage10
+    clip: {fileID: 0}
+    volume: 0.7
+    pitchVariation: 0
+    loop: 1
+  - name: Music_BossStage
+    clip: {fileID: 8300000, guid: b79f9b438a8f40b4786173886116a5f2, type: 3}
+    volume: 0.7
+    pitchVariation: 0
+    loop: 1

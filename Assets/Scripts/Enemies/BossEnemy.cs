@@ -59,7 +59,7 @@ public class BossEnemy : EnemyBase
     [SerializeField] private float shotLifetime = 4f;
 
     [Min(0.05f)]
-    [SerializeField] private float shotSize = 0.32f;
+    [SerializeField] private float shotSize = 0.48f;
 
     [Min(0f)]
     [SerializeField] private float muzzleOffset = 1.9f;
@@ -95,6 +95,10 @@ public class BossEnemy : EnemyBase
 
     /// <summary>Short wind-up keeps the fire rate high while leaving the red attack tint readable.</summary>
     protected override float AttackWindUp => 0.12f;
+
+    protected override string AttackSound => AudioNames.Boss_Attack;
+    protected override string HitSound => AudioNames.Boss_Hit;
+    protected override string DeathSound => AudioNames.Boss_Die;
 
     /// <summary>Called by the runtime spawner while the object is still inactive.</summary>
     public void Configure(EnemyStatsSO runtimeStats)
@@ -318,5 +322,8 @@ public class BossEnemy : EnemyBase
 
         EnemyShots.Spawn(
             Stats.AttackDamage, origin, direction, shotSpeed, shotSize, shotLifetime, gameObject);
+
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.PlaySFX(AttackSound);
     }
 }

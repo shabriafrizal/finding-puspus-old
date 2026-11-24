@@ -104,6 +104,7 @@ public class TrainingDummy : MonoBehaviour, IDamageable, IDamageableWithInfo
         Vector3 deathPosition = body != null ? body.bounds.center : transform.position;
         KillEvents.RaiseEnemyKilled(deathPosition);
         HitParticles.SmokeBurst(deathPosition);
+        HitParticles.SoulEscape(deathPosition);
 
         Collider2D collider = GetComponent<Collider2D>();
         if (collider != null)

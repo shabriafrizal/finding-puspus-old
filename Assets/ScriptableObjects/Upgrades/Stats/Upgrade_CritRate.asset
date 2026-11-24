@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UpgradeData
   upgradeName: +5% Crit Rate
   description: Critical hit chance +5% (flat). Base crit chance is 10%.
-  icon: {fileID: 21300000, guid: 6a324d9588211584aa84e6b9e51543d6, type: 3}
+  icon: {fileID: 21300000, guid: 05f59412101546ffa5f42894e10016c8, type: 3}
   category: 0
   statType: 5
   percentBonus: 0.05

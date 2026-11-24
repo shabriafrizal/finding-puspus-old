@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SkillData
   skillName: Multi Shot
   description: Shots fire 2 bullets in a spread.
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: aca41a140d3343779896882330b7c828, type: 3}
   type: 2
   maxLevel: 3
   baseCooldown: 15

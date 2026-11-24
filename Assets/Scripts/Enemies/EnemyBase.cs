@@ -131,9 +131,12 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, IDamageableWithInf
     [SerializeField] private bool showHealthBar = true;
     [SerializeField] private bool showDamageText = true;
     [SerializeField] private Vector3 damageTextOffset = new Vector3(0f, 0.6f, 0f);
-    [SerializeField] private AudioClip hurtSFX;
-    [SerializeField] private AudioClip deathSFX;
     [SerializeField] private float deathDestroyDelay = 0.35f;
+
+    /// <summary>Library sound names for hit, death and attack. Null is silent; each archetype overrides its own.</summary>
+    protected virtual string HitSound => null;
+    protected virtual string DeathSound => null;
+    protected virtual string AttackSound => null;
 
     [Header("Hit Feedback")]
     [Tooltip("Tint blended in when the enemy takes a hit. Invisible when the color-placeholder tinting is off.")]
@@ -699,8 +702,8 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, IDamageableWithInf
         if (showDamageText)
             FloatingDamageTextSystem.Spawn(GetDamageTextPosition(), damage);
 
-        if (AudioManager.Instance != null && hurtSFX != null)
-            AudioManager.Instance.PlaySFX(hurtSFX);
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.PlaySFX(HitSound);
 
         if (CurrentHealth <= 0f)
         {
@@ -763,9 +766,10 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, IDamageableWithInf
         Vector3 deathPosition = visualRenderer != null ? visualRenderer.bounds.center : transform.position;
         KillEvents.RaiseEnemyKilled(deathPosition);
         HitParticles.SmokeBurst(deathPosition);
+        HitParticles.SoulEscape(deathPosition);
 
-        if (AudioManager.Instance != null && deathSFX != null)
-            AudioManager.Instance.PlaySFX(deathSFX);
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.PlaySFX(DeathSound);
 
         Destroy(gameObject, Mathf.Max(0f, deathDestroyDelay));
     }
