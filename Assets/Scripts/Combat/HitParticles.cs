@@ -25,7 +25,7 @@ public static class HitParticles
 
     private const float SoulSpeed = 0.8f;
     private const float SoulLifetime = 1.5f;
-    private const float SoulSize = 1.3f;
+    private const float SoulSize = 2.1f; // The boo-ghost art has wide transparent margins.
     private const float SoulGravity = -0.15f; // Negative gravity: the ghost accelerates upward.
     private const string SoulSpritePath = "Particles/particle_soul";
 

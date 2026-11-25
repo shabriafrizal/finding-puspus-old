@@ -37,15 +37,16 @@ code by the [`update-docs`](.opencode/skills/update-docs/SKILL.md) OpenCode skil
 reload, but attack input is ignored until it finishes. High-tier shots pierce up to 3
 enemies, but the Tanker blocks the bullet.
 
-**Quills:** the player is a hedgehog — every shot throws one of her quills and costs **5 HP**
-(once per shot, Multi Shot included). Firing is refused when HP is at or below 5, so her own
-quills can never kill her.
+**Quills:** the player is a hedgehog — every shot throws one of her quills and costs no HP
+by default. Raising `quillHealthCost` on `PlayerChargeShooter` makes each shot spend that
+much HP (once per shot, Multi Shot included), and firing is refused when HP is at or below
+the cost.
 
-**Animation:** `Cacing` (melee), `Kelinci` (ranged) and the boss play sprite flipbooks —
-idle, walk and a one-shot attack — through `EnemySpriteAnimator`, driven by
-`EnemyBase.SetVisualState`. The player hedgehog plays idle, walk, attack and reload clips
-through `PlayerVisualState` (charge reuses the movement clip). Enemies without art (Tanker)
-still use the color tint placeholder.
+**Animation:** `Dog` (melee), `Rabbit` (ranged), `Beetle` (tanker) and the Turtle pirate boss
+play sprite flipbooks — idle, walk and a one-shot attack — through `EnemySpriteAnimator`,
+driven by `EnemyBase.SetVisualState`. The player plays idle, walk, charge, attack and reload
+clips through `PlayerVisualState`. The base `EnemyBase`
+prefab still uses the color tint placeholder.
 
 ### Pause menu
 
@@ -154,20 +155,18 @@ Assets/
 ├── Resources/
 │   ├── [SYSTEMS].prefab             Persistent managers (must stay in Resources)
 │   ├── Boss/BossMinionCatalog.asset Prefab list the final boss summons from
-│   ├── Boss/BossVisual.prefab       Kura Kura flipbook used by the final boss
+│   ├── Boss/BossVisual.prefab       Turtle pirate flipbook used by the final boss
 │   ├── Boss/BossIntro.prefab        Title-card cutscene overlay (editable prefab)
 │   ├── Boss/BossHealthBar.prefab    Boss HUD health bar (editable prefab)
 │   ├── Boss/BossVictory.prefab      Victory summary screen (editable prefab)
-│   └── Skills/                      SkillData assets (Skill_Dash, ...)
+│   ├── Skills/                      SkillData assets (Skill_Dash, ...)
+│   └── Upgrades/                    UpgradeData card assets (Stats/ + Active/)
 ├── Scenes/
 │   ├── MainMenu.unity               Start / Quit wired to GameFlowUI
 │   ├── Level_00.unity               Tutorial arena (training dummies)
 │   ├── Level_01.unity               Combat arena (3 EnemyMelee)
 │   └── Level_10.unity               Final-boss arena (runtime BossEncounter + cutscene)
 ├── ScriptableObjects/
-│   ├── Upgrades/                    UpgradeData assets
-│   │   ├── Stats/                   MaxHealth, AttackDamage, MoveSpeed, BulletSpeed, BulletSize, CritRate, CritDamage
-│   │   └── Active/                  Dash, Bubble Shield, Multi Shot
 │   └── Enemies/                     EnemyStats_{Melee,Ranged,Tanker}.asset
 ├── Scripts/
 │   ├── Core/
@@ -215,7 +214,7 @@ Assets/
 │   ├── Enemies/
 │   │   ├── EnemyStatsSO.cs          Per-archetype tuning asset (includes roam + knockback)
 │   │   ├── EnemyBase.cs             Idle/Standby/Attack FSM, roam, alert, knockback
-│   │   ├── EnemySpriteAnimator.cs   Sprite flipbook per visual state (Cacing/Kelinci)
+│   │   ├── EnemySpriteAnimator.cs   Sprite flipbook per visual state (Dog/Rabbit/Beetle)
 │   │   ├── EnemyMelee.cs            Chase + single-target hit
 │   │   ├── EnemyTanker.cs           Wind-up AoE slam + blocks piercing shots
 │   │   ├── EnemyRanged.cs           Range + line-of-sight shooter
@@ -391,8 +390,8 @@ dummy or enemy in an existing open scene.
 Opening `Level_10` auto-creates `BossEncounter` (a `RuntimeInitializeOnLoadMethod` hook), so
 the scene needs no extra objects:
 
-- It spawns `THE WARDEN` - a 160 HP `BossEnemy` with a runtime `EnemyStatsSO` and the Kura
-  Kura flipbook from `Resources/Boss/BossVisual.prefab`. The boss only shoots: it keeps a mid
+- It spawns `THE WARDEN` - a 160 HP `BossEnemy` with a runtime `EnemyStatsSO` and the Turtle
+  pirate flipbook from `Resources/Boss/BossVisual.prefab`. The boss only shoots: it keeps a mid
   distance, steadily orbits, backs off when crowded, fires ~2 projectiles/second (6 damage
   each) and takes a 1.4 s idle breather every 4.5 s. During each breather it summons 1-2
   random **prefab** minions (the shipped `EnemyMelee`, `EnemyRanged` or `EnemyTanker`, up to
@@ -400,8 +399,8 @@ the scene needs no extra objects:
 - The intro pans the Cinemachine camera in for a close-up of the boss under a letterboxed
   title card (`Resources/Boss/BossIntro.prefab`). Player controls are locked during the card,
   then the camera pulls back and the boss stays idle for another beat before the fight begins.
-- Its idle / walk / attack clips come from the Kura Kura art: it idles during the breather,
-  walks while orbiting and plays the 3-frame attack clip when it fires.
+- Its idle / walk / attack clips come from the Turtle pirate art: it idles during the breather,
+  walks while orbiting and plays the 8-frame attack clip when it fires.
 - A huge boss health bar (`Resources/Boss/BossHealthBar.prefab`) is pinned to the top of the
   HUD for this level only, with the name and `current / max` HP.
 - Killing it freezes time, triggers `Victory`, and shows the **VICTORY** summary
@@ -474,6 +473,9 @@ Roguelike level:
   (`HUD`, `PausePanel`, `GameOverPanel`, `UpgradePanel`) and replaces those four Canvas
   children in both levels with prefab instances. Edit a prefab once and every level updates.
   Existing prefabs are reused; re-running is safe.
+- `Tools > Roguelike Kit > Create Skill Card Prefab` turns the HUD skill cards into
+  `Assets/Prefabs/UI/SkillCard.prefab` (three instances under `SkillBar`). Restyle the prefab
+  once and every card follows.
 - `Tools > Roguelike Kit > Add Enemy Health Bars` adds a world-space bar to every
   `TrainingDummy` or `EnemyBase` in the open scene that does not already have one.
 - `Tools > Roguelike Kit > Install Skill System` creates the seven stat upgrades, the three skill

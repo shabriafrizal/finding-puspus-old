@@ -1,0 +1,683 @@
+fileFormatVersion: 2
+guid: a836fd3cb16c9ef46887a966e7b9e4d5
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 1290784986105295376
+    second: erasebg-transformed (5)_0
+  - first:
+      213: -2182285652832824067
+    second: erasebg-transformed (5)_1
+  - first:
+      213: -2298409916383625512
+    second: erasebg-transformed (5)_2
+  - first:
+      213: -4903602471899599360
+    second: erasebg-transformed (5)_3
+  - first:
+      213: -8073353120693747145
+    second: erasebg-transformed (5)_4
+  - first:
+      213: 4152784708153496003
+    second: erasebg-transformed (5)_5
+  - first:
+      213: 1229288313290443224
+    second: erasebg-transformed (5)_6
+  - first:
+      213: 5385175778070879931
+    second: erasebg-transformed (5)_7
+  - first:
+      213: 5909354024705172069
+    second: erasebg-transformed (5)_8
+  - first:
+      213: 2219731122121301809
+    second: erasebg-transformed (5)_9
+  - first:
+      213: 6217082664974045523
+    second: erasebg-transformed (5)_10
+  - first:
+      213: 5882114637358168878
+    second: erasebg-transformed (5)_11
+  - first:
+      213: 3658278416353382834
+    second: erasebg-transformed (5)_12
+  - first:
+      213: -2886091617469806799
+    second: erasebg-transformed (5)_13
+  - first:
+      213: -6368354024987633119
+    second: erasebg-transformed (5)_14
+  - first:
+      213: -1371481362613041242
+    second: erasebg-transformed (5)_15
+  - first:
+      213: -4684918841838968322
+    second: erasebg-transformed (5)_16
+  - first:
+      213: 6856631815014922993
+    second: erasebg-transformed (5)_17
+  - first:
+      213: -1129376071667298182
+    second: erasebg-transformed (5)_18
+  - first:
+      213: 4182059905693154530
+    second: erasebg-transformed (5)_19
+  - first:
+      213: -5960719646943835685
+    second: erasebg-transformed (5)_20
+  - first:
+      213: -2674578204912416868
+    second: erasebg-transformed (5)_21
+  - first:
+      213: -7581792896313515677
+    second: erasebg-transformed (5)_22
+  - first:
+      213: -5970608560375221460
+    second: erasebg-transformed (5)_23
+  - first:
+      213: 1280676629310131287
+    second: erasebg-transformed (5)_24
+  - first:
+      213: -4638780723121818966
+    second: erasebg-transformed (5)_25
+  - first:
+      213: -6961999366783252657
+    second: erasebg-transformed (5)_26
+  - first:
+      213: -7648865074148357977
+    second: erasebg-transformed (5)_27
+  - first:
+      213: 9099152509708992307
+    second: erasebg-transformed (5)_28
+  - first:
+      213: 944147691186291874
+    second: erasebg-transformed (5)_29
+  - first:
+      213: 3052422177459052346
+    second: erasebg-transformed (5)_30
+  - first:
+      213: -5562459069743410542
+    second: erasebg-transformed (5)_31
+  - first:
+      213: 3197692576562191221
+    second: erasebg-transformed (5)_32
+  - first:
+      213: -8057770984079118045
+    second: erasebg-transformed (5)_33
+  - first:
+      213: 8876227012046373509
+    second: erasebg-transformed (5)_34
+  - first:
+      213: -633760435477584322
+    second: erasebg-transformed (5)_35
+  - first:
+      213: 4519446238110094934
+    second: erasebg-transformed (5)_36
+  - first:
+      213: 6616402019945780652
+    second: erasebg-transformed (5)_37
+  - first:
+      213: -665432824622823818
+    second: erasebg-transformed (5)_38
+  - first:
+      213: -7439904876320893313
+    second: erasebg-transformed (5)_39
+  - first:
+      213: 7556654474125735587
+    second: erasebg-transformed (5)_40
+  - first:
+      213: 4326231791331542386
+    second: erasebg-transformed (5)_41
+  - first:
+      213: -801553064524871827
+    second: erasebg-transformed (5)_42
+  - first:
+      213: 7199274457918590843
+    second: erasebg-transformed (5)_43
+  - first:
+      213: 244096791237471759
+    second: erasebg-transformed (5)_44
+  - first:
+      213: -1238718541231497532
+    second: erasebg-transformed (5)_45
+  - first:
+      213: 2378171092580558954
+    second: erasebg-transformed (5)_46
+  - first:
+      213: -8524290196415511753
+    second: erasebg-transformed (5)_47
+  - first:
+      213: -2830616328687393728
+    second: erasebg-transformed (5)_48
+  - first:
+      213: 6891327195219234214
+    second: erasebg-transformed (5)_49
+  - first:
+      213: 3949432596178916369
+    second: erasebg-transformed (5)_50
+  - first:
+      213: 4014028697143146054
+    second: erasebg-transformed (5)_51
+  - first:
+      213: 4953116386379912591
+    second: erasebg-transformed (5)_52
+  - first:
+      213: -4982968849976867890
+    second: erasebg-transformed (5)_53
+  - first:
+      213: -7164256379971883538
+    second: erasebg-transformed (5)_54
+  - first:
+      213: 5635731889767370761
+    second: erasebg-transformed (5)_55
+  - first:
+      213: 3068187705102244698
+    second: erasebg-transformed (5)_56
+  - first:
+      213: 7019253019199957394
+    second: erasebg-transformed (5)_57
+  - first:
+      213: 4017686419627053183
+    second: erasebg-transformed (5)_58
+  - first:
+      213: 8651118270946182162
+    second: erasebg-transformed (5)_59
+  - first:
+      213: 9042354591016042156
+    second: erasebg-transformed (5)_60
+  - first:
+      213: 4569576306946651824
+    second: erasebg-transformed (5)_61
+  - first:
+      213: 7550356860295502356
+    second: erasebg-transformed (5)_62
+  - first:
+      213: 884383947777488538
+    second: erasebg-transformed (5)_63
+  - first:
+      213: -5009816119441226505
+    second: erasebg-transformed (5)_64
+  - first:
+      213: -4899334032701005156
+    second: erasebg-transformed (5)_65
+  - first:
+      213: 6991740377477940384
+    second: erasebg-transformed (5)_66
+  - first:
+      213: 1281823870925270218
+    second: erasebg-transformed (5)_67
+  - first:
+      213: 98061244462170910
+    second: erasebg-transformed (5)_68
+  - first:
+      213: 1142908618165587834
+    second: erasebg-transformed (5)_69
+  - first:
+      213: 4181310482219446648
+    second: erasebg-transformed (5)_70
+  - first:
+      213: 7581424923738993081
+    second: erasebg-transformed (5)_71
+  - first:
+      213: -7932101236125202022
+    second: erasebg-transformed (5)_72
+  - first:
+      213: -6413014996829471649
+    second: erasebg-transformed (5)_73
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: erasebg-transformed (5)_1
+      rect:
+        serializedVersion: 2
+        x: 112
+        y: 798
+        width: 370
+        height: 370
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: df4d770d2c6f6b1e0800000000000000
+      internalID: -2182285652832824067
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (5)_3
+      rect:
+        serializedVersion: 2
+        x: 595
+        y: 830
+        width: 300
+        height: 300
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 00e62be3887e2fbb0800000000000000
+      internalID: -4903602471899599360
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (5)_6
+      rect:
+        serializedVersion: 2
+        x: 1001
+        y: 791
+        width: 370
+        height: 370
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8d94738353f4f0110800000000000000
+      internalID: 1229288313290443224
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (5)_11
+      rect:
+        serializedVersion: 2
+        x: 1480
+        y: 797
+        width: 370
+        height: 370
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e2bfbdf091871a150800000000000000
+      internalID: 5882114637358168878
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (5)_34
+      rect:
+        serializedVersion: 2
+        x: 156
+        y: 445
+        width: 370
+        height: 370
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 58240ce6071be2b70800000000000000
+      internalID: 8876227012046373509
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (5)_35
+      rect:
+        serializedVersion: 2
+        x: 810
+        y: 449
+        width: 350
+        height: 350
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e3669a2ed3e6437f0800000000000000
+      internalID: -633760435477584322
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (5)_37
+      rect:
+        serializedVersion: 2
+        x: 1411
+        y: 445
+        width: 370
+        height: 370
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ca59b0af49e22db50800000000000000
+      internalID: 6616402019945780652
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (5)_51
+      rect:
+        serializedVersion: 2
+        x: 835
+        y: 69
+        width: 375
+        height: 375
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 646f07335d1b4b730800000000000000
+      internalID: 4014028697143146054
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (5)_58
+      rect:
+        serializedVersion: 2
+        x: 139
+        y: 21
+        width: 420
+        height: 420
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f7018c41380b1c730800000000000000
+      internalID: 4017686419627053183
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (5)_63
+      rect:
+        serializedVersion: 2
+        x: 1401
+        y: 42
+        width: 430
+        height: 430
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a96b55cc386f54c00800000000000000
+      internalID: 884383947777488538
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (5)_0
+      rect:
+        serializedVersion: 2
+        x: 932
+        y: 670
+        width: 97
+        height: 67
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9622c3b8d1a7ea14aab2a87f3a10c513
+      internalID: 1290784986105295376
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 7687eafa346b87e4a84d4a808b0c5e51
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      erasebg-transformed (5)_0: 1290784986105295376
+      erasebg-transformed (5)_1: -2182285652832824067
+      erasebg-transformed (5)_10: 6217082664974045523
+      erasebg-transformed (5)_11: 5882114637358168878
+      erasebg-transformed (5)_12: 3658278416353382834
+      erasebg-transformed (5)_13: -2886091617469806799
+      erasebg-transformed (5)_14: -6368354024987633119
+      erasebg-transformed (5)_15: -1371481362613041242
+      erasebg-transformed (5)_16: -4684918841838968322
+      erasebg-transformed (5)_17: 6856631815014922993
+      erasebg-transformed (5)_18: -1129376071667298182
+      erasebg-transformed (5)_19: 4182059905693154530
+      erasebg-transformed (5)_2: -2298409916383625512
+      erasebg-transformed (5)_20: -5960719646943835685
+      erasebg-transformed (5)_21: -2674578204912416868
+      erasebg-transformed (5)_22: -7581792896313515677
+      erasebg-transformed (5)_23: -5970608560375221460
+      erasebg-transformed (5)_24: 1280676629310131287
+      erasebg-transformed (5)_25: -4638780723121818966
+      erasebg-transformed (5)_26: -6961999366783252657
+      erasebg-transformed (5)_27: -7648865074148357977
+      erasebg-transformed (5)_28: 9099152509708992307
+      erasebg-transformed (5)_29: 944147691186291874
+      erasebg-transformed (5)_3: -4903602471899599360
+      erasebg-transformed (5)_30: 3052422177459052346
+      erasebg-transformed (5)_31: -5562459069743410542
+      erasebg-transformed (5)_32: 3197692576562191221
+      erasebg-transformed (5)_33: -8057770984079118045
+      erasebg-transformed (5)_34: 8876227012046373509
+      erasebg-transformed (5)_35: -633760435477584322
+      erasebg-transformed (5)_36: 4519446238110094934
+      erasebg-transformed (5)_37: 6616402019945780652
+      erasebg-transformed (5)_38: -665432824622823818
+      erasebg-transformed (5)_39: -7439904876320893313
+      erasebg-transformed (5)_4: -8073353120693747145
+      erasebg-transformed (5)_40: 7556654474125735587
+      erasebg-transformed (5)_41: 4326231791331542386
+      erasebg-transformed (5)_42: -801553064524871827
+      erasebg-transformed (5)_43: 7199274457918590843
+      erasebg-transformed (5)_44: 244096791237471759
+      erasebg-transformed (5)_45: -1238718541231497532
+      erasebg-transformed (5)_46: 2378171092580558954
+      erasebg-transformed (5)_47: -8524290196415511753
+      erasebg-transformed (5)_48: -2830616328687393728
+      erasebg-transformed (5)_49: 6891327195219234214
+      erasebg-transformed (5)_5: 4152784708153496003
+      erasebg-transformed (5)_50: 3949432596178916369
+      erasebg-transformed (5)_51: 4014028697143146054
+      erasebg-transformed (5)_52: 4953116386379912591
+      erasebg-transformed (5)_53: -4982968849976867890
+      erasebg-transformed (5)_54: -7164256379971883538
+      erasebg-transformed (5)_55: 5635731889767370761
+      erasebg-transformed (5)_56: 3068187705102244698
+      erasebg-transformed (5)_57: 7019253019199957394
+      erasebg-transformed (5)_58: 4017686419627053183
+      erasebg-transformed (5)_59: 8651118270946182162
+      erasebg-transformed (5)_6: 1229288313290443224
+      erasebg-transformed (5)_60: 9042354591016042156
+      erasebg-transformed (5)_61: 4569576306946651824
+      erasebg-transformed (5)_62: 7550356860295502356
+      erasebg-transformed (5)_63: 884383947777488538
+      erasebg-transformed (5)_64: -5009816119441226505
+      erasebg-transformed (5)_65: -4899334032701005156
+      erasebg-transformed (5)_66: 6991740377477940384
+      erasebg-transformed (5)_67: 1281823870925270218
+      erasebg-transformed (5)_68: 98061244462170910
+      erasebg-transformed (5)_69: 1142908618165587834
+      erasebg-transformed (5)_7: 5385175778070879931
+      erasebg-transformed (5)_70: 4181310482219446648
+      erasebg-transformed (5)_71: 7581424923738993081
+      erasebg-transformed (5)_72: -7932101236125202022
+      erasebg-transformed (5)_73: -6413014996829471649
+      erasebg-transformed (5)_8: 5909354024705172069
+      erasebg-transformed (5)_9: 2219731122121301809
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

@@ -14,7 +14,7 @@ RoguelikePlayer (tag: Player)
  ├── PlayerTopDownMovement  Character Sprite (Visual child) / Aim Pivot assigned
  ├── PlayerChargeShooter    Fire Point / Projectile Prefab assigned
  ├── SkillSlotController    added by the installer, or at runtime by PlayerStats
- ├── Visual (sprite, scale 0.28) — animated by PlayerVisualState on the root
+ ├── Visual (sprite, scale 0.61; root 0.9 → net 0.55) - animated by PlayerVisualState on the root
  ├── AimPivot
  │    ├── Gun (sprite)
  │    └── FirePoint
@@ -98,11 +98,12 @@ Hold LMB to charge, release to fire toward the cursor. `[RequireComponent]` pull
   (`IProjectileBlocker`) stops it too, even on a High-tier shot.
 - **Enemy bullets** are ignored by both sides: player shots never stop on enemy projectiles,
   and enemy shots pass through the player's bullets.
-- **Quill cost** — the player is the hedgehog and every shot throws one of her quills: it
-  spends `quillHealthCost` (5) HP through `PlayerStats.TrySpendHealth`, once per shot
-  (Multi Shot still costs 5 total). The cost ignores i-frames and Bubble Shield. A shot that
-  would leave her at 0 HP is refused, and dropping to that range mid-charge cancels the
-  charge, so her own quills can never kill her.
+- **Quill cost** — the player is the hedgehog and every shot throws one of her quills. It is
+  free by default (`quillHealthCost` = 0); raising the field makes each shot spend that much
+  HP through `PlayerStats.TrySpendHealth`, once per shot (Multi Shot still pays once total).
+  The cost ignores i-frames and Bubble Shield. A shot that would leave her at 0 HP is
+  refused, and dropping to that range mid-charge cancels the charge, so her own quills can
+  never kill her.
 - Fires `AudioNames.Player_Attack` through `AudioManager`.
 - Losing focus mid-charge (button no longer held without a release edge) fires the shot
   instead of leaving the player permanently slowed; `OnDisable` also resets the charge.
@@ -157,20 +158,22 @@ the player's sprite flipbook for **Idle / Walk / Charge / Attack / Reload** (pri
 Attack > Reload > Charge > Walk > Idle), with `PlayerAnimState Current` exposing the state.
 Idle, Walk, Charge and Reload loop; Attack plays once per shot and holds its last frame.
 
-- **Clips** — `idleFrames` (4) · `walkFrames` (4) · `chargeFrames` (2) · `attackFrames` (4) ·
-  `reloadFrames` (3) on the player prefab. Idle is also the death pose. Charge uses its own
-  aim/strained attack poses (pulling the quill back), so it never shows a reload frame; there
-  is no dedicated charge art yet. Reload loops for the whole 2 s reload and keeps playing even
-  while the player moves — the same clip logic as Charge.
+- **Clips** — `idleFrames` (4) · `walkFrames` (8) · `chargeFrames` (2) · `attackFrames` (8) ·
+  `reloadFrames` (6) on the player prefab, sliced from the cat-archer sheets in
+  `Assets/Art/Sprite/Player/`. Idle is also the death pose. Charge loops the two deepest
+  bow-draw attack frames at 4 fps while the button is held; reload plays its own sheet once
+  over the 2 s reload.
 - **Frame rates** — `framesPerSecond` (10) for idle/walk/attack, `chargeFramesPerSecond` (4)
-  and `reloadFramesPerSecond` (5) for the slower, deliberate charge and reload loops.
+  and `reloadFramesPerSecond` (3) so the 6-frame reload clip lasts the 2 s reload.
 - **Attack window** — `OnFired` extends the Attack state to the clip's own length
   (`attackFrames.Length / framesPerSecond`, at least `attackFlashDuration`) and restarts the
   clip, so a shot always shows the full recoil sequence.
 - **Fallback** — when no clips are assigned, the component keeps the color placeholder:
   `walkColor` · `chargeColor` · `attackColor` · `reloadColor` · `deadColor` (state tints).
-  The shipped prefab uses a `Visual` child (scale 0.28) so the 100-PPU art renders at about
-  1.3 units tall, matching the enemy sprites.
+  The shipped prefab uses a `Visual` child (scale 0.61 under the 0.9 root, net 0.55) so the
+  cat art matches the melee/ranged enemy sprites at about 1.4 units tall. The attack sheet is
+  imported at 70 PPU (the others are 100) because its art is drawn ~30% smaller; that keeps
+  the character the same size while attacking/charging.
 
 **Hit feedback** — `PlayerStats.TakeDamage` calls `PlayerVisualState.Flash()`: the sprite
 blends `hitColor` over the current clip for `hitFlashDuration` (0.1 s), pops to
@@ -267,7 +270,7 @@ counts — enemies, runtime-spawned bosses and training dummies.
 | `ApplyUpgrade(UpgradeData)` | Stat cards only (active skills are handled by `StageUpgradeUI`). A **Max Health** pick also heals the gained amount immediately; the bonus is saved to `RunState` so it survives the next level |
 | `TakeDamage(float)` / `TakeDamage(DamageInfo)` | Ignored while dead, during `invulnerabilityDuration` (0.5 s), or absorbed by a **Shield Charge** (one per hit). Plays `AudioNames.Player_Hit`; death plays `deathSFX` (no library entry yet) and triggers `GameManager.TriggerGameOver()`. A `DamageInfo` with knockback also pushes the player through `PlayerTopDownMovement.ApplyKnockback` |
 | `Heal(float)` / `ResetHealth()` | Clamp to max; reset also clears shields/multishot and invulnerability |
-| `TrySpendHealth(float)` | Pays an attack cost (quill: 5 HP). Bypasses i-frames and shields; returns `false` when the cost would leave 0 HP (or she is already dead), so the shot is never taken |
+| `TrySpendHealth(float)` | Pays an attack cost (off by default: `quillHealthCost` = 0). Bypasses i-frames and shields; returns `false` when the cost would leave 0 HP (or she is already dead), so the shot is never taken |
 | `SetShieldCharges(int)` / `SetMultiShotCount(int)` | Written by `SkillSlotController` |
 
 `Awake` also calls `EnsureSkillSlots()` — adds a `SkillSlotController` when the prefab

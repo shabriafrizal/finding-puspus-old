@@ -7,8 +7,12 @@ using UnityEngine.UI;
 /// "SkillBar" under the HUD. Every card is a dark frame with a header tab (skill
 /// name), a beige panel (icon or letter + level) and a small bottom badge with
 /// the keybind. Empty cards show a cross on a dark panel and no badge. A vertical
-/// shade drains over the panel while the skill is on cooldown. The card layers
-/// are created at runtime so the old icon-only slots keep working.
+/// shade drains over the panel while the skill is on cooldown.
+///
+/// The card look lives in Assets/Prefabs/UI/SkillCard.prefab (three instances,
+/// Slot_1..3), so it is edited in the prefab instead of in code. Scenes that
+/// still have the old icon-only slots get the card skin built at runtime, and a
+/// missing slot is spawned from <see cref="cardPrefab"/> when one is assigned.
 /// </summary>
 public class SkillBarUI : MonoBehaviour
 {
@@ -18,7 +22,10 @@ public class SkillBarUI : MonoBehaviour
 
     [SerializeField] private SkillSlotController skillSlots;
 
-    [Header("Card Colors")]
+    [Tooltip("Card authored in Assets/Prefabs/UI/SkillCard.prefab. Optional: when empty, the old slots are skinned in code.")]
+    [SerializeField] private RectTransform cardPrefab;
+
+    [Header("Card Colors (runtime fallback)")]
     [SerializeField] private Color outlineColor = new Color(0.16f, 0.13f, 0.09f, 1f);
     [SerializeField] private Color frameColor = new Color(0.37f, 0.31f, 0.23f, 1f);
     [SerializeField] private Color panelColor = new Color(0.85f, 0.81f, 0.76f, 1f);
@@ -38,6 +45,7 @@ public class SkillBarUI : MonoBehaviour
     private readonly TextMeshProUGUI[] keyTexts = new TextMeshProUGUI[SkillSlotController.SlotCount];
     private readonly TextMeshProUGUI[] nameTexts = new TextMeshProUGUI[SkillSlotController.SlotCount];
     private readonly TextMeshProUGUI[] levelTexts = new TextMeshProUGUI[SkillSlotController.SlotCount];
+    private readonly Color[] basePanelColors = new Color[SkillSlotController.SlotCount];
     private float resolveTimer;
 
     private void Awake()
@@ -45,10 +53,34 @@ public class SkillBarUI : MonoBehaviour
         if (skillSlots == null)
             skillSlots = FindAnyObjectByType<SkillSlotController>();
 
-        BindSceneHierarchy();
-
         for (int i = 0; i < SkillSlotController.SlotCount; i++)
-            BuildCard(i);
+            PrepareCard(i);
+    }
+
+    private void PrepareCard(int index)
+    {
+        Transform slot = transform.Find($"Slot_{index + 1}");
+
+        if (slot == null && cardPrefab != null)
+        {
+            RectTransform created = Instantiate(cardPrefab, transform);
+            created.name = $"Slot_{index + 1}";
+            created.anchorMin = created.anchorMax = new Vector2(0.5f, 0.5f);
+            created.pivot = new Vector2(0.5f, 0.5f);
+            created.sizeDelta = new Vector2(CardWidth, CardHeight);
+            created.anchoredPosition = new Vector2((index - 1) * CardGap, 0f);
+            slot = created;
+        }
+
+        if (slot == null)
+            return;
+
+        slotTransforms[index] = slot;
+        BindCard(index, slot);
+
+        // Slots authored before the card prefab have no Panel: skin them in code.
+        if (FindChild<Image>(slot, "Panel") == null)
+            BuildCard(index);
     }
 
     private void Update()
@@ -69,31 +101,49 @@ public class SkillBarUI : MonoBehaviour
         Refresh();
     }
 
-    private void BindSceneHierarchy()
+    private void BindCard(int index, Transform slot)
     {
-        for (int i = 0; i < SkillSlotController.SlotCount; i++)
-        {
-            Transform slot = transform.Find($"Slot_{i + 1}");
-            if (slot == null)
-                continue;
+        panels[index] = FindChild<Image>(slot, "Panel");
+        icons[index] = FindChild<Image>(slot, "Icon");
+        glyphTexts[index] = FindChild<TextMeshProUGUI>(slot, "Glyph");
+        cooldownFills[index] = FindChild<Image>(slot, "Cooldown");
+        keyTexts[index] = FindChild<TextMeshProUGUI>(slot, "Key");
+        nameTexts[index] = FindChild<TextMeshProUGUI>(slot, "Name");
+        levelTexts[index] = FindChild<TextMeshProUGUI>(slot, "Status");
+        crossLinesA[index] = FindChild<Image>(slot, "CrossA");
+        crossLinesB[index] = FindChild<Image>(slot, "CrossB");
 
-            slotTransforms[i] = slot;
-            icons[i] = FindChild<Image>(slot, "Icon");
-            glyphTexts[i] = FindChild<TextMeshProUGUI>(slot, "Glyph");
-            cooldownFills[i] = FindChild<Image>(slot, "Cooldown");
-            keyTexts[i] = FindChild<TextMeshProUGUI>(slot, "Key");
-            nameTexts[i] = FindChild<TextMeshProUGUI>(slot, "Name");
-            levelTexts[i] = FindChild<TextMeshProUGUI>(slot, "Status");
+        Transform badge = FindDeepChild(slot, "Badge");
+        badges[index] = badge != null ? badge.gameObject : null;
 
-            Transform keyBacking = slot.Find("KeyBacking");
-            keyBackings[i] = keyBacking != null ? keyBacking.gameObject : null;
-        }
+        Transform keyBacking = FindDeepChild(slot, "KeyBacking");
+        keyBackings[index] = keyBacking != null ? keyBacking.gameObject : null;
+
+        if (panels[index] != null)
+            basePanelColors[index] = panels[index].color;
     }
 
+    // The prefab nests the parts (Icon under Panel, Name under Header, ...).
     private static T FindChild<T>(Transform parent, string name) where T : Component
     {
-        Transform child = parent.Find(name);
+        Transform child = FindDeepChild(parent, name);
         return child != null ? child.GetComponent<T>() : null;
+    }
+
+    private static Transform FindDeepChild(Transform parent, string name)
+    {
+        Transform direct = parent.Find(name);
+        if (direct != null)
+            return direct;
+
+        for (int i = 0; i < parent.childCount; i++)
+        {
+            Transform found = FindDeepChild(parent.GetChild(i), name);
+            if (found != null)
+                return found;
+        }
+
+        return null;
     }
 
     private void BuildCard(int index)
@@ -121,6 +171,7 @@ public class SkillBarUI : MonoBehaviour
 
         panels[index] = CreatePlate(slot, "Panel", new Vector2(0f, -2f),
             new Vector2(128f, 186f), 18, panelColor, 4f);
+        basePanelColors[index] = panelColor;
 
         Image headerFill = CreatePlate(slot, "Header", new Vector2(0f, CardHeight * 0.5f + 12f),
             new Vector2(108f, 34f), 13, frameColor, 4f);
@@ -318,8 +369,8 @@ public class SkillBarUI : MonoBehaviour
                 SetText(levelTexts[i], "");
                 SetText(glyphTexts[i], "");
                 SetActive(icons[i], false);
-                SetActive(crossLinesA[i], true);
-                SetActive(crossLinesB[i], true);
+                SetEnabled(crossLinesA[i], true);
+                SetEnabled(crossLinesB[i], true);
                 SetFill(cooldownFills[i], 0f);
                 SetColor(panels[i], emptyPanelColor);
                 continue;
@@ -327,17 +378,17 @@ public class SkillBarUI : MonoBehaviour
 
             SetText(nameTexts[i], slot.Skill.skillName);
 
-            bool hasIcon = slot.Skill.icon != null;
+            Sprite icon = UpgradeLibrary.GetSkillIcon(slot.Skill);
+            bool hasIcon = icon != null;
             if (icons[i] != null)
-            {
-                icons[i].sprite = slot.Skill.icon;
-                icons[i].enabled = hasIcon;
-            }
+                icons[i].sprite = icon;
+
+            SetActive(icons[i], hasIcon);
 
             SetText(glyphTexts[i], hasIcon ? "" : GetGlyph(slot.Skill));
-            SetActive(crossLinesA[i], false);
-            SetActive(crossLinesB[i], false);
-            SetColor(panels[i], slot.IsActive ? Color.Lerp(panelColor, activeTint, 0.55f) : panelColor);
+            SetEnabled(crossLinesA[i], false);
+            SetEnabled(crossLinesB[i], false);
+            SetColor(panels[i], slot.IsActive ? Color.Lerp(basePanelColors[i], activeTint, 0.55f) : basePanelColors[i]);
 
             if (slot.IsActive)
             {
@@ -382,4 +433,19 @@ public class SkillBarUI : MonoBehaviour
         if (component != null && component.gameObject.activeSelf != active)
             component.gameObject.SetActive(active);
     }
+
+    private static void SetEnabled(Image image, bool enabled)
+    {
+        if (image != null && image.enabled != enabled)
+            image.enabled = enabled;
+    }
+
+#if UNITY_EDITOR
+    /// <summary>Editor hook for SkillCardPrefabSetup: skins the authored Slot_N children in place.</summary>
+    public void AuthorCards()
+    {
+        for (int i = 0; i < SkillSlotController.SlotCount; i++)
+            PrepareCard(i);
+    }
+#endif
 }

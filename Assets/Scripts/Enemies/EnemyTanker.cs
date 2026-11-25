@@ -116,11 +116,12 @@ public class EnemyTanker : EnemyMelee, IProjectileBlocker
     /// </summary>
     private void Slam()
     {
-        int mask = slamTargetMask.value != 0 ? slamTargetMask.value : Physics2D.AllLayers;
-
+        // Query every layer, then filter below: the player collider is not
+        // guaranteed to sit on slamTargetMask (same fallback as EnemyProjectile).
         int count = OverlapCircleMasked(
-            transform.position, slamRadius, slamHits, mask);
+            transform.position, slamRadius, slamHits, Physics2D.AllLayers);
 
+        int mask = slamTargetMask.value;
         uniqueSlamTargets.Clear();
 
         for (int i = 0; i < count; i++)
@@ -135,6 +136,11 @@ public class EnemyTanker : EnemyMelee, IProjectileBlocker
 
             // Friendly fire off: the tanker's own collider also lands in the query.
             if (damageable is EnemyBase)
+                continue;
+
+            // Always accept the player; the mask only filters other damageables.
+            bool isPlayer = hit.GetComponentInParent<PlayerStats>() != null;
+            if (!isPlayer && mask != 0 && (mask & (1 << hit.gameObject.layer)) == 0)
                 continue;
 
             // A single character can own several colliders; only hit it once.

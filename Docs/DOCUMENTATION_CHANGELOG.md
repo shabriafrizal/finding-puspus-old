@@ -15,6 +15,70 @@ Format per entry:
 
 ---
 
+## 2026-11-26 — Damage numbers use the game's earth palette
+**Code changes:** `Assets/Scripts/UI/FloatingDamageText.cs` (`DamageTextStyle.color` default warm white → `#D58D5A`), `Assets/Scripts/UI/FloatingDamageTextSystem.cs` (`criticalStyle.color` gold → `#643C29`)
+**Docs updated:** `Docs/05-combat-and-enemies.md`, `Docs/09-api-reference.md`, `Docs/DOCUMENTATION_CHANGELOG.md`
+**Summary:** Normal hits now pop in terracotta `#D58D5A` and criticals in dark brown `#643C29`, matching the game's palette instead of the previous warm-white/gold pair.
+
+## 2026-11-25 — HUD stat readout is a proper two-column panel
+**Code changes:** `Assets/Scripts/UI/StatsDebugUI.cs` (six rows: damage, speed, bullet speed, bullet size, crit chance/damage, max HP; values are newline-separated for a right-aligned column; new `labelsText` field sets the fixed left-hand labels), `Assets/Prefabs/UI/HUD.prefab` (`StatsText` is now a compact 300×160 right-aligned value column; new rounded `StatsPanel` plate and left-aligned `StatsLabels` text behind it, matching the card art)
+**Docs updated:** `Docs/07-ui-systems.md`, `Docs/09-api-reference.md`, `Docs/DOCUMENTATION_CHANGELOG.md`
+**Summary:** The stats readout was a 194×536 top-left text that wrapped one long line into a tall, ragged column. It is now a small rounded panel under the health bar with fixed labels on the left and right-aligned values, and it also shows bullet size — the one upgrade the old readout omitted.
+
+## 2026-11-25 — Keybind rows show the equipped skill icon
+**Code changes:** `Assets/Scripts/UI/SkillSlotPickerUI.cs` (per-slot `Icon` image resolved by name or built for the runtime fallback; a `PendingIcon` above the title shows the skill being equipped; `Refresh` fills both from `UpgradeLibrary.GetSkillIcon` and hides them when empty; slot labels are left-aligned with room for the icon), `Assets/Prefabs/UI/SkillSlotPicker.prefab` (three 48×48 slot `Icon` images plus a 96×96 `PendingIcon`)
+**Docs updated:** `Docs/06-upgrades-and-skills.md`, `Docs/09-api-reference.md`, `Docs/10-project-structure.md`, `Docs/DOCUMENTATION_CHANGELOG.md`
+**Summary:** The equip/keybind menu listed slots as text only. Each row now shows the equipped skill's icon on the left, and equip mode shows the chosen card's icon above the title (the same art as the draft card and HUD badge), so players can tell the slots and the pending skill apart before rebinding or replacing them.
+
+## 2026-11-25 — Keybind menu is an authored prefab nested in UpgradePanel
+**Code changes:** `Assets/Prefabs/UI/SkillSlotPicker.prefab` (new — `Title`, `Subtitle`, `Slot_1..3` + `Key_1..3` buttons with labels, `Hint`, `Back`, root `SkillSlotPickerUI`), `Assets/Prefabs/UI/UpgradePanel.prefab` (inactive `SkillSlotPicker` prefab instance as the last child), `Assets/Scripts/UI/SkillSlotPickerUI.cs` (`BuildIfNeeded` assigns `panelRoot = gameObject` when unset, so an inactive authored instance works before its `Awake`), `Assets/Editor/SkillSlotPickerPrefabSetup.cs` (`PlaceInstance` reuses any picker already in the scene — including the `UpgradePanel` one — instead of adding a second Canvas instance)
+**Docs updated:** `Docs/06-upgrades-and-skills.md`, `Docs/07-ui-systems.md`, `Docs/08-editor-tooling.md`, `Docs/09-api-reference.md`, `Docs/10-project-structure.md`, `Docs/DOCUMENTATION_CHANGELOG.md`
+**Summary:** Picking a new skill card opened an equip/keybind menu that only existed as runtime-built UI, so it could not be restyled. The menu now lives in `Assets/Prefabs/UI/SkillSlotPicker.prefab` and an inactive instance is nested in `UpgradePanel.prefab`, which every level already instances, so selecting a skill card shows the prefab-authored menu. The setup menu item still exists for scenes without the instance and no longer stacks a duplicate modal on the Canvas.
+
+## 2026-11-25 — Skill card prefab restored after the HUD slots were removed
+**Code changes:** `Assets/Prefabs/UI/SkillCard.prefab` (new — frame, panel, header, badge, icon/glyph/status/key text, cooldown shade and empty-slot crosses, all using `Assets/Art/UI/CardRounded.png`), `Assets/Art/UI/CardRounded.png` (new white 9-sliced rounded sprite, radius 22), `Assets/Prefabs/UI/HUD.prefab` (`SkillBarUI.cardPrefab` now points at `SkillCard.prefab`), `Assets/Scripts/UI/SkillBarUI.cs` (icon visibility now toggles the `Icon` object so the prefab can ship it hidden), `Assets/Editor/SkillCardPrefabSetup.cs` (rebuilds the card from a synthetic skeleton when `HUD.prefab` has no legacy `Slot_1` any more)
+**Docs updated:** `Docs/06-upgrades-and-skills.md`, `Docs/08-editor-tooling.md`, `Docs/09-api-reference.md`, `Docs/10-project-structure.md`, `Docs/DOCUMENTATION_CHANGELOG.md`
+**Summary:** The card prefab was missing and `HUD.prefab`'s `SkillBar` had been emptied, so the HUD showed no active-skill cards. The prefab now exists as a real asset and the HUD's `SkillBarUI.cardPrefab` points at it, so three cards spawn at runtime (and the menu can still instance them for an in-editor preview). The new `CardRounded.png` keeps the rounded corner look without runtime-generated sprites. The setup tool no longer depends on the old authored `Slot_1`, so it can rebuild the prefab from this state.
+
+## 2026-11-25 — Firing is free (no more per-shot HP cost)
+**Code changes:** `Assets/Scripts/Player/PlayerChargeShooter.cs` (`quillHealthCost` default `5` → `0`; class summary now says quills are free unless the field is raised), `Assets/Prefabs/Player/RoguelikePlayer.prefab` (`quillHealthCost` override `5` → `0`)
+**Docs updated:** `Docs/01-overview.md`, `Docs/04-gameplay-player.md`, `Docs/09-api-reference.md`, `README.md`, `Docs/DOCUMENTATION_CHANGELOG.md`
+**Summary:** Shooting no longer drains the player's health. `quillHealthCost` stays as an opt-in tuning field: it defaults to 0, so a shot skips `PlayerStats.TrySpendHealth` entirely and the low-HP firing lock is gone; any prefab or asset that raises it keeps the old pay-per-quill behavior.
+
+## 2026-11-25 — HUD skill icons come from the upgrade card
+**Code changes:** `Assets/Scripts/Upgrades/UpgradeLibrary.cs` (`GetSkillIcon(SkillData)` with a `SkillType → Sprite` cache reset by `ResetCache()`), `Assets/Scripts/UI/SkillBarUI.cs` (`Refresh` draws `UpgradeLibrary.GetSkillIcon(slot.Skill)` instead of `SkillData.icon`), `Assets/Resources/Skills/Skill_*.asset` (icons restored to the `Resources/UI/Skills/Skill_*` sprites, now only the fallback)
+**Docs updated:** `Docs/06-upgrades-and-skills.md`, `Docs/09-api-reference.md`, `Docs/DOCUMENTATION_CHANGELOG.md`
+**Summary:** Active-skill art lived in two assets — `UpgradeData.icon` for the draft card and `SkillData.icon` for the HUD — so changing a card left the HUD showing the old sprite. The HUD now resolves the icon through the skill's Active `UpgradeData` asset, so one icon per skill covers both views; `SkillData.icon` is only used when no card exists.
+
+## 2026-11-25 — HUD skill cards are a prefab
+**Code changes:** `Assets/Scripts/UI/SkillBarUI.cs` (`cardPrefab` field; cards bind their nested `Panel`/`Badge`/`CrossA`/`CrossB` children recursively and skip the runtime skin when the slot already has the prefab layers; legacy slots still get the code-built skin; `Image.enabled` now drives the empty-slot cross), `Assets/Editor/SkillCardPrefabSetup.cs` (new — **Tools > Roguelike Kit > Create Skill Card Prefab** builds `Assets/Prefabs/UI/SkillCard.prefab`, replaces `HUD.prefab`'s `Slot_1..3` with prefab instances and wires `SkillBarUI.cardPrefab`)
+**Docs updated:** `Docs/06-upgrades-and-skills.md`, `Docs/07-ui-systems.md`, `Docs/08-editor-tooling.md`, `Docs/09-api-reference.md`, `Docs/10-project-structure.md`, `README.md`, `Docs/DOCUMENTATION_CHANGELOG.md`
+**Summary:** The HUD's active-skill card was assembled by `SkillBarUI.BuildCard` at runtime, so changing its frame, panel, header, badge or text meant editing code. The card now lives in `Assets/Prefabs/UI/SkillCard.prefab`, instanced three times under `SkillBar`, and the script only fills in the icon/name/level/cooldown values; the prefab is the single place to restyle all cards. The new menu item builds the prefab from the current runtime look and upgrades `HUD.prefab`. Old scenes keep working: a slot without the prefab layers is skinned in code, and a missing slot is spawned from `cardPrefab` when one is assigned. The empty-slot cross had been assigned to a disabled `Image` and never showed; it now toggles `Image.enabled`.
+
+## 2026-11-25 — Upgrade cards read their ScriptableObject assets
+**Code changes:** `Assets/Resources/Upgrades/` (the 10 `UpgradeData` cards moved from `Assets/ScriptableObjects/Upgrades`; guids unchanged, so scene/prefab references still resolve), `Assets/Scripts/Upgrades/UpgradeLibrary.cs` (`GetDefaults()` now returns the `Resources/Upgrades` assets and keeps the in-memory 7 stats + 3 skills only as a fallback), `Assets/Editor/SkillSystemSetup.cs`, `Assets/Editor/RoguelikeDemoBuilder.cs` (asset folder constants)
+**Docs updated:** `Docs/06-upgrades-and-skills.md`, `Docs/08-editor-tooling.md`, `Docs/09-api-reference.md`, `Docs/10-project-structure.md`, `README.md`, `Docs/DOCUMENTATION_CHANGELOG.md`
+**Summary:** Assigning a new `icon` in `Assets/ScriptableObjects/Upgrades` never reached the draft card: every scene has `contentVersion: 0`, so `UpgradeLibrary.GetPool` ignored the serialized pool and rebuilt the cards in memory with the old `Resources/UI/Skills/Stat_*` sprites. The card assets now live in `Resources/Upgrades` and `GetDefaults()` returns them, so the Inspector values (icon, name, description) are exactly what the card shows; the in-memory pool only covers projects that have no card assets.
+
+## 2026-11-25 — Death ghost uses the boo ghost art
+**Code changes:** `Assets/Scripts/Combat/HitParticles.cs` (`SoulSize` 1.3 → 2.1 so the ghost reads at the old size through the art's wide transparent margins), `Assets/Resources/Particles/particle_soul.png` (replaced with `Assets/Art/Sprite/Enemy/boo ghost.png`; import meta unchanged)
+**Docs updated:** `Docs/09-api-reference.md`, `Docs/10-project-structure.md`, `Docs/DOCUMENTATION_CHANGELOG.md`
+**Summary:** The rising soul particle spawned by `HitParticles.SoulEscape` on death now uses the boo ghost sprite instead of the grey scream placeholder. The texture path and emitter setup are untouched, so no call sites changed.
+
+## 2026-11-25 — Start loads Level_00; tanker slam always hits the player
+**Code changes:** `Assets/Scripts/UI/GameFlowUI.cs` (`firstLevelSceneName` default `Level_00`), `Assets/Scenes/MainMenu.unity` (Start's `firstLevelSceneName` `Level_00`), `Assets/Scripts/Enemies/EnemyTanker.cs` (`Slam` overlaps all layers and always accepts the player, mask filters other damageables), `Assets/Editor/JamDemoSceneBuilder.cs`, `Assets/Editor/RoguelikeDemoBuilder.cs`, `Assets/Editor/JamStarterKitSetup.cs` (generated MainMenu/levels start at `Level_00`)
+**Docs updated:** `Docs/07-ui-systems.md`, `Docs/09-api-reference.md`, `Docs/12-enemy-ai.md`, `Docs/DOCUMENTATION_CHANGELOG.md`
+**Summary:** **Start** from the main menu now opens the tutorial `Level_00` instead of skipping to `Level_01`. Separately, the tanker's slam found nothing because `slamTargetMask` only listed the `Player` layer while the player collider sits on `Default`; the slam now queries every layer and always accepts the player, exactly like `EnemyProjectile`, with the mask still filtering other damageables.
+
+---
+
+## 2026-11-25 — Enemies and player play the new sprite sheets
+**Code changes:** `Assets/Prefabs/Enemies/EnemyMelee.prefab` (Dog idle 8 / walk 8 / attack 8, `Visual` scale `0.55`, `attackWindUp=0.66`), `Assets/Prefabs/Enemies/EnemyRanged.prefab` (Rabbit 8 / 8 / 8, `Visual` scale `0.55`, `FirePoint` x `1.0`, `attackWindUp=0.66`), `Assets/Prefabs/Enemies/EnemyTanker.prefab` (Beetle idle 4 / walk 8 / attack 8, `Visual` scale `0.68`), `Assets/Resources/Boss/BossVisual.prefab` (Turtle idle 4 / walk 8 / attack 8, scale `0.59`), `Assets/Prefabs/Player/RoguelikePlayer.prefab` (cat-archer idle 4 / walk 8 / charge 2 (two deepest bow-draw attack frames) / attack 8 / reload 6 at 3 fps, `Visual` scale `0.61` under the 0.9 root → net `0.55`, matching the minions), `Assets/Art/Sprite/Player/Attack/cat-archer-sprite-sheet-attack.png.meta` (`spritePixelsToUnits` `100` → `70` so the smaller attack drawing matches the other player clips), `Assets/Scripts/Enemies/EnemySpriteAnimator.cs` and `Assets/Scripts/Demo/BossEncounter.cs` (doc comments only: old art names → Dog/Rabbit/Beetle/Turtle)
+**Docs updated:** `README.md`, `Docs/01-overview.md`, `Docs/04-gameplay-player.md`, `Docs/05-combat-and-enemies.md`, `Docs/09-api-reference.md`, `Docs/10-project-structure.md`, `Docs/12-enemy-ai.md`, `Docs/DOCUMENTATION_CHANGELOG.md`
+**Summary:** The old Cacing / Kelinci / Lele / Kura Kura frames and the old MC player frames were replaced by sliced sprite sheets. `EnemyMelee` now uses Dog, `EnemyRanged` Rabbit, `EnemyTanker` Beetle and the boss Turtle pirate; the player uses the cat-archer idle/walk/attack/reload sheets. The prefabs referenced deleted PNGs (every character showed a missing sprite), so all animator arrays now point at the new sub-sprites and `Visual`/`FirePoint` were rescaled to keep the old on-screen size. Melee and ranged wind-ups moved to 0.66 s so the 8-frame attack clips finish before walking resumes. The player has no dedicated charge sheet, so charge loops the two deepest bow-draw frames of the attack sheet, and the reload sheet runs at 3 fps to fill the 2 s reload. The attack sheet imports at 70 PPU (not 100) because its drawing is ~30% smaller, which stops the player shrinking when charging or attacking.
+
+---
+
 ## 2026-11-19 — Skill HUD binds its controller after late setup
 **Code changes:** `Assets/Scripts/UI/SkillBarUI.cs` (`Update` retries `FindAnyObjectByType<SkillSlotController>()` every 0.25 s while unbound, instead of giving up after `Awake`)
 **Docs updated:** `Docs/06-upgrades-and-skills.md`, `Docs/09-api-reference.md`, `Docs/DOCUMENTATION_CHANGELOG.md`

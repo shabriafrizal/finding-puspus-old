@@ -68,7 +68,7 @@ Roguelike Kit > Install Enemy AI** regenerates missing assets.
   `BeginFight`, then holds a `preferredRange`, retreats when crowded, orbits steadily while
   firing, and takes an idle breather between attack phases. During each breather it summons
   random melee / ranged / tanker **prefabs** (loaded through `BossMinionCatalog`). Its body
-  plays the Kura Kura flipbook (`Resources/Boss/BossVisual.prefab`); the colour tints remain
+  plays the Turtle pirate flipbook (`Resources/Boss/BossVisual.prefab`); the colour tints remain
   only as the missing-art fallback. Built and spawned at runtime by `BossEncounter` (Level_10)
   with an `EnemyStatsSO.CreateRuntime(...)` tuning asset, so the boss itself needs no scene
   wiring.
@@ -83,7 +83,7 @@ Roguelike Kit > Install Enemy AI** regenerates missing assets.
   per alert, reporting its pop duration back to the AI, billboarded in `LateUpdate`.
 - **`EnemySpriteAnimator`** — optional flipbook player: `idleFrames` / `walkFrames` /
   `attackFrames` at `framesPerSecond` (12), driven by `EnemyBase.SetVisualState`. The
-  shipped Cacing (melee), Kelinci (ranged), Lele (tanker) and Kura Kura (boss) art use it;
+  shipped Dog (melee), Rabbit (ranged), Beetle (tanker) and Turtle (boss) art use it;
   archetypes without art keep the color tint.
 - **Hit feedback** — `EnemyBase.TakeDamage` flashes the sprite `hitFlashColor` for
   `hitFlashDuration` (0.1 s), pops it to `hitScale` (1.2×) for `hitScaleDuration`
@@ -192,7 +192,7 @@ Styles are serialized per mode (`DamageTextStyle`):
 | Field | Default | Critical |
 | --- | --- | --- |
 | `fontSize` | 40 | 64 |
-| `color` | warm white | gold |
+| `color` | `#D58D5A` (terracotta) | `#643C29` (dark brown) |
 | `fontStyle` | Normal | Bold |
 | `lifetime` | 0.85 s | 1.1 s |
 | `riseDistance` | 1.2 | 1.8 |

@@ -51,15 +51,18 @@ Pure data, shared by the runtime fallback pool and the editor installer:
 | `statType`, `percentBonus` | `category == Stat` (Crit Rate stores flat chance points, e.g. `0.05` = +5%) |
 | `abilityID`, `skill` | `category == Active` (`skill` preferred; `abilityID` resolves legacy assets) |
 
-`UpgradeLibrary` (static) builds and validates the pool:
+`UpgradeLibrary` (static) resolves and validates the pool:
 
 - `ContentVersion = 2` — bump whenever the supported stat/skill set changes.
 - `GetPool(serializedPool, sceneContentVersion)` returns the scene's serialized pool
   **only** when its version matches and every entry is supported; otherwise it returns
-  the default pool (7 stats + 3 skills, built in memory). A stale scene can therefore
-  never offer removed stats or dead skill cards.
-- `GetDefaults()` rebuilds the pool if any cached entry was destroyed (no-domain-reload
-  safety).
+  `GetDefaults()`. A stale scene can therefore never offer removed stats or dead skill
+  cards.
+- `GetDefaults()` returns the `UpgradeData` assets under `Resources/Upgrades` (scanned via
+  `Resources.LoadAll<UpgradeData>("Upgrades")`), so editing a card's `icon`, name or
+  description in the Inspector shows up in the draft immediately. When no asset exists
+  yet it builds the 7 stats + 3 skills in memory instead, and it rebuilds the cache if
+  any entry was destroyed (no-domain-reload safety).
 - `CreateStatUpgrade(...)` / `CreateSkillUpgrade(skill)` create runtime instances
   (also used by the installer to author real assets). Both assign the
   `Resources/UI/StatDamage` fallback sprite; the authored upgrade and skill assets
@@ -177,19 +180,27 @@ with `IsEmpty / IsReady / IsActive`.
 ### Skill UI
 
 - **`SkillBarUI`** - card-style HUD bar authored in the level scenes (`SkillBar` under `HUD`):
-  three 160×220 cards (`Slot_1..3`, 174 px apart, anchored at y=80). `Awake` binds the
-  `Icon`, `Glyph`, `Cooldown`, `Key`, `Name` and `Status` children by name, hides
-  `KeyBacking`, then builds the card skin at runtime: dark frame, top header tab with the
-  skill name, beige panel with the icon (or initial-letter glyph when `SkillData.icon` is
-  empty) and `Level n`, plus a bottom keybind badge (`1`, `RMB`, `W↑`, …) hidden on empty
-  slots. All icon art lives in `Assets/Resources/UI/Skills/`: actives use `Skill_Shield`,
+  three 160×220 cards (`Slot_1..3`, 174 px apart, anchored at y=80). The card look lives in
+  `Assets/Prefabs/UI/SkillCard.prefab`, and `SkillBarUI` spawns three instances under
+  `SkillBar` (the **Create Skill Card Prefab** menu can bake them in for an in-editor
+  preview), so restyling that one prefab updates every card. `Awake` binds the `Icon`,
+  `Glyph`, `Cooldown`, `Key`, `Name`, `Status`, `Panel`,
+  `Badge` and `CrossA`/`CrossB` children by name (the prefab nests them, e.g. `Icon` under
+  `Panel`) and hides `KeyBacking`. Slots that predate the prefab (no `Panel` child) still get the
+  card skin built at runtime from the card colour fields, and a missing slot is spawned from
+  `cardPrefab` when it is assigned. The card is a dark frame, a top header tab with the skill
+  name, a beige panel with the icon (or initial-letter glyph when `SkillData.icon` is empty) and
+  `Level n`, plus a bottom keybind badge (`1`, `RMB`, `W↑`, …) hidden on empty slots. All icon
+  art lives in `Assets/Resources/UI/Skills/`: actives use `Skill_Shield`,
   `Skill_Multishot`, `Skill_Dash`; stats use `Stat_MaxHealth`, `Stat_MoveSpeed`,
   `Stat_AttackDamage`, `Stat_CritDamage`, `Stat_CritRate`, `Stat_BulletSize` and
   `Stat_BulletSpeed` (Attack Damage/Crit Damage and Bullet Size/Crit Rate share the
-  starburst and slash art). Each icon is assigned on `SkillData` (HUD) and on its
-  `UpgradeData` (draft card), so both views match; `UpgradeLibrary` loads the same
-  sprites for upgrades it builds at runtime. The skill assets live in
-  `Assets/Resources/Skills/`, which is what `SkillLibrary` loads. Empty slots show a dark
+  starburst and slash art). The draft card and the HUD both draw their icon from the
+  `UpgradeData` asset (`UpgradeLibrary.GetSkillIcon` maps a `SkillData` to its Active
+  card), so one icon per skill covers both views; `SkillData.icon` is only the fallback
+  when no card exists. The skill assets live in `Assets/Resources/Skills/` and the
+  card assets in `Assets/Resources/Upgrades/`, which is what the two libraries load.
+  Empty slots show a dark
   panel and a cross. A vertical shade drains over the panel during cooldown; active skills
   tint the panel and read `ACTIVE x.x s` on the level line.
 - **Keybinds** — rebound from the pause/options panel (`OptionsUI` builds a **SKILL
@@ -200,9 +211,12 @@ with `IsEmpty / IsReady / IsActive`.
   click a slot to assign. *Keybind mode*: click a slot or its binding button, then press the
   new key, mouse button or wheel direction (`Esc` cancels the listen, or closes the menu).
   Pauses the game and locks pause input like the draft screen. The layout is authored in
-  `Assets/Prefabs/UI/SkillSlotPicker.prefab` (inactive instance under the Canvas, created by
-  **Tools > Roguelike Kit > Create Skill Slot Picker Prefab**): `Title`, `Subtitle`,
-  `Slot_1..3` (name + level), `Key_1..3`, `Hint` and `Back`. The script binds those children
+  `Assets/Prefabs/UI/SkillSlotPicker.prefab` (an inactive instance is nested in
+  `UpgradePanel.prefab`; **Tools > Roguelike Kit > Create Skill Slot Picker Prefab** places
+  one under any `Level_*` Canvas that lacks it): `Title`, `Subtitle`, `PendingIcon` (the
+  chosen skill's art in equip mode), `Slot_1..3` (skill icon from
+  `UpgradeLibrary.GetSkillIcon`, name + level), `Key_1..3`, `Hint` and `Back`. The script
+  binds those children
   by name; only when they are missing does it build the same panel through `SkillUIUtility`
   (canvas, buttons, texts, event system, white sprite, `KeyLabel` / `BindingLabel` formatting
   like `Digit1 → "1"`).

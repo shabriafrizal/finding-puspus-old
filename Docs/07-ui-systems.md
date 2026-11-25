@@ -43,7 +43,7 @@ per-menu scripts:
 
 | Handler | Behavior |
 | --- | --- |
-| `StartNewGame()` | `GameManager.StartNewGame(firstLevelSceneName)` (default `Level_01`) |
+| `StartNewGame()` | `GameManager.StartNewGame(firstLevelSceneName)` (default `Level_00`) |
 | `RestartLevel()` | Resets time scale; restart via GameManager → SceneLoader → SceneManager fallback |
 | `RestartRun()` | Resets time scale; starts a fresh run from `restartSceneName` (default `Level_00`) via `GameManager.StartNewGame` |
 | `ResumeGame()` / `PauseGame()` | Pause state in/out |
@@ -128,9 +128,11 @@ when the magazine refills (a `CanvasGroup` is added at runtime when missing).
 
 ### StatsDebugUI
 
-One-line readout proving upgrades apply immediately:
-`DMG x SPD x BULLET x CRIT c%/d% MAX HP x` — refreshes on `PlayerStats.OnStatsUpdated`
-and once in `Start`, because `PlayerStats.Awake` applies the carried run bonuses and may
+Two-column readout proving every upgrade applies immediately. The authored HUD
+`StatsPanel` is a rounded dark plate under the health bar with `StatsLabels`
+(`DMG`, `SPD`, `BULLET`, `SIZE`, `CRIT`, `MAX HP`) on the left and `StatsText`
+values on the right. Values refresh on `PlayerStats.OnStatsUpdated` and once in
+`Start`, because `PlayerStats.Awake` applies the carried run bonuses and may
 run after this HUD's `OnEnable` on a freshly loaded level.
 
 ### UpgradeCardUI
@@ -143,10 +145,13 @@ to report the picked data.
 
 `SkillBarUI`, `SkillSlotPickerUI` and `SkillUIUtility` are documented with the skill
 system in [06 — Upgrades & Skills](06-upgrades-and-skills.md#skill-ui). Key point for UI
-architecture: both are prefab-authored scene objects — the skill bar is `SkillBar` under
-`HUD`, the equip/keybind menu is `Assets/Prefabs/UI/SkillSlotPicker.prefab`, instanced
-inactive under each `Level_*` Canvas by **Tools > Roguelike Kit > Create Skill Slot Picker
-Prefab** — and both bind their children by name in `Awake`. Only when that hierarchy is
+architecture: all are prefab-authored — the skill bar is `SkillBar` under `HUD` with three
+instances of `Assets/Prefabs/UI/SkillCard.prefab` (created by **Tools > Roguelike Kit >
+Create Skill Card Prefab**), the equip/keybind menu is
+`Assets/Prefabs/UI/SkillSlotPicker.prefab`, instanced inactive inside `UpgradePanel.prefab`
+(so every level that shows the draft screen has the menu); **Tools > Roguelike Kit > Create
+Skill Slot Picker Prefab** can also place it under a `Level_*` Canvas — and they bind their
+children by name in `Awake`. Only when that hierarchy is
 missing does `SkillSlotPickerUI.EnsureFor` build the menu on a screen-space canvas found or
 created by `SkillUIUtility.GetOrCreateCanvas()` (which also guarantees an `EventSystem` with
 `InputSystemUIInputModule`), so menus work on scenes the editor installer never touched.

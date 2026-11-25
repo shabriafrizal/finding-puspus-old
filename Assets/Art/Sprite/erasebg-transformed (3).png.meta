@@ -1,0 +1,1731 @@
+fileFormatVersion: 2
+guid: d4114d61a54bc3d41b7711241aae41ae
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -8937848930114747259
+    second: erasebg-transformed (3)_0
+  - first:
+      213: 2585064356812886646
+    second: erasebg-transformed (3)_1
+  - first:
+      213: -7902804467200954827
+    second: erasebg-transformed (3)_2
+  - first:
+      213: 1721913350089007688
+    second: erasebg-transformed (3)_3
+  - first:
+      213: -5088681731973295011
+    second: erasebg-transformed (3)_4
+  - first:
+      213: -7304159061393244976
+    second: erasebg-transformed (3)_5
+  - first:
+      213: 915839435816726331
+    second: erasebg-transformed (3)_6
+  - first:
+      213: -6466029939565208647
+    second: erasebg-transformed (3)_7
+  - first:
+      213: -3308179563264600466
+    second: erasebg-transformed (3)_8
+  - first:
+      213: -3153491261435548925
+    second: erasebg-transformed (3)_9
+  - first:
+      213: 3047918095502321684
+    second: erasebg-transformed (3)_10
+  - first:
+      213: 7085285555460345628
+    second: erasebg-transformed (3)_11
+  - first:
+      213: -671108236959292349
+    second: erasebg-transformed (3)_12
+  - first:
+      213: 6290939609683759682
+    second: erasebg-transformed (3)_13
+  - first:
+      213: 3303789800877095293
+    second: erasebg-transformed (3)_14
+  - first:
+      213: 8740915143982232974
+    second: erasebg-transformed (3)_15
+  - first:
+      213: 4893381380929476785
+    second: erasebg-transformed (3)_16
+  - first:
+      213: -1048592822582728635
+    second: erasebg-transformed (3)_17
+  - first:
+      213: -8069828330527447888
+    second: erasebg-transformed (3)_18
+  - first:
+      213: 9006049850912126754
+    second: erasebg-transformed (3)_19
+  - first:
+      213: -4648458823665422467
+    second: erasebg-transformed (3)_20
+  - first:
+      213: -3392854917685427295
+    second: erasebg-transformed (3)_21
+  - first:
+      213: -5012312263525116380
+    second: erasebg-transformed (3)_22
+  - first:
+      213: 6510713094495338661
+    second: erasebg-transformed (3)_23
+  - first:
+      213: -7305645481551396244
+    second: erasebg-transformed (3)_24
+  - first:
+      213: -2962384834327581383
+    second: erasebg-transformed (3)_25
+  - first:
+      213: -7932834693683854137
+    second: erasebg-transformed (3)_26
+  - first:
+      213: 2541063661076336094
+    second: erasebg-transformed (3)_27
+  - first:
+      213: 8362085507682099259
+    second: erasebg-transformed (3)_28
+  - first:
+      213: 863704297312143050
+    second: erasebg-transformed (3)_29
+  - first:
+      213: -5829756889072804209
+    second: erasebg-transformed (3)_30
+  - first:
+      213: -6679300814967398182
+    second: erasebg-transformed (3)_31
+  - first:
+      213: -3829186556768309252
+    second: erasebg-transformed (3)_32
+  - first:
+      213: -4223384208113710850
+    second: erasebg-transformed (3)_33
+  - first:
+      213: -4337589706468152845
+    second: erasebg-transformed (3)_34
+  - first:
+      213: 8991421136006091045
+    second: erasebg-transformed (3)_35
+  - first:
+      213: 2866282929563820934
+    second: erasebg-transformed (3)_36
+  - first:
+      213: 2800021254811780169
+    second: erasebg-transformed (3)_37
+  - first:
+      213: 3440915675592958916
+    second: erasebg-transformed (3)_38
+  - first:
+      213: 270824777634145828
+    second: erasebg-transformed (3)_39
+  - first:
+      213: 4000267002722847062
+    second: erasebg-transformed (3)_40
+  - first:
+      213: 6004316886544088709
+    second: erasebg-transformed (3)_41
+  - first:
+      213: -34033107813907090
+    second: erasebg-transformed (3)_42
+  - first:
+      213: 3243530907832083890
+    second: erasebg-transformed (3)_43
+  - first:
+      213: -8363072277398426885
+    second: erasebg-transformed (3)_44
+  - first:
+      213: 1231346526696647066
+    second: erasebg-transformed (3)_45
+  - first:
+      213: -4049881912354151800
+    second: erasebg-transformed (3)_46
+  - first:
+      213: 3490757158530536341
+    second: erasebg-transformed (3)_47
+  - first:
+      213: -748142298396450437
+    second: erasebg-transformed (3)_48
+  - first:
+      213: -9130266353998916958
+    second: erasebg-transformed (3)_49
+  - first:
+      213: 6164646470785936039
+    second: erasebg-transformed (3)_50
+  - first:
+      213: 5095218497854403145
+    second: erasebg-transformed (3)_51
+  - first:
+      213: -8780353690114212493
+    second: erasebg-transformed (3)_52
+  - first:
+      213: 2054834651220915547
+    second: erasebg-transformed (3)_53
+  - first:
+      213: 5045120258146812356
+    second: erasebg-transformed (3)_54
+  - first:
+      213: -7802919062202448063
+    second: erasebg-transformed (3)_55
+  - first:
+      213: -9034699003648418732
+    second: erasebg-transformed (3)_56
+  - first:
+      213: -5049173292726541879
+    second: erasebg-transformed (3)_57
+  - first:
+      213: 6902841791510343517
+    second: erasebg-transformed (3)_58
+  - first:
+      213: -7113274976967783743
+    second: erasebg-transformed (3)_59
+  - first:
+      213: 6372099173205602955
+    second: erasebg-transformed (3)_60
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_0
+      rect:
+        serializedVersion: 2
+        x: 76
+        y: 1103
+        width: 25
+        height: 27
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 584c768b0c166f380800000000000000
+      internalID: -8937848930114747259
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_1
+      rect:
+        serializedVersion: 2
+        x: 97
+        y: 949
+        width: 256
+        height: 169
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6721b55165effd320800000000000000
+      internalID: 2585064356812886646
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_2
+      rect:
+        serializedVersion: 2
+        x: 102
+        y: 1115
+        width: 17
+        height: 28
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 53eed1b3539935290800000000000000
+      internalID: -7902804467200954827
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_3
+      rect:
+        serializedVersion: 2
+        x: 399
+        y: 950
+        width: 316
+        height: 168
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 842ee0e911775e710800000000000000
+      internalID: 1721913350089007688
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_4
+      rect:
+        serializedVersion: 2
+        x: 698
+        y: 1109
+        width: 31
+        height: 37
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d5456befcee5169b0800000000000000
+      internalID: -5088681731973295011
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_5
+      rect:
+        serializedVersion: 2
+        x: 719
+        y: 1073
+        width: 38
+        height: 44
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0dc74b2680a62aa90800000000000000
+      internalID: -7304159061393244976
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_6
+      rect:
+        serializedVersion: 2
+        x: 826
+        y: 952
+        width: 163
+        height: 168
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b3f66235d17b5bc00800000000000000
+      internalID: 915839435816726331
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_7
+      rect:
+        serializedVersion: 2
+        x: 1050
+        y: 1105
+        width: 27
+        height: 24
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9bbdc29470c0446a0800000000000000
+      internalID: -6466029939565208647
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_8
+      rect:
+        serializedVersion: 2
+        x: 1076
+        y: 1117
+        width: 19
+        height: 28
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e661866f63cf612d0800000000000000
+      internalID: -3308179563264600466
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_9
+      rect:
+        serializedVersion: 2
+        x: 1080
+        y: 636
+        width: 359
+        height: 484
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 36, y: 34, z: 37, w: 34}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 30be5d7d76c8c34d0800000000000000
+      internalID: -3153491261435548925
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_10
+      rect:
+        serializedVersion: 2
+        x: 1479
+        y: 838
+        width: 403
+        height: 282
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 102, y: 93, z: 93, w: 108}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 418a6eafb516c4a20800000000000000
+      internalID: 3047918095502321684
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_11
+      rect:
+        serializedVersion: 2
+        x: 65
+        y: 1084
+        width: 28
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c1f8b695cadf35260800000000000000
+      internalID: 7085285555460345628
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_12
+      rect:
+        serializedVersion: 2
+        x: 1044
+        y: 1087
+        width: 29
+        height: 15
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 344e33a3d9ebfa6f0800000000000000
+      internalID: -671108236959292349
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_13
+      rect:
+        serializedVersion: 2
+        x: 738
+        y: 899
+        width: 15
+        height: 25
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 24292a28e38ed4750800000000000000
+      internalID: 6290939609683759682
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_14
+      rect:
+        serializedVersion: 2
+        x: 756
+        y: 892
+        width: 25
+        height: 25
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d7976d5d15b69dd20800000000000000
+      internalID: 3303789800877095293
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_15
+      rect:
+        serializedVersion: 2
+        x: 825
+        y: 739
+        width: 163
+        height: 168
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e85b4e81308fd4970800000000000000
+      internalID: 8740915143982232974
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_16
+      rect:
+        serializedVersion: 2
+        x: 94
+        y: 738
+        width: 410
+        height: 159
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 89, y: 54, z: 66, w: 27}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1b8dfc09078c8e340800000000000000
+      internalID: 4893381380929476785
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_17
+      rect:
+        serializedVersion: 2
+        x: 605
+        y: 746
+        width: 161
+        height: 150
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 41, y: 44, z: 46, w: 41}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 548aeef2266a271f0800000000000000
+      internalID: -1048592822582728635
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_18
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 871
+        width: 24
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0b42780a3e5320090800000000000000
+      internalID: -8069828330527447888
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_19
+      rect:
+        serializedVersion: 2
+        x: 1474
+        y: 392
+        width: 407
+        height: 413
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 227b3119f9aebfc70800000000000000
+      internalID: 9006049850912126754
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_20
+      rect:
+        serializedVersion: 2
+        x: 1868
+        y: 800
+        width: 21
+        height: 29
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d7f6466145b5d7fb0800000000000000
+      internalID: -4648458823665422467
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_21
+      rect:
+        serializedVersion: 2
+        x: 1882
+        y: 787
+        width: 31
+        height: 26
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1a34ce0bd682ae0d0800000000000000
+      internalID: -3392854917685427295
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_22
+      rect:
+        serializedVersion: 2
+        x: 511
+        y: 754
+        width: 34
+        height: 19
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 426504d7d80b07ab0800000000000000
+      internalID: -5012312263525116380
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_23
+      rect:
+        serializedVersion: 2
+        x: 586
+        y: 751
+        width: 18
+        height: 14
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5a001ef6013ba5a50800000000000000
+      internalID: 6510713094495338661
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_24
+      rect:
+        serializedVersion: 2
+        x: 1887
+        y: 765
+        width: 31
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c62013934222d9a90800000000000000
+      internalID: -7305645481551396244
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_25
+      rect:
+        serializedVersion: 2
+        x: 490
+        y: 718
+        width: 17
+        height: 28
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 93d66e540be73e6d0800000000000000
+      internalID: -2962384834327581383
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_26
+      rect:
+        serializedVersion: 2
+        x: 503
+        y: 734
+        width: 24
+        height: 21
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7c4441540e8e8e190800000000000000
+      internalID: -7932834693683854137
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_27
+      rect:
+        serializedVersion: 2
+        x: 593
+        y: 738
+        width: 19
+        height: 19
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: eddcb16cfeba34320800000000000000
+      internalID: 2541063661076336094
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_28
+      rect:
+        serializedVersion: 2
+        x: 607
+        y: 731
+        width: 14
+        height: 18
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b3065da07781c0470800000000000000
+      internalID: 8362085507682099259
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_29
+      rect:
+        serializedVersion: 2
+        x: 65
+        y: 665
+        width: 31
+        height: 28
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ac6c4487b7e7cfb00800000000000000
+      internalID: 863704297312143050
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_30
+      rect:
+        serializedVersion: 2
+        x: 85
+        y: 543
+        width: 687
+        height: 137
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f8eddeb2ffa881fa0800000000000000
+      internalID: -5829756889072804209
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_31
+      rect:
+        serializedVersion: 2
+        x: 91
+        y: 676
+        width: 20
+        height: 30
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ad024e71c4b5e43a0800000000000000
+      internalID: -6679300814967398182
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_32
+      rect:
+        serializedVersion: 2
+        x: 844
+        y: 538
+        width: 133
+        height: 138
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cffaf115d1ffbdac0800000000000000
+      internalID: -3829186556768309252
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_33
+      rect:
+        serializedVersion: 2
+        x: 57
+        y: 649
+        width: 29
+        height: 19
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ef8436d60768365c0800000000000000
+      internalID: -4223384208113710850
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_34
+      rect:
+        serializedVersion: 2
+        x: 1046
+        y: 571
+        width: 27
+        height: 24
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3f9239cb429cdc3c0800000000000000
+      internalID: -4337589706468152845
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_35
+      rect:
+        serializedVersion: 2
+        x: 1063
+        y: 580
+        width: 21
+        height: 30
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 521159572e1f7cc70800000000000000
+      internalID: 8991421136006091045
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_36
+      rect:
+        serializedVersion: 2
+        x: 1071
+        y: 83
+        width: 368
+        height: 503
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 31, y: 106, z: 34, w: 106}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 683ea62632517c720800000000000000
+      internalID: 2866282929563820934
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_37
+      rect:
+        serializedVersion: 2
+        x: 1040
+        y: 557
+        width: 28
+        height: 17
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 94489900f7cabd620800000000000000
+      internalID: 2800021254811780169
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_38
+      rect:
+        serializedVersion: 2
+        x: 86
+        y: 332
+        width: 687
+        height: 149
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4c3aac1839690cf20800000000000000
+      internalID: 3440915675592958916
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_39
+      rect:
+        serializedVersion: 2
+        x: 751
+        y: 478
+        width: 18
+        height: 25
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 426e14b43b922c300800000000000000
+      internalID: 270824777634145828
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_40
+      rect:
+        serializedVersion: 2
+        x: 764
+        y: 470
+        width: 25
+        height: 23
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 659030805adc38730800000000000000
+      internalID: 4000267002722847062
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_41
+      rect:
+        serializedVersion: 2
+        x: 772
+        y: 456
+        width: 23
+        height: 15
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 58ef655656e935350800000000000000
+      internalID: 6004316886544088709
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_42
+      rect:
+        serializedVersion: 2
+        x: 838
+        y: 426
+        width: 28
+        height: 37
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e65462a9117178ff0800000000000000
+      internalID: -34033107813907090
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_43
+      rect:
+        serializedVersion: 2
+        x: 872
+        y: 429
+        width: 31
+        height: 34
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2b5e45bfc26530d20800000000000000
+      internalID: 3243530907832083890
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_44
+      rect:
+        serializedVersion: 2
+        x: 809
+        y: 407
+        width: 29
+        height: 32
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bfaefbab21660fb80800000000000000
+      internalID: -8363072277398426885
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_45
+      rect:
+        serializedVersion: 2
+        x: 831
+        y: 367
+        width: 81
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a992a2f542f961110800000000000000
+      internalID: 1231346526696647066
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_46
+      rect:
+        serializedVersion: 2
+        x: 902
+        y: 409
+        width: 30
+        height: 32
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 882e9df9bddebc7c0800000000000000
+      internalID: -4049881912354151800
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_47
+      rect:
+        serializedVersion: 2
+        x: 1478
+        y: 77
+        width: 406
+        height: 280
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 244, y: 84, z: 90, w: 95}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5935d5f0429a17030800000000000000
+      internalID: 3490757158530536341
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_48
+      rect:
+        serializedVersion: 2
+        x: 1867
+        y: 352
+        width: 21
+        height: 29
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b71a2ae1b801e95f0800000000000000
+      internalID: -748142298396450437
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_49
+      rect:
+        serializedVersion: 2
+        x: 1879
+        y: 339
+        width: 36
+        height: 26
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2a291311027ca4180800000000000000
+      internalID: -9130266353998916958
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_50
+      rect:
+        serializedVersion: 2
+        x: 1888
+        y: 319
+        width: 30
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7aaaf01bd493d8550800000000000000
+      internalID: 6164646470785936039
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_51
+      rect:
+        serializedVersion: 2
+        x: 78
+        y: 218
+        width: 28
+        height: 28
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9427c996a3ad5b640800000000000000
+      internalID: 5095218497854403145
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_52
+      rect:
+        serializedVersion: 2
+        x: 106
+        y: 228
+        width: 18
+        height: 30
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 37db372d6dae52680800000000000000
+      internalID: -8780353690114212493
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_53
+      rect:
+        serializedVersion: 2
+        x: 819
+        y: 85
+        width: 163
+        height: 169
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b55bf227a3d348c10800000000000000
+      internalID: 2054834651220915547
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_54
+      rect:
+        serializedVersion: 2
+        x: 944
+        y: 239
+        width: 45
+        height: 54
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4c1c7f3052ed30640800000000000000
+      internalID: 5045120258146812356
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_55
+      rect:
+        serializedVersion: 2
+        x: 974
+        y: 209
+        width: 35
+        height: 41
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1478c4e547676b390800000000000000
+      internalID: -7802919062202448063
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_56
+      rect:
+        serializedVersion: 2
+        x: 65
+        y: 202
+        width: 30
+        height: 18
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 45cd5f2cf1d4e9280800000000000000
+      internalID: -9034699003648418732
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_57
+      rect:
+        serializedVersion: 2
+        x: 91
+        y: 91
+        width: 683
+        height: 138
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 73, y: 41, z: 70, w: 43}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9c125a554abbde9b0800000000000000
+      internalID: -5049173292726541879
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_58
+      rect:
+        serializedVersion: 2
+        x: 766
+        y: 76
+        width: 22
+        height: 22
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d5fe1bb5902dbcf50800000000000000
+      internalID: 6902841791510343517
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_59
+      rect:
+        serializedVersion: 2
+        x: 775
+        y: 94
+        width: 25
+        height: 19
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1ca0920a812984d90800000000000000
+      internalID: -7113274976967783743
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: erasebg-transformed (3)_60
+      rect:
+        serializedVersion: 2
+        x: 751
+        y: 66
+        width: 16
+        height: 24
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b82fa7cef6e3e6850800000000000000
+      internalID: 6372099173205602955
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 13e031427187d314b9163ae816301f31
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      erasebg-transformed (3)_0: -8937848930114747259
+      erasebg-transformed (3)_1: 2585064356812886646
+      erasebg-transformed (3)_10: 3047918095502321684
+      erasebg-transformed (3)_11: 7085285555460345628
+      erasebg-transformed (3)_12: -671108236959292349
+      erasebg-transformed (3)_13: 6290939609683759682
+      erasebg-transformed (3)_14: 3303789800877095293
+      erasebg-transformed (3)_15: 8740915143982232974
+      erasebg-transformed (3)_16: 4893381380929476785
+      erasebg-transformed (3)_17: -1048592822582728635
+      erasebg-transformed (3)_18: -8069828330527447888
+      erasebg-transformed (3)_19: 9006049850912126754
+      erasebg-transformed (3)_2: -7902804467200954827
+      erasebg-transformed (3)_20: -4648458823665422467
+      erasebg-transformed (3)_21: -3392854917685427295
+      erasebg-transformed (3)_22: -5012312263525116380
+      erasebg-transformed (3)_23: 6510713094495338661
+      erasebg-transformed (3)_24: -7305645481551396244
+      erasebg-transformed (3)_25: -2962384834327581383
+      erasebg-transformed (3)_26: -7932834693683854137
+      erasebg-transformed (3)_27: 2541063661076336094
+      erasebg-transformed (3)_28: 8362085507682099259
+      erasebg-transformed (3)_29: 863704297312143050
+      erasebg-transformed (3)_3: 1721913350089007688
+      erasebg-transformed (3)_30: -5829756889072804209
+      erasebg-transformed (3)_31: -6679300814967398182
+      erasebg-transformed (3)_32: -3829186556768309252
+      erasebg-transformed (3)_33: -4223384208113710850
+      erasebg-transformed (3)_34: -4337589706468152845
+      erasebg-transformed (3)_35: 8991421136006091045
+      erasebg-transformed (3)_36: 2866282929563820934
+      erasebg-transformed (3)_37: 2800021254811780169
+      erasebg-transformed (3)_38: 3440915675592958916
+      erasebg-transformed (3)_39: 270824777634145828
+      erasebg-transformed (3)_4: -5088681731973295011
+      erasebg-transformed (3)_40: 4000267002722847062
+      erasebg-transformed (3)_41: 6004316886544088709
+      erasebg-transformed (3)_42: -34033107813907090
+      erasebg-transformed (3)_43: 3243530907832083890
+      erasebg-transformed (3)_44: -8363072277398426885
+      erasebg-transformed (3)_45: 1231346526696647066
+      erasebg-transformed (3)_46: -4049881912354151800
+      erasebg-transformed (3)_47: 3490757158530536341
+      erasebg-transformed (3)_48: -748142298396450437
+      erasebg-transformed (3)_49: -9130266353998916958
+      erasebg-transformed (3)_5: -7304159061393244976
+      erasebg-transformed (3)_50: 6164646470785936039
+      erasebg-transformed (3)_51: 5095218497854403145
+      erasebg-transformed (3)_52: -8780353690114212493
+      erasebg-transformed (3)_53: 2054834651220915547
+      erasebg-transformed (3)_54: 5045120258146812356
+      erasebg-transformed (3)_55: -7802919062202448063
+      erasebg-transformed (3)_56: -9034699003648418732
+      erasebg-transformed (3)_57: -5049173292726541879
+      erasebg-transformed (3)_58: 6902841791510343517
+      erasebg-transformed (3)_59: -7113274976967783743
+      erasebg-transformed (3)_6: 915839435816726331
+      erasebg-transformed (3)_60: 6372099173205602955
+      erasebg-transformed (3)_7: -6466029939565208647
+      erasebg-transformed (3)_8: -3308179563264600466
+      erasebg-transformed (3)_9: -3153491261435548925
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

@@ -21,7 +21,8 @@ what's missing and never overwrite values you already tuned.
 | **Tools > Roguelike Kit > Configure Enemy Layers In Level 01** | `EnemyAISetup.ConfigureLevelLayers` | Opens Level_01, puts every wall collider on `Obstacle` and the player instance on `Player`; saves only when something changed |
 | **Tools > Organize Level Scene** | `LevelSceneOrganizer.OrganizeLevelScene` | Regroups the open `Level_*` Hierarchy by responsibility (Environment / Gameplay / Cameras / UI Canvas / EventSystem), gives gameplay scripts their own objects (`StageController`, `LevelBootstrap`, `GoalZone`) and leaves UI on the Canvas. Single Undo step, safe to re-run; refuses to run in Prefab Mode or on non-level scenes |
 | **Tools > Roguelike Kit > Extract UI Prefabs** | `LevelUIPrefabSetup.ExtractUI` | Creates `Assets/Prefabs/UI/{HUD,PausePanel,GameOverPanel,UpgradePanel}.prefab`, gives each button-bearing panel a local `GameFlowUI`, and replaces the four panels in Level_00/Level_01 with prefab instances. Existing prefabs are reused; panels already instanced are skipped |
-| **Tools > Roguelike Kit > Create Skill Slot Picker Prefab** | `SkillSlotPickerPrefabSetup.Create` | Creates `Assets/Prefabs/UI/SkillSlotPicker.prefab` from the runtime menu layout (generated sprite swapped for the builtin UI sprite), then reuses or places an inactive prefab instance under every `Level_*` Canvas and wires it to `StageUpgradeUI.slotPicker`. Existing prefab and instances are reused |
+| **Tools > Roguelike Kit > Create Skill Slot Picker Prefab** | `SkillSlotPickerPrefabSetup.Create` | Creates `Assets/Prefabs/UI/SkillSlotPicker.prefab` from the runtime menu layout (generated sprite swapped for the builtin UI sprite), then gives each `Level_*` scene a `StageUpgradeUI.slotPicker` reference: it reuses the inactive instance nested in `UpgradePanel.prefab`, or adds one under the Canvas (last sibling) when the scene has none. Existing prefab and instances are reused |
+| **Tools > Roguelike Kit > Create Skill Card Prefab** | `SkillCardPrefabSetup.Create` | Creates `Assets/Prefabs/UI/SkillCard.prefab` from the current HUD card layout (generated sprite swapped for the builtin UI sprite), then replaces `HUD.prefab`'s `Slot_1..3` with prefab instances and wires `SkillBarUI.cardPrefab`. Existing prefab and instances are reused |
 
 All menu actions refuse to run while entering Play Mode.
 
@@ -45,7 +46,7 @@ missing names to an existing one without touching assigned clips. Scene names ar
 ### RoguelikeDemoBuilder (internal static)
 
 Generates the self-contained roguelike level: upgrade assets
-(`Assets/ScriptableObjects/Upgrades`; existing assets are re-synced from the builder
+(`Assets/Resources/Upgrades`; existing assets are re-synced from the builder
 definitions, missing ones are created), `Projectile.prefab` + `RoguelikePlayer.prefab`,
 the Level_01 arena (floor/walls/global 2D light), dummies, cameras and the full UI
 canvas. It puts `StageController` / `LevelBootstrap` on the Canvas and does not create a
@@ -72,9 +73,10 @@ lens, and 0.25 damping, so re-running never overwrites values you tuned afterwar
 `Install()` — see the table above. Key properties: creates assets only when missing
 (existing assets get `SetDirty` + corrected references, **values are preserved**), wires
 the scene's `StageUpgradeUI.upgradePool` with the asset pool, and stamps
-`UpgradeLibrary.ContentVersion` so the scene uses serialized assets instead of runtime
-defaults. The game runs fine without ever installing (runtime fallbacks cover
-everything); installing makes everything *editable as assets*.
+`UpgradeLibrary.ContentVersion` so the scene uses its serialized pool instead of the
+runtime `Resources/Upgrades` scan. The game runs fine without ever installing (the asset
+scan and in-memory defaults cover everything); installing makes everything *editable as
+assets*.
 
 ### EnemyAISetup (public static)
 
@@ -113,10 +115,24 @@ never overwritten and already-instanced panels are skipped.
 `Create()` — see table. Builds the equip/keybind menu once with
 `SkillSlotPickerUI.EnsureFor` inside a temporary scene, swaps `SkillUIUtility`'s generated
 white sprite for the builtin `UISprite` (so the prefab references a real asset), and saves
-`Assets/Prefabs/UI/SkillSlotPicker.prefab`. Each `Level_*` scene then gets an inactive
-prefab instance under `Canvas` (last sibling) and a `StageUpgradeUI.slotPicker` reference.
+`Assets/Prefabs/UI/SkillSlotPicker.prefab`. Each `Level_*` scene then gets a
+`StageUpgradeUI.slotPicker` reference to the picker already nested in
+`UpgradePanel.prefab`; only a scene without one gets an inactive `Canvas` instance
+(last sibling).
 The prefab is never overwritten afterwards — edit it in Prefab Mode; the runtime builder
 stays as the fallback for scenes without an instance.
+
+### SkillCardPrefabSetup (public static)
+
+`Create()` — see table. Instantiates `Assets/Prefabs/UI/HUD.prefab`, copies its legacy
+`SkillBar/Slot_1` (or starts from an empty card skeleton when that slot is already gone), and
+runs `SkillBarUI.AuthorCards()` so the runtime card layers are authored under it; generated
+`SkillUIUtility` sprites are swapped for the builtin `UISprite` so the prefab references real
+assets. The result is saved as `Assets/Prefabs/UI/SkillCard.prefab`.
+`HUD.prefab` is then opened with `PrefabUtility.LoadPrefabContents`: the three legacy slots are
+replaced by prefab instances (`Slot_1..3`) and `SkillBarUI.cardPrefab` is wired, so editing the
+card prefab updates all of them. Existing prefab and instances are reused; the runtime skin
+stays as the fallback for scenes without the instances.
 
 ### AudioLibraryFolderImporter (public static)
 
@@ -144,5 +160,5 @@ Shared helpers used by every builder:
 
 Both `SkillLibrary` and `UpgradeLibrary` carry `ContentVersion = 2`. When the supported
 stat/skill set changes: bump both constants, update `StatUpgradeDefinition.All` /
-`SkillDefinition`, re-run **Install Skill System**, and stale scenes fall back to the new
-default pool automatically until re-stamped.
+`SkillDefinition`, re-run **Install Skill System**, and stale scenes fall back to the
+current asset pool automatically until re-stamped.

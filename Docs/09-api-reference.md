@@ -155,7 +155,7 @@ colour, position, direction and speed, so no GameObject or array is allocated pe
 | Static | `HealTint(float time)` — shared heal tint: `#5FE002` → `#C4DBB4` ping-pong, one cycle per second |
 | Constants | Sparks: `BurstCount=8` · speed 1.5–3.5 · lifetime 0.25 · size 0.12 (×0.7–1.2) · `gravityModifier=0.4` · sorting order 190 |
 | Constants | Smoke: `SmokeCount=14` · speed 0.4–1.4 (biased up) · lifetime 0.9 (×0.7–1.1) · size 0.45 (×0.7–1.3) · white `(1, 1, 1, 0.9)` · `gravityModifier=-0.05` · texture `Particles/particle_smoke` · sorting order 189 |
-| Constants | Soul: one particle · forward drift ±0.15 with upward speed 0.8 · lifetime 1.5 · size 1.3 · white · `gravityModifier=-0.15` (accelerates upward) · texture `Particles/particle_soul` · sorting order 189 |
+| Constants | Soul: one particle · forward drift ±0.15 with upward speed 0.8 · lifetime 1.5 · size 2.1 · white · `gravityModifier=-0.15` (accelerates upward) · texture `Particles/particle_soul` · sorting order 189 |
 | Constants | Dust: `DustCount=6` · speed 0.6–1.6 opposite the dash + 0.8 spread · lifetime 0.3 (×0.7–1.2) · size 0.32 (×0.7–1.2) · tan `(0.72, 0.69, 0.62, 0.8)` · `gravityModifier=-0.02` · sorting order 20 (below characters) |
 | Constants | Heal: speed 0.6–1.8 (biased up) · lifetime 0.6 (×0.7–1.2) · size 0.18 (×0.7–1.3) · tint sampled from `HealTint(Time.time)` — `#5FE002` ↔ `#C4DBB4`, `HealColorCycle=1` cycle/s · `gravityModifier=-0.4` · texture `Particles/particle_heal` · spin ±360°/s with a random start angle · sorting order 191 |
 
@@ -280,7 +280,7 @@ clears the override.
 | Config | Sounds are library names: `AttackSound` = `Melee_Attack`, `HitSound` = `Melee_Hit`, `DeathSound` = `Melee_Die` |
 
 `EnemyMelee` also uses the shared `attackWindUp` from `EnemyBase` (0.25 s default; the shipped
-Cacing variant uses 0.42 s so its 5-frame attack clip at 12 fps ends on the hit frame) and
+Dog variant uses 0.66 s so its 8-frame attack clip at 12 fps ends on the hit frame) and
 locks movement while it runs. Tick `hitOnAnimationEvent` to skip the automatic hit so the
 Animation Event lands it on the exact frame.
 
@@ -289,11 +289,13 @@ Animation Event lands it on the exact frame.
 | --- | --- |
 | Config | `windUpDuration=0.7` · `slamRadius=2.2` · `knockbackDistance=2.5` · `knockbackDuration=0.18` · `windUpTurnSpeed=540` · `slamTargetMask` · sounds are `Tank_*` names (slam uses `AttackSound`) |
 
-Slam de-duplicates colliders per damageable and always skips `EnemyBase` allies. Knockback
+Slam queries every layer and always accepts the player collider; `slamTargetMask` only
+filters other damageables. Colliders are de-duplicated per damageable and `EnemyBase`
+allies are always skipped. Knockback
 prefers `PlayerTopDownMovement.ApplyKnockback`, then a dynamic `Rigidbody2D` impulse.
 The tanker blocks piercing shots: a bullet still damages it but always stops there.
-Its `EnemySpriteAnimator` plays the Lele idle/walk loops and a 4-frame attack clip at 12 fps
-that holds the outstretched hammer for the rest of the 0.7 s telegraph.
+Its `EnemySpriteAnimator` plays the Beetle idle/walk loops and an 8-frame attack clip at 12 fps
+that holds the last frame for the rest of the 0.7 s telegraph.
 
 ### `class EnemyRanged : EnemyBase`
 | Kind | Member |
@@ -311,8 +313,8 @@ clip; movement is deliberately simple (straight in, straight out, or one steady 
 orbit flips only every `strafeFlipInterval`. At the start of each idle breather it summons
 1..`summonsPerRest` random prefab minions (melee / ranged / tanker) up to `maxLiveMinions` live,
 loaded through `BossMinionCatalog`.
-Its visual is the Kura Kura flipbook (`Resources/Boss/BossVisual.prefab`: idle 4 / walk 5 /
-attack 3 frames at 12 fps), so states come from the clips and only the hit flash tints the
+Its visual is the Turtle pirate flipbook (`Resources/Boss/BossVisual.prefab`: idle 4 / walk 8 /
+attack 8 frames at 12 fps), so states come from the clips and only the hit flash tints the
 sprite; the purple state colours are placeholders that never show while the art is present.
 | Kind | Member |
 | --- | --- |
@@ -344,8 +346,8 @@ Used by `BossEnemy` (which has no authored projectile prefab); prefab minions ke
 `EnemyProjectile` prefab.
 
 ### `class EnemySpriteAnimator : MonoBehaviour`
-Optional flipbook player for archetypes that have art (Cacing on `EnemyMelee`, Kelinci on
-`EnemyRanged`, Lele on `EnemyTanker`, Kura Kura on the boss's `Visual`). `EnemyBase.SetVisualState`
+Optional flipbook player for archetypes that have art (Dog on `EnemyMelee`, Rabbit on
+`EnemyRanged`, Beetle on `EnemyTanker`, Turtle on the boss's `Visual`). `EnemyBase.SetVisualState`
 routes every state change to it and keeps the renderer white (only the hit flash tints it).
 | Kind | Member |
 | --- | --- |
@@ -422,7 +424,7 @@ Requires: `PlayerStats`, `PlayerTopDownMovement`, `PlayerInputReader`.
 | --- | --- |
 | Events | `Action<ChargeTier, float> OnChargeProgress` (tier, 0..1 progress) · `Action OnFired` · `Action<int, int> OnAmmoChanged` (current, magazine) |
 | Properties | `ChargeTier CurrentTier { get; }` · `bool IsCharging { get; }` · `float ChargeProgress { get; }` · `int Ammo { get; }` · `int MagazineSize { get; }` · `bool IsReloading { get; }` · `float ReloadProgress { get; }` |
-| Config | `firePoint` · `projectilePrefab` · `multiShotSpread=12°` (fire plays `Player_Attack`) · `mediumTierTime=0.5` · `highTierTime=1.2` · `damageMultipliers={1, 1.5, 2.5}` · `bulletSpeedMultipliers={1, 1.3, 1.8}` · `playerMoveSpeedMultipliers={1, 0.7, 0.4}` · `knockbackDistances={0.25, 0.55, 1.0}` · `knockbackDuration=0.12` · `enemyKnockbackDistances={0.25, 0.7, 1.4}` · `enemyKnockbackDuration=0.14` · `quillHealthCost=5` · `magazineSize=1` · `reloadDuration=2` · `reloadMoveSpeedMultiplier=0.5` |
+| Config | `firePoint` · `projectilePrefab` · `multiShotSpread=12°` (fire plays `Player_Attack`) · `mediumTierTime=0.5` · `highTierTime=1.2` · `damageMultipliers={1, 1.5, 2.5}` · `bulletSpeedMultipliers={1, 1.3, 1.8}` · `playerMoveSpeedMultipliers={1, 0.7, 0.4}` · `knockbackDistances={0.25, 0.55, 1.0}` · `knockbackDuration=0.12` · `enemyKnockbackDistances={0.25, 0.7, 1.4}` · `enemyKnockbackDuration=0.14` · `quillHealthCost=0` · `magazineSize=1` · `reloadDuration=2` · `reloadMoveSpeedMultiplier=0.5` |
 
 ### `class Projectile : MonoBehaviour`
 Requires: `Rigidbody2D`, `Collider2D` (trigger).
@@ -455,7 +457,7 @@ Priority: Attack (extended to the attack clip's length after `OnFired`) > Reload
 Walk > Idle. Attack plays once and holds its last frame; Reload and Charge loop their own
 clips whenever assigned (both fall back to the locomotion clip when empty).
 Config: `idleFrames` · `walkFrames` · `chargeFrames` · `attackFrames` · `reloadFrames` ·
-`framesPerSecond=10` · `chargeFramesPerSecond=4` · `reloadFramesPerSecond=5`
+`framesPerSecond=10` · `chargeFramesPerSecond=4` · `reloadFramesPerSecond=3`
 · `walkColor` · `chargeColor` · `attackColor` · `reloadColor` · `deadColor` (colors only apply
 when the matching clip is empty) · `attackFlashDuration=0.12` · `hitColor` ·
 `hitFlashDuration=0.1` · `hitScale=1.12` · `hitScaleDuration=0.15` · `walkSquash=0.08`
@@ -565,7 +567,7 @@ Static: `StatUpgradeDefinition[] All` — the seven supported stat upgrades.
 | Kind | Member |
 | --- | --- |
 | Constants | `ContentVersion = 2` |
-| Methods | `List<UpgradeData> GetDefaults()` · `List<UpgradeData> GetPool(List<UpgradeData> serialized, int contentVersion)` — serialized pool only when version matches and entries are supported · `UpgradeData CreateStatUpgrade(string name, string desc, StatType, float percent)` · `UpgradeData CreateSkillUpgrade(SkillData)` · `ResetCache()` |
+| Methods | `List<UpgradeData> GetDefaults()` — `Resources/Upgrades` assets, else the in-memory 7 stats + 3 skills · `List<UpgradeData> GetPool(List<UpgradeData> serialized, int contentVersion)` — serialized pool only when version matches and entries are supported, else `GetDefaults()` · `Sprite GetSkillIcon(SkillData)` — the Active card's icon, `SkillData.icon` as fallback · `UpgradeData CreateStatUpgrade(string name, string desc, StatType, float percent)` · `UpgradeData CreateSkillUpgrade(SkillData)` · `ResetCache()` |
 
 `CreateStatUpgrade`/`CreateSkillUpgrade` load the per-card sprite from
 `Resources/UI/Skills/` (`Stat_{StatType}` for stats, `SkillData.icon` for skills) and
@@ -618,7 +620,7 @@ Constants: `BossSceneName="Level_10"` · `BossDisplayName="THE WARDEN"` ·
 `BossIntro.prefab`).
 Boss tuning (runtime `EnemyStatsSO`): health 500 · speed 3.4 · detection 30 · deaggro 70 ·
 range 8.5 · damage 6 · cooldown 0.55 · mass 3 · knockback resistance 0.45. The visual is the
-Kura Kura prefab at `Resources/Boss/BossVisual.prefab`, instantiated at 1.2× scale (loaded
+Turtle pirate prefab at `Resources/Boss/BossVisual.prefab`, instantiated at 1.2× scale (loaded
 by `Resources.Load`, with the white-square fallback if it is missing). The boss summons
 random melee / ranged / tanker minions during its idle breathers (see `BossEnemy`).
 
@@ -653,7 +655,7 @@ Config: `hudPanel` · `pausePanel` · `gameOverPanel` · `victoryPanel` · `scor
 ### `class GameFlowUI : MonoBehaviour`
 `StartNewGame()` · `RestartLevel()` · `RestartRun()` · `ResumeGame()` · `PauseGame()` ·
 `LoadMainMenu()` · `LoadScene(string)` · `QuitGame()`
-Config: `firstLevelSceneName="Level_01"` · `restartSceneName="Level_00"` · `mainMenuSceneName="MainMenu"`.
+Config: `firstLevelSceneName="Level_00"` · `restartSceneName="Level_00"` · `mainMenuSceneName="MainMenu"`.
 `RestartRun()` calls `GameManager.StartNewGame(restartSceneName)`, so `RunState` and the score reset.
 
 ### `class OptionsUI : MonoBehaviour`
@@ -675,7 +677,7 @@ Config: `playerStats` (auto-found) · `healthText` · `healthFill` · `healthFor
 Config: `playerHealth` · `healthText` · `healthFill` · `healthFormat="HP: {0}/{1}"`.
 
 ### `class StatsDebugUI : MonoBehaviour`
-Config: `stats` (auto-found) · `statsText`. Refreshes on `stats.OnStatsUpdated` and in `Start`, so `RunState` bonuses applied by the player's later `Awake` still show on level load.
+Config: `stats` (auto-found) · `statsText` (right-hand values) · `labelsText` (left-hand labels, set to the fixed six-stat list). Refreshes on `stats.OnStatsUpdated` and in `Start`, so `RunState` bonuses applied by the player's later `Awake` still show on level load.
 
 ### `class ChargeBarUI : MonoBehaviour`
 Config: `shooter` (auto-found) · `fill` · `fadeDuration=0.35`.
@@ -719,7 +721,7 @@ The canvas order is forced to 200 (above the character Y-sort band) for both
 runtime-created and prefab-authored bars.
 
 ### `class DamageTextStyle` — `[Serializable]`
-Fields: `fontSize=40` · `color` · `fontStyle` · `lifetime=0.85` · `riseDistance=1.2` ·
+Fields: `fontSize=40` · `color=#D58D5A` · `fontStyle` · `lifetime=0.85` · `riseDistance=1.2` ·
 `fadeStart=0.6` · `scaleCurve` · `shakeAmplitude=0` · `shakeFrequency=25` · `rotationAmplitude=0`
 
 ### `class FloatingDamageText : MonoBehaviour`
@@ -738,16 +740,23 @@ alert icons (210).
 ### `class SkillBarUI : MonoBehaviour`
 | Kind | Member |
 | --- | --- |
-| Config | `skillSlots` · `outlineColor` · `frameColor` · `panelColor` · `emptyPanelColor` · `textColor` · `activeTint` |
+| Config | `skillSlots` · `cardPrefab` (Assets/Prefabs/UI/SkillCard.prefab) · `outlineColor` · `frameColor` · `panelColor` · `emptyPanelColor` · `textColor` · `activeTint` |
 
-Scene-authored HUD card bar (`SkillBar` under `HUD`): three `Slot_1..3` cards, 160×220 each,
-174 px apart, anchored at y=80. `Update` retries the `SkillSlotController` lookup every 0.25 s until found, so the bar still updates when `StageUpgradeUI` adds the controller after this bar's `Awake`. `Awake` binds the child names `Icon`, `Glyph`, `Cooldown`,
-`Key`, `Name` and `Status`, hides `KeyBacking`, then builds the card skin at runtime from
-`SkillUIUtility` rounded sprites: outlined frame, top header tab with the skill name, beige
-panel with the icon or initial-letter glyph, a bottom keybind badge (hidden on empty slots),
-and a cross on empty slots. The level line reads `Level n` (or `ACTIVE x.x s`), a vertical
-shade drains over the panel during cooldown, and empty slots show a dark panel with `Empty`.
-Missing children are skipped instead of throwing.
+Scene-authored HUD card bar (`SkillBar` under `HUD`): three 160×220 cards,
+174 px apart, anchored at y=80. The card visual is `Assets/Prefabs/UI/SkillCard.prefab`;
+`cardPrefab` spawns a missing `Slot_N` at runtime (the shipped HUD leaves the bar empty and
+lets `Awake` spawn all three), and **Tools > Roguelike Kit > Create Skill Card Prefab** can
+bake the instances into `HUD.prefab` for an in-editor preview. Edit that prefab to restyle
+every card. `Update` retries the `SkillSlotController` lookup every 0.25 s until found, so the
+bar still updates when `StageUpgradeUI` adds the controller after this bar's `Awake`. `Awake` binds
+the child names `Icon`, `Glyph`, `Cooldown`, `Key`, `Name`, `Status`, `Panel`, `Badge`, `CrossA`
+and `CrossB` recursively (the prefab nests the parts, e.g. `Icon` under `Panel`), hides
+`KeyBacking`, and skins slots that predate the prefab (no `Panel` child) in code from
+`SkillUIUtility` rounded sprites using the card colour fields. The level line reads `Level n`
+(or `ACTIVE x.x s`), a vertical shade drains over the panel during cooldown, and empty slots
+show a dark panel with `Empty` and a cross. Missing children are skipped instead of throwing.
+The icon is `UpgradeLibrary.GetSkillIcon(skill)` — the skill's Active upgrade card sprite,
+with `SkillData.icon` only as the fallback when no card exists.
 
 ### `class SkillSlotPickerUI : MonoBehaviour`
 | Kind | Member |
@@ -759,7 +768,11 @@ Missing children are skipped instead of throwing.
 Full-screen equip/keybind modal. Binds the authored children of
 `Assets/Prefabs/UI/SkillSlotPicker.prefab` by name (`Title`, `Subtitle`, `Slot_1..3`,
 `Key_1..3`, `Back`); `EnsureFor` builds the same panel through `SkillUIUtility` only when
-the hierarchy is missing.
+the hierarchy is missing. An authored instance starts inactive, so `BuildIfNeeded` falls
+back to `gameObject` when `panelRoot` is unset before the first `Open`. In equip mode the
+authored `PendingIcon` image shows the chosen skill; each slot row has an optional `Icon`
+image filled from `UpgradeLibrary.GetSkillIcon` (hidden for empty slots or skills without
+art).
 
 ### `static class SkillUIUtility`
 `Sprite WhiteSprite { get; }` · `Sprite RoundedSprite(int radius)` — cached, 9-sliced,
@@ -829,6 +842,13 @@ by responsibility; one Undo step; repeatable.
 `Assets/Prefabs/UI/{HUD,PausePanel,GameOverPanel,UpgradePanel}.prefab`, adds a local
 `GameFlowUI` to button-bearing panels, and replaces the Canvas panels in Level_00/Level_01
 with prefab instances. Existing prefabs are reused; already-instanced panels are skipped.
+
+### `public static class SkillCardPrefabSetup`
+`Create()` *[Tools/Roguelike Kit/Create Skill Card Prefab]* — builds
+`Assets/Prefabs/UI/SkillCard.prefab` from the legacy `HUD.prefab` `SkillBar/Slot_1` skin
+(generated sprites swapped for the builtin `UISprite`), replaces `HUD.prefab`'s `Slot_1..3`
+with prefab instances, and wires `SkillBarUI.cardPrefab` so scenes without the instances can
+spawn cards. Existing prefab and instances are reused.
 
 ### `public static class AudioLibraryFolderImporter`
 `Import()` *[Tools/Jam Starter Kit/Import Audio From Folder]* — picks a folder under `Assets`

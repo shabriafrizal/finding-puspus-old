@@ -590,7 +590,7 @@ MonoBehaviour:
   - 0.7
   - 1.4
   enemyKnockbackDuration: 0.14
-  quillHealthCost: 5
+  quillHealthCost: 0
   magazineSize: 1
   reloadDuration: 2
 --- !u!114 &7400000000000000101
@@ -606,30 +606,41 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerVisualState
   idleFrames:
-  - {fileID: -3437154147612554022, guid: 98d2b51229143544a8ca39e762a76ed4, type: 3}
-  - {fileID: 2028301030878700483, guid: b70d0e971c1494c4ebc0c519cc722656, type: 3}
-  - {fileID: 4116886503911353365, guid: 20dff4683e3ccb74a8bce5a38a7ea314, type: 3}
-  - {fileID: -1941021418194287669, guid: 9a83158aa2cfee74a8197340ae9e6fb5, type: 3}
+  - {fileID: -6987755090807324154, guid: 66e50c25bea9b0448839ee7ef2d5c703, type: 3}
+  - {fileID: -8355680563970870971, guid: 66e50c25bea9b0448839ee7ef2d5c703, type: 3}
+  - {fileID: -7750978084199758334, guid: 66e50c25bea9b0448839ee7ef2d5c703, type: 3}
+  - {fileID: -3900305455731654000, guid: 66e50c25bea9b0448839ee7ef2d5c703, type: 3}
   walkFrames:
-  - {fileID: 3230195703155003278, guid: 2110222883487144bb38d92fc2ac3715, type: 3}
-  - {fileID: 8641835464802119393, guid: 73d3824ae08a3d94eb863bfffaa867bc, type: 3}
-  - {fileID: -1875512512079148850, guid: ca367dbe7e3c8474487d1d1f69a4763b, type: 3}
-  - {fileID: -3663900112484025345, guid: c7ff76b3c3bc8ed4bb414ac49d5bdd58, type: 3}
+  - {fileID: -1346113819370793573, guid: a8640711cd1674243a9992f0d35549dd, type: 3}
+  - {fileID: -4304380324892325060, guid: a8640711cd1674243a9992f0d35549dd, type: 3}
+  - {fileID: -1567577134198187931, guid: a8640711cd1674243a9992f0d35549dd, type: 3}
+  - {fileID: 1329988297329753369, guid: a8640711cd1674243a9992f0d35549dd, type: 3}
+  - {fileID: -9105586244972521115, guid: a8640711cd1674243a9992f0d35549dd, type: 3}
+  - {fileID: 4438113511439616768, guid: a8640711cd1674243a9992f0d35549dd, type: 3}
+  - {fileID: -2516343415823580404, guid: a8640711cd1674243a9992f0d35549dd, type: 3}
+  - {fileID: 6991015462506034017, guid: a8640711cd1674243a9992f0d35549dd, type: 3}
   chargeFrames:
-  - {fileID: -4215796532855191265, guid: cea54aa7d6815314eaec2621b0aab3ad, type: 3}
-  - {fileID: 8152346150664645036, guid: 79b1d188c435b284084a6596dcf9beab, type: 3}
+  - {fileID: 5231649009947786488, guid: 3beb4c9f415e865499ad6dd263bebae1, type: 3}
+  - {fileID: -6549509320260382677, guid: 3beb4c9f415e865499ad6dd263bebae1, type: 3}
   attackFrames:
-  - {fileID: -4215796532855191265, guid: cea54aa7d6815314eaec2621b0aab3ad, type: 3}
-  - {fileID: 8152346150664645036, guid: 79b1d188c435b284084a6596dcf9beab, type: 3}
-  - {fileID: -249313510202402445, guid: 6544bbed6f6609240b864750dbd0d8d2, type: 3}
-  - {fileID: -4707146698799900423, guid: c3e3cc12ffee68d48b28166183a720f5, type: 3}
+  - {fileID: 647723756704047684, guid: 3beb4c9f415e865499ad6dd263bebae1, type: 3}
+  - {fileID: 6006400967962173727, guid: 3beb4c9f415e865499ad6dd263bebae1, type: 3}
+  - {fileID: 5231649009947786488, guid: 3beb4c9f415e865499ad6dd263bebae1, type: 3}
+  - {fileID: -6549509320260382677, guid: 3beb4c9f415e865499ad6dd263bebae1, type: 3}
+  - {fileID: -4867387344066984033, guid: 3beb4c9f415e865499ad6dd263bebae1, type: 3}
+  - {fileID: 9125633883601419663, guid: 3beb4c9f415e865499ad6dd263bebae1, type: 3}
+  - {fileID: -6917642451463051563, guid: 3beb4c9f415e865499ad6dd263bebae1, type: 3}
+  - {fileID: -2793065067383490438, guid: 3beb4c9f415e865499ad6dd263bebae1, type: 3}
   reloadFrames:
-  - {fileID: 7033247167401419948, guid: d7bb3ba10bf33914a85e307b2ca15b17, type: 3}
-  - {fileID: 4805884122630078287, guid: 51792c2d0e6f7f14caa1415d18649d4d, type: 3}
-  - {fileID: -302539579424072250, guid: 9180cda95cc8d554aa08ba4d30a93122, type: 3}
+  - {fileID: 6428808537154356052, guid: 3cac5b770cca7574caa193da2a987d5e, type: 3}
+  - {fileID: 2619767842185250477, guid: 3cac5b770cca7574caa193da2a987d5e, type: 3}
+  - {fileID: -6883597556135907773, guid: 3cac5b770cca7574caa193da2a987d5e, type: 3}
+  - {fileID: -8762824124243253250, guid: 3cac5b770cca7574caa193da2a987d5e, type: 3}
+  - {fileID: -2344893379888610358, guid: 3cac5b770cca7574caa193da2a987d5e, type: 3}
+  - {fileID: 7035286170805766836, guid: 3cac5b770cca7574caa193da2a987d5e, type: 3}
   framesPerSecond: 10
   chargeFramesPerSecond: 4
-  reloadFramesPerSecond: 5
+  reloadFramesPerSecond: 3
   walkColor: {r: 0.65, g: 0.85, b: 1, a: 1}
   chargeColor: {r: 1, g: 0.9, b: 0.35, a: 1}
   attackColor: {r: 1, g: 0.35, b: 0.3, a: 1}
@@ -699,7 +710,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.28, y: 0.28, z: 0.28}
+  m_LocalScale: {x: 0.61, y: 0.61, z: 0.61}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5908360544310980119}
@@ -753,7 +764,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 10
   m_MaskInteraction: 0
-  m_Sprite: {fileID: -3437154147612554022, guid: 98d2b51229143544a8ca39e762a76ed4, type: 3}
+  m_Sprite: {fileID: -6987755090807324154, guid: 66e50c25bea9b0448839ee7ef2d5c703, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0

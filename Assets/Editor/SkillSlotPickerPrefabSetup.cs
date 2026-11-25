@@ -145,11 +145,22 @@ public static class SkillSlotPickerPrefabSetup
 
         if (instance == null)
         {
-            GameObject created = (GameObject)PrefabUtility.InstantiatePrefab(prefab, canvas);
-            created.name = PanelName;
-            created.transform.SetAsLastSibling();
-            created.SetActive(false);
-            instance = created.transform;
+            // UpgradePanel already nests an authored picker; reuse it instead of
+            // stacking a second modal on the Canvas.
+            SkillSlotPickerUI existing = Object.FindAnyObjectByType<SkillSlotPickerUI>(FindObjectsInactive.Include);
+
+            if (existing != null)
+            {
+                instance = existing.transform;
+            }
+            else
+            {
+                GameObject created = (GameObject)PrefabUtility.InstantiatePrefab(prefab, canvas);
+                created.name = PanelName;
+                created.transform.SetAsLastSibling();
+                created.SetActive(false);
+                instance = created.transform;
+            }
         }
 
         StageUpgradeUI upgradeUI = Object.FindAnyObjectByType<StageUpgradeUI>(FindObjectsInactive.Include);

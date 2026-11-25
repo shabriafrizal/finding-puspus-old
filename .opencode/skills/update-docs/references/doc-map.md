@@ -35,10 +35,11 @@ Maps every code area to the documents that describe it. When a file changes, upd
 | `Assets/Scripts/UI/PlayerStatsUI.cs`, `PlayerHealthUI.cs`, `StatsDebugUI.cs`, `ChargeBarUI.cs` | API, `07-ui-systems.md` | Formats, tier colors, auto-find behavior |
 | `Assets/Scripts/UI/FloatingDamageTextSystem.cs`, `FloatingDamageText.cs` | API, `05-combat-and-enemies.md` | Style tables (default vs critical), jitter 0.15, sorting 100 |
 | `Assets/Scripts/UI/EnemyHealthBarUI.cs` | API, `05-combat-and-enemies.md` | hideDelay 3 s, fade 0.5 s, factory signature |
-| `Assets/Scripts/UI/SkillBarUI.cs`, `SkillSlotPickerUI.cs`, `SkillUIUtility.cs` | API, `06-upgrades-and-skills.md`, `07-ui-systems.md` | Slot sizes/anchors, KeyLabel behavior, EnsureFor pattern |
+| `Assets/Scripts/UI/SkillBarUI.cs`, `SkillSlotPickerUI.cs`, `SkillUIUtility.cs` | API, `06-upgrades-and-skills.md`, `07-ui-systems.md` | Slot sizes/anchors, `SkillCard.prefab` binding + `cardPrefab` fallback, KeyLabel behavior, EnsureFor pattern |
 | `Assets/Editor/JamStarterKitSetup.cs` (incl. `JamAutoSetup`) | API, `08-editor-tooling.md`, `10-project-structure.md`, root README | Menu item names, path constants, auto-setup behavior |
 | `Assets/Editor/RoguelikeDemoBuilder.cs`, `JamDemoSceneBuilder.cs` | API, `08-editor-tooling.md` | Menu items, build-only-when-missing rule |
 | `Assets/Editor/SkillSystemSetup.cs` | API, `08-editor-tooling.md`, root README | Install steps, deleted legacy assets list |
+| `Assets/Editor/SkillSlotPickerPrefabSetup.cs`, `SkillCardPrefabSetup.cs` | API, `08-editor-tooling.md`, root README | Menu paths, prefab paths, reuse-on-rerun rule |
 | `Assets/Editor/EnemyAISetup.cs` | API, `08-editor-tooling.md`, `12-enemy-ai.md`, `10-project-structure.md`, root README | Menu paths, layer indices, prefab/stat asset paths, missing-only behavior |
 | `Assets/Editor/LevelSceneOrganizer.cs` | API, `08-editor-tooling.md`, root README | Menu path, group names, layout tree |
 | `Assets/Editor/JamSetupUtils.cs` | API, `08-editor-tooling.md` | Helper list, PlaceholderSpritePath |

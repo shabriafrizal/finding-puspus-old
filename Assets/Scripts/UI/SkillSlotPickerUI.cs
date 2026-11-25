@@ -21,11 +21,13 @@ public class SkillSlotPickerUI : MonoBehaviour
     [SerializeField] private GameObject panelRoot;
     [SerializeField] private TextMeshProUGUI titleText;
     [SerializeField] private TextMeshProUGUI subtitleText;
+    [SerializeField] private Image pendingIcon;
 
     private readonly Button[] slotButtons = new Button[SkillSlotController.SlotCount];
     private readonly TextMeshProUGUI[] slotLabels = new TextMeshProUGUI[SkillSlotController.SlotCount];
     private readonly Button[] keyButtons = new Button[SkillSlotController.SlotCount];
     private readonly TextMeshProUGUI[] keyLabels = new TextMeshProUGUI[SkillSlotController.SlotCount];
+    private readonly Image[] slotIcons = new Image[SkillSlotController.SlotCount];
 
     private SkillData pendingSkill;
     private Action onChosen;
@@ -98,6 +100,10 @@ public class SkillSlotPickerUI : MonoBehaviour
 
         built = true;
 
+        // An authored prefab starts inactive, so Awake has not run yet.
+        if (panelRoot == null)
+            panelRoot = gameObject;
+
         if (BindAuthoredPanel())
             return;
 
@@ -109,6 +115,12 @@ public class SkillSlotPickerUI : MonoBehaviour
         subtitleText = SkillUIUtility.CreateText(
             transform, "Subtitle", "", 22, new Color(1f, 1f, 1f, 0.65f), TextAlignmentOptions.Center,
             new Vector2(0.5f, 0.5f), new Vector2(0f, 245f), new Vector2(1200f, 40f));
+
+        pendingIcon = SkillUIUtility.CreateImage(
+            transform, "PendingIcon", new Vector2(0.5f, 0.5f),
+            new Vector2(0f, 390f), new Vector2(96f, 96f), Color.white);
+        pendingIcon.preserveAspect = true;
+        pendingIcon.enabled = false;
 
         for (int i = 0; i < SkillSlotController.SlotCount; i++)
         {
@@ -129,6 +141,21 @@ public class SkillSlotPickerUI : MonoBehaviour
 
             slotLabels[i] = slotButtons[i].GetComponentInChildren<TextMeshProUGUI>();
             keyLabels[i] = keyButtons[i].GetComponentInChildren<TextMeshProUGUI>();
+
+            // Room for the skill icon on the left of the slot row.
+            if (slotLabels[i] != null)
+            {
+                RectTransform labelRect = slotLabels[i].rectTransform;
+                labelRect.offsetMin = new Vector2(72f, 3f);
+                labelRect.offsetMax = new Vector2(-12f, -3f);
+                slotLabels[i].alignment = TextAlignmentOptions.MidlineLeft;
+            }
+
+            slotIcons[i] = SkillUIUtility.CreateImage(
+                slotButtons[i].transform, "Icon", new Vector2(0.5f, 0.5f),
+                new Vector2(-340f, 0f), new Vector2(48f, 48f), Color.white);
+            slotIcons[i].preserveAspect = true;
+            slotIcons[i].transform.SetAsFirstSibling();
         }
 
         SkillUIUtility.CreateText(
@@ -174,6 +201,7 @@ public class SkillSlotPickerUI : MonoBehaviour
 
         titleText = title;
         subtitleText = FindChild<TextMeshProUGUI>(transform, "Subtitle");
+        pendingIcon = FindChild<Image>(transform, "PendingIcon");
 
         for (int i = 0; i < SkillSlotController.SlotCount; i++)
         {
@@ -182,6 +210,7 @@ public class SkillSlotPickerUI : MonoBehaviour
             keyButtons[i] = keys[i];
             slotLabels[i] = slots[i].GetComponentInChildren<TextMeshProUGUI>();
             keyLabels[i] = keys[i].GetComponentInChildren<TextMeshProUGUI>();
+            slotIcons[i] = FindChild<Image>(slots[i].transform, "Icon");
             slots[i].onClick.AddListener(() => OnSlotClicked(index));
             keys[i].onClick.AddListener(() => BeginListening(index));
         }
@@ -321,10 +350,24 @@ public class SkillSlotPickerUI : MonoBehaviour
                 : "Click a slot or its key to rebind it.";
         }
 
+        if (pendingIcon != null)
+        {
+            Sprite icon = pendingSkill != null ? UpgradeLibrary.GetSkillIcon(pendingSkill) : null;
+            pendingIcon.sprite = icon;
+            pendingIcon.enabled = icon != null;
+        }
+
         for (int i = 0; i < SkillSlotController.SlotCount; i++)
         {
             SkillSlotState slot = skillSlots.GetSlot(i);
             string keyLabel = SkillUIUtility.BindingLabel(skillSlots.GetSlotBinding(i));
+
+            Sprite icon = slot != null && !slot.IsEmpty ? UpgradeLibrary.GetSkillIcon(slot.Skill) : null;
+            if (slotIcons[i] != null)
+            {
+                slotIcons[i].sprite = icon;
+                slotIcons[i].enabled = icon != null;
+            }
 
             string slotText;
             if (slot == null || slot.IsEmpty)

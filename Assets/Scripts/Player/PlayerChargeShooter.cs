@@ -10,8 +10,9 @@ public enum ChargeTier { None, Low, Medium, High }
 /// recoil. Damage and speed are read from PlayerStats so upgrades apply
 /// immediately.
 ///
-/// The player is the hedgehog: every shot throws one of her quills and costs
-/// quillHealthCost HP, win or miss. A shot that would drop her to 0 HP is
+/// The player is the hedgehog: every shot throws one of her quills. Quills are
+/// free by default (quillHealthCost = 0); raising the field makes each shot
+/// spend that much HP, win or miss. A shot that would drop her to 0 HP is
 /// refused, so her own quills can never kill her.
 /// </summary>
 [RequireComponent(typeof(PlayerStats))]
@@ -56,7 +57,7 @@ public class PlayerChargeShooter : MonoBehaviour
     [Header("Quill Cost")]
     [Tooltip("Health the hedgehog spends on every shot, win or miss. 0 = quills are free.")]
     [Min(0f)]
-    [SerializeField] private float quillHealthCost = 5f;
+    [SerializeField] private float quillHealthCost = 0f;
 
     [Header("Ammo & Reload")]
     [Tooltip("Bullets per magazine. 1 = fire once, then the automatic reload starts.")]

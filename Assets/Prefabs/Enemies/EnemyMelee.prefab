@@ -10,15 +10,15 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 65227301122317061, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
       propertyPath: m_LocalScale.x
-      value: 0.28
+      value: 0.55
       objectReference: {fileID: 0}
     - target: {fileID: 65227301122317061, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
       propertyPath: m_LocalScale.y
-      value: 0.28
+      value: 0.55
       objectReference: {fileID: 0}
     - target: {fileID: 65227301122317061, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
       propertyPath: m_LocalScale.z
-      value: 0.28
+      value: 0.55
       objectReference: {fileID: 0}
     - target: {fileID: 119724959698525206, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
       propertyPath: m_AdditionalShaderChannelsFlag
@@ -27,7 +27,7 @@ PrefabInstance:
     - target: {fileID: 2786015870044385657, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
       propertyPath: m_Sprite
       value: 
-      objectReference: {fileID: -855298285791758126, guid: 9685ff4a156805f4ebecfabe3a11a65f, type: 3}
+      objectReference: {fileID: 1150596523247958843, guid: 087a0175399fd8d42baeefeb0226ca2b, type: 3}
     - target: {fileID: 2786015870044385657, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
       propertyPath: m_Color.b
       value: 1
@@ -170,7 +170,7 @@ MonoBehaviour:
   hitFlashDuration: 0.1
   hitScale: 1.2
   hitScaleDuration: 0.15
-  attackWindUp: 0.42
+  attackWindUp: 0.66
   hitOnAnimationEvent: 0
   tintStateColors: 1
   walkColor: {r: 0.65, g: 0.85, b: 1, a: 1}
@@ -191,22 +191,32 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemySpriteAnimator
   idleFrames:
-  - {fileID: -855298285791758126, guid: 9685ff4a156805f4ebecfabe3a11a65f, type: 3}
-  - {fileID: 6937817954938267909, guid: 65a8c98541e17c14e99372c7e22428c8, type: 3}
-  - {fileID: -6470460504253458178, guid: b071c1e25e6894745928d8f9ce82466d, type: 3}
-  - {fileID: -4178046375966092550, guid: 7cfa7e3599b1aeb46a75d47713ba41a4, type: 3}
-  - {fileID: -855298285791758126, guid: 9685ff4a156805f4ebecfabe3a11a65f, type: 3}
+  - {fileID: 1150596523247958843, guid: 087a0175399fd8d42baeefeb0226ca2b, type: 3}
+  - {fileID: -8589985469516386477, guid: 087a0175399fd8d42baeefeb0226ca2b, type: 3}
+  - {fileID: 3742174654142309825, guid: 087a0175399fd8d42baeefeb0226ca2b, type: 3}
+  - {fileID: -6914013300935413377, guid: 087a0175399fd8d42baeefeb0226ca2b, type: 3}
+  - {fileID: 9026614828316470736, guid: 087a0175399fd8d42baeefeb0226ca2b, type: 3}
+  - {fileID: 4413984109919647534, guid: 087a0175399fd8d42baeefeb0226ca2b, type: 3}
+  - {fileID: -3100287803901253319, guid: 087a0175399fd8d42baeefeb0226ca2b, type: 3}
+  - {fileID: 4747877982584804047, guid: 087a0175399fd8d42baeefeb0226ca2b, type: 3}
   walkFrames:
-  - {fileID: -855298285791758126, guid: 2abe6cab5ff8d694dbb5bc002bd23b33, type: 3}
-  - {fileID: 6937817954938267909, guid: ae4e36ee8cfa7524694fb735134428c1, type: 3}
-  - {fileID: -6470460504253458178, guid: a3b936d0a531e634690b67e8b793e780, type: 3}
-  - {fileID: -4178046375966092550, guid: 0d2898c1f221d8940bba35800413b3d0, type: 3}
+  - {fileID: -7675448737439909911, guid: 5a85c141c580c054c8bc554ad5d3eff6, type: 3}
+  - {fileID: 2115232370910996088, guid: 5a85c141c580c054c8bc554ad5d3eff6, type: 3}
+  - {fileID: -4649883710124207639, guid: 5a85c141c580c054c8bc554ad5d3eff6, type: 3}
+  - {fileID: -3881448890563479067, guid: 5a85c141c580c054c8bc554ad5d3eff6, type: 3}
+  - {fileID: 4966623891960544599, guid: 5a85c141c580c054c8bc554ad5d3eff6, type: 3}
+  - {fileID: -769202908014250939, guid: 5a85c141c580c054c8bc554ad5d3eff6, type: 3}
+  - {fileID: 1165314302845962787, guid: 5a85c141c580c054c8bc554ad5d3eff6, type: 3}
+  - {fileID: 3324744337697416625, guid: 5a85c141c580c054c8bc554ad5d3eff6, type: 3}
   attackFrames:
-  - {fileID: -1650504585288434639, guid: 1804eb1b0e131554e87242bae15e043f, type: 3}
-  - {fileID: -6060739831708070957, guid: fe4e7ec6c2110f44495b8be15360708a, type: 3}
-  - {fileID: 2451018631221633367, guid: c05753270fef04d45b6a8e997b1570f9, type: 3}
-  - {fileID: -3587811363950528608, guid: f1daf3ccaefdda046b18766f744bde08, type: 3}
-  - {fileID: -1885566056237967409, guid: d0247c0d5ddd70e47802f3889f368a07, type: 3}
+  - {fileID: 3529547019693679084, guid: 075d9fa9412f3ed46b670057efae6e0d, type: 3}
+  - {fileID: -5061379793292544008, guid: 075d9fa9412f3ed46b670057efae6e0d, type: 3}
+  - {fileID: -8376205432158153669, guid: 075d9fa9412f3ed46b670057efae6e0d, type: 3}
+  - {fileID: 6699114528149062061, guid: 075d9fa9412f3ed46b670057efae6e0d, type: 3}
+  - {fileID: 6390286890136057859, guid: 075d9fa9412f3ed46b670057efae6e0d, type: 3}
+  - {fileID: -688438540976018902, guid: 075d9fa9412f3ed46b670057efae6e0d, type: 3}
+  - {fileID: -3145253733909086057, guid: 075d9fa9412f3ed46b670057efae6e0d, type: 3}
+  - {fileID: 5018343466873998577, guid: 075d9fa9412f3ed46b670057efae6e0d, type: 3}
   framesPerSecond: 12
   walkSpeedThreshold: 0.15
   targetRenderer: {fileID: 0}

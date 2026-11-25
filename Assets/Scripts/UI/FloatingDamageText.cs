@@ -10,7 +10,7 @@ public class DamageTextStyle
 {
     [Header("Text")]
     public float fontSize = 40f;
-    public Color color = new Color(1f, 0.95f, 0.85f, 1f);
+    public Color color = new Color32(0xD5, 0x8D, 0x5A, 0xFF);
     public FontStyles fontStyle = FontStyles.Normal;
 
     [Header("Animation")]

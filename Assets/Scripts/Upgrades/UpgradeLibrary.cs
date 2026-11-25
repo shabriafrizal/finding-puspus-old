@@ -4,23 +4,29 @@ using UnityEngine;
 
 /// <summary>
 /// Builds the only supported upgrade set: seven stat cards and one card per
-/// skill. StageUpgradeUI falls back to these when the scene has not been
-/// stamped with the current content version, so a stale or missing pool can
-/// never show removed stats or dead skill cards.
+/// skill. The editable assets under Resources/Upgrades are the source, so a
+/// card's icon/name/description is whatever the ScriptableObject says; when
+/// no asset exists yet the defaults are created in memory instead.
 /// </summary>
 public static class UpgradeLibrary
 {
     /// <summary>Bump whenever the supported stat/skill set changes.</summary>
     public const int ContentVersion = 2;
 
+    /// <summary>Resource folder holding the editable card assets.</summary>
+    private const string UpgradesResourcePath = "Upgrades";
+
     /// <summary>Fallback art if a per-card icon is missing.</summary>
     private const string FallbackIconPath = "UI/StatDamage";
 
     private static List<UpgradeData> defaults;
 
+    private static Dictionary<SkillType, Sprite> skillIcons;
+
     public static void ResetCache()
     {
         defaults = null;
+        skillIcons = null;
     }
 
     /// <summary>Play Mode can run without a domain reload; drop destroyed runtime assets.</summary>
@@ -33,9 +39,48 @@ public static class UpgradeLibrary
     public static List<UpgradeData> GetDefaults()
     {
         if (defaults == null || HasDestroyedEntry(defaults))
-            defaults = BuildDefaults();
+        {
+            defaults = LoadAssetDefaults();
+            if (defaults.Count == 0)
+                defaults = BuildDefaults();
+        }
 
         return new List<UpgradeData>(defaults);
+    }
+
+    private static List<UpgradeData> LoadAssetDefaults()
+    {
+        var pool = new List<UpgradeData>();
+        foreach (UpgradeData upgrade in Resources.LoadAll<UpgradeData>(UpgradesResourcePath))
+        {
+            if (IsSupported(upgrade))
+                pool.Add(upgrade);
+        }
+
+        return pool;
+    }
+
+    /// <summary>HUD art for a skill: its Active upgrade card's icon, or SkillData.icon when there is no card.</summary>
+    public static Sprite GetSkillIcon(SkillData skill)
+    {
+        if (skill == null)
+            return null;
+
+        if (skillIcons == null)
+        {
+            skillIcons = new Dictionary<SkillType, Sprite>();
+            foreach (UpgradeData upgrade in GetDefaults())
+            {
+                if (upgrade.category != UpgradeCategory.Active || upgrade.icon == null)
+                    continue;
+
+                SkillData resolved = SkillLibrary.Resolve(upgrade);
+                if (resolved != null)
+                    skillIcons[resolved.type] = upgrade.icon;
+            }
+        }
+
+        return skillIcons.TryGetValue(skill.type, out Sprite icon) ? icon : skill.icon;
     }
 
     private static bool HasDestroyedEntry(List<UpgradeData> pool)

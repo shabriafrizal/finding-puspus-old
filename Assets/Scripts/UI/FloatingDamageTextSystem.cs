@@ -24,7 +24,7 @@ public class FloatingDamageTextSystem : MonoBehaviour
     [SerializeField] private DamageTextStyle criticalStyle = new DamageTextStyle
     {
         fontSize = 64f,
-        color = new Color(1f, 0.80f, 0.12f, 1f),
+        color = new Color32(0x64, 0x3C, 0x29, 0xFF),
         fontStyle = FontStyles.Bold,
         lifetime = 1.1f,
         riseDistance = 1.8f,

@@ -20,7 +20,7 @@ public static class SkillSystemSetup
     private const string ScenePath = "Assets/Scenes/Level_01.unity";
     private const string PlayerPrefabPath = "Assets/Prefabs/Player/RoguelikePlayer.prefab";
     private const string SkillsFolder = "Assets/Resources/Skills";
-    private const string UpgradesRoot = "Assets/ScriptableObjects/Upgrades";
+    private const string UpgradesRoot = "Assets/Resources/Upgrades";
     private const string StatsFolder = UpgradesRoot + "/Stats";
     private const string ActiveFolder = UpgradesRoot + "/Active";
 

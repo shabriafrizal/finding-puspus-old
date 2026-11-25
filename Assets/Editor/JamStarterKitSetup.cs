@@ -499,7 +499,8 @@ internal static class JamStarterKitSetup
         if (flow == null)
             flow = canvas.gameObject.AddComponent<GameFlowUI>();
 
-        JamSetupUtils.SetStringField(flow, "firstLevelSceneName", LevelSceneName);
+        // A new run starts in the Level_00 training scene, then proceeds to Level_01.
+        JamSetupUtils.SetStringField(flow, "firstLevelSceneName", "Level_00");
         JamSetupUtils.SetStringField(flow, "mainMenuSceneName", MainMenuSceneName);
 
         Button[] buttons = canvas.GetComponentsInChildren<Button>(true);

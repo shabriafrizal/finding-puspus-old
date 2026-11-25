@@ -12,7 +12,7 @@ using UnityEditor;
 public class GameFlowUI : MonoBehaviour
 {
     [Header("Scene Names")]
-    [SerializeField] private string firstLevelSceneName = "Level_01";
+    [SerializeField] private string firstLevelSceneName = "Level_00";
     [SerializeField] private string restartSceneName = "Level_00";
     [SerializeField] private string mainMenuSceneName = "MainMenu";
 

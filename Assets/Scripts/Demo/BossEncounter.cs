@@ -208,7 +208,7 @@ public class BossEncounter : MonoBehaviour
     }
 
     /// <summary>
-    /// Kura Kura flipbook prefab (idle/walk/attack clips wired in the asset).
+    /// Turtle pirate flipbook prefab (idle/walk/attack clips wired in the asset).
     /// Falls back to the old white square so a missing art asset cannot make
     /// the boss invisible and unwinnable-looking.
     /// </summary>

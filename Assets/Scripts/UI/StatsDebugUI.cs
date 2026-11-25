@@ -3,12 +3,15 @@ using UnityEngine;
 
 /// <summary>
 /// Small debug readout for the roguelike test scene. It proves that stat
-/// upgrades are applied immediately (damage/speed/charge/max HP).
+/// upgrades are applied immediately (damage/speed/bullet/size/crit/max HP).
 /// </summary>
 public class StatsDebugUI : MonoBehaviour
 {
+    private const string StatLabels = "DMG\nSPD\nBULLET\nSIZE\nCRIT\nMAX HP";
+
     [SerializeField] private PlayerStats stats;
     [SerializeField] private TMP_Text statsText;
+    [SerializeField] private TMP_Text labelsText;
 
     private void Awake()
     {
@@ -53,11 +56,15 @@ public class StatsDebugUI : MonoBehaviour
         if (statsText == null || stats == null)
             return;
 
+        if (labelsText != null && labelsText.text != StatLabels)
+            labelsText.text = StatLabels;
+
         statsText.text =
-            $"DMG {stats.GetAttackDamage():0.0}   " +
-            $"SPD {stats.GetMoveSpeed():0.0}   " +
-            $"BULLET {stats.GetBulletSpeed():0.0}   " +
-            $"CRIT {stats.GetCritChance() * 100f:0}% / {stats.GetCritDamage() * 100f:0}%   " +
-            $"MAX HP {stats.GetMaxHealth():0}";
+            $"{stats.GetAttackDamage():0.0}\n" +
+            $"{stats.GetMoveSpeed():0.0}\n" +
+            $"{stats.GetBulletSpeed():0.0}\n" +
+            $"{stats.GetBulletSize():0.0}\n" +
+            $"{stats.GetCritChance() * 100f:0}% / {stats.GetCritDamage() * 100f:0}%\n" +
+            $"{stats.GetMaxHealth():0}";
     }
 }

@@ -57,9 +57,9 @@ Charging trades mobility for power. All multipliers apply on top of the player's
 | Medium | 0.5 s | 1.5× | 1.3× | 70% | 0.55 units | 0.7 units |
 | High | 1.2 s | 2.5× | 1.8× | 40% | 1.0 units | 1.4 units |
 
-The player is a hedgehog: every shot is one of her quills and costs **5 HP** (once per
-shot, Multi Shot included). She cannot fire when HP is at or below 5, so her own quills can
-never kill her.
+The player is a hedgehog: every shot is one of her quills and is free by default
+(`quillHealthCost` = 0). Raising that field makes each shot cost that much HP (once per
+shot, Multi Shot included); firing is then refused when the cost would reach 0 HP.
 
 Medium/High bullets are also visually larger (+30% scale per tier, multiplied by the
 Bullet Size stat). Each bullet rolls a critical hit independently (base 10% chance,
@@ -90,7 +90,7 @@ Each level repeats the same loop:
    score/time) whose **MAIN MENU** button returns to the main menu. The room needs no prefab
    or scene wiring: `BossEncounter` builds the boss body at runtime, instantiates the
    cutscene / HUD bar / victory prefabs from `Resources/Boss/` (editable in Prefab Mode) and
-   loads the Kura Kura visual from `Resources/Boss/BossVisual.prefab`.
+   loads the Turtle pirate visual from `Resources/Boss/BossVisual.prefab`.
 
 Dying opens the game-over panel (**Retry** / **Main Menu**).
 

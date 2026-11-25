@@ -10,15 +10,15 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 65227301122317061, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
       propertyPath: m_LocalScale.x
-      value: 0.35
+      value: 0.68
       objectReference: {fileID: 0}
     - target: {fileID: 65227301122317061, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
       propertyPath: m_LocalScale.y
-      value: 0.35
+      value: 0.68
       objectReference: {fileID: 0}
     - target: {fileID: 65227301122317061, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
       propertyPath: m_LocalScale.z
-      value: 0.35
+      value: 0.68
       objectReference: {fileID: 0}
     - target: {fileID: 119724959698525206, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
       propertyPath: m_AdditionalShaderChannelsFlag
@@ -27,7 +27,7 @@ PrefabInstance:
     - target: {fileID: 2786015870044385657, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
       propertyPath: m_Sprite
       value: 
-      objectReference: {fileID: 1585917053005213071, guid: 12256d4022b83284595f79b2bdd4f975, type: 3}
+      objectReference: {fileID: 918050498860124183, guid: 024a145809e656b4285b8a08d724789e, type: 3}
     - target: {fileID: 1777941759380605872, guid: 0bb3d8a59a767e2468ce2f0f9eeaa44b, type: 3}
       propertyPath: m_Radius
       value: 0.58
@@ -196,20 +196,28 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemySpriteAnimator
   idleFrames:
-  - {fileID: 1585917053005213071, guid: 12256d4022b83284595f79b2bdd4f975, type: 3}
-  - {fileID: -5479147466416519662, guid: af78e4799065642468a3b2baad539f23, type: 3}
-  - {fileID: -4262480979730768918, guid: dd0b2366f9f99944899642d7b4bef3d0, type: 3}
-  - {fileID: -509599625052753507, guid: 3f927dd09351c5a46ab4c68b192c2f9d, type: 3}
+  - {fileID: 918050498860124183, guid: 024a145809e656b4285b8a08d724789e, type: 3}
+  - {fileID: -6274386658491357597, guid: 024a145809e656b4285b8a08d724789e, type: 3}
+  - {fileID: 6558385441060113908, guid: 024a145809e656b4285b8a08d724789e, type: 3}
+  - {fileID: -7812064862699319357, guid: 024a145809e656b4285b8a08d724789e, type: 3}
   walkFrames:
-  - {fileID: 3333254761949951694, guid: 1b846de92b48e9b47848b0ca9fe540bb, type: 3}
-  - {fileID: -5781783385214410200, guid: 1e77a7b935dc13848a587c11baff9ade, type: 3}
-  - {fileID: 3687824005749692170, guid: f5184b9dd9caf6b4f913e368ae65de66, type: 3}
-  - {fileID: 6722532575842317165, guid: fe8aa6673a21e0245853105ea40afcb1, type: 3}
+  - {fileID: 6186792235717872337, guid: 2b4f5f0ffec7511418239c0334d9310f, type: 3}
+  - {fileID: -6657317018164649251, guid: 2b4f5f0ffec7511418239c0334d9310f, type: 3}
+  - {fileID: -4594796410433853508, guid: 2b4f5f0ffec7511418239c0334d9310f, type: 3}
+  - {fileID: 7008178581830287972, guid: 2b4f5f0ffec7511418239c0334d9310f, type: 3}
+  - {fileID: -8301003624602937090, guid: 2b4f5f0ffec7511418239c0334d9310f, type: 3}
+  - {fileID: 3171450479835891397, guid: 2b4f5f0ffec7511418239c0334d9310f, type: 3}
+  - {fileID: -3703224303411754148, guid: 2b4f5f0ffec7511418239c0334d9310f, type: 3}
+  - {fileID: -2917872850302859314, guid: 2b4f5f0ffec7511418239c0334d9310f, type: 3}
   attackFrames:
-  - {fileID: -2357624878394661565, guid: 1f20e7af007000b48aba51b350fdd9b1, type: 3}
-  - {fileID: -5791198558384404518, guid: 12831919fefe7d14380e618e95da0df7, type: 3}
-  - {fileID: -6956415246818424069, guid: 3cc9a43b3d09bff4786378a370190bc4, type: 3}
-  - {fileID: -305664940938469313, guid: bd8100df00aa6ce48b30278481cb834d, type: 3}
+  - {fileID: 6996157822602251875, guid: 3d5c9e3654542b748b07cac96f56e14f, type: 3}
+  - {fileID: 444797255280859021, guid: 3d5c9e3654542b748b07cac96f56e14f, type: 3}
+  - {fileID: 9062736635890037095, guid: 3d5c9e3654542b748b07cac96f56e14f, type: 3}
+  - {fileID: 8922669496415808426, guid: 3d5c9e3654542b748b07cac96f56e14f, type: 3}
+  - {fileID: 8181009043394641884, guid: 3d5c9e3654542b748b07cac96f56e14f, type: 3}
+  - {fileID: -8222277748756982322, guid: 3d5c9e3654542b748b07cac96f56e14f, type: 3}
+  - {fileID: 1162235867975862271, guid: 3d5c9e3654542b748b07cac96f56e14f, type: 3}
+  - {fileID: -3675164153836701195, guid: 3d5c9e3654542b748b07cac96f56e14f, type: 3}
   framesPerSecond: 12
   walkSpeedThreshold: 0.15
   targetRenderer: {fileID: 0}

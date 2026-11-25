@@ -23,7 +23,7 @@ internal static class RoguelikeDemoBuilder
     public const string ScenePath = "Assets/Scenes/Level_01.unity";
     public const string PlayerPrefabPath = "Assets/Prefabs/Player/RoguelikePlayer.prefab";
     public const string ProjectilePrefabPath = "Assets/Prefabs/Projectiles/Projectile.prefab";
-    public const string UpgradesFolder = "Assets/ScriptableObjects/Upgrades";
+    public const string UpgradesFolder = "Assets/Resources/Upgrades";
 
     [MenuItem("Tools/Roguelike Kit/Build Level 01 (Roguelike)", false, 0)]
     public static void BuildFromMenu()
@@ -512,7 +512,7 @@ internal static class RoguelikeDemoBuilder
     {
         GameObject canvas = JamSetupUtils.CreateCanvas("Canvas");
         GameFlowUI flow = canvas.AddComponent<GameFlowUI>();
-        JamSetupUtils.SetStringField(flow, "firstLevelSceneName", "Level_01");
+        JamSetupUtils.SetStringField(flow, "firstLevelSceneName", "Level_00");
         JamSetupUtils.SetStringField(flow, "mainMenuSceneName", "MainMenu");
 
         // Floating enemy damage numbers. The system lazily creates its own

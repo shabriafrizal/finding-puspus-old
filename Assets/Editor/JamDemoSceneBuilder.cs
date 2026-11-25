@@ -214,7 +214,7 @@ internal static class JamDemoSceneBuilder
         TextMeshProUGUI scoreText = hud.transform.Find("ScoreText").GetComponent<TextMeshProUGUI>();
         JamSetupUtils.SetObjectField(sceneUI, "scoreText", scoreText);
         JamSetupUtils.SetStringField(sceneUI, "scoreFormat", "Score: {0}");
-        JamSetupUtils.SetStringField(flow, "firstLevelSceneName", "Level_01");
+        JamSetupUtils.SetStringField(flow, "firstLevelSceneName", "Level_00");
         JamSetupUtils.SetStringField(flow, "mainMenuSceneName", "MainMenu");
     }
 

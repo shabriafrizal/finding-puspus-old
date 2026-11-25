@@ -38,25 +38,26 @@ The authored assets are included in the project:
 
 The prefabs are real **Prefab Variants** of `EnemyBase.prefab`, already wired with the
 sample stat assets, `Enemy`/`Obstacle` masks, a ranged `FirePoint` and the alert UI canvas.
-`RoguelikePlayer.prefab` is on the `Player` layer, and Level_01's four walls are on
-`Obstacle`.
+`RoguelikePlayer.prefab` may sit on either `Default` or the `Player` layer; masked attacks
+(`EnemyProjectile`, the `EnemyTanker` slam) always accept the player collider, and the mask
+only filters other colliders. Level_01's four walls are on `Obstacle`.
 
 Run **Tools > Roguelike Kit > Install Enemy AI** to recreate any missing layer, stat asset
 or prefab. Existing assets are left untouched so tuning survives re-runs. **Tools >
 Roguelike Kit > Configure Enemy Layers In Level 01** re-applies the Player/Obstacle layers
 to the scene.
 
-## Sprite animation (Cacing / Kelinci / Lele)
+## Sprite animation (Dog / Rabbit / Beetle / Turtle)
 
-The art in `Assets/Art/Sprite/Enemy/` ships as individual PNG frames and is wired as a
-flipbook on the matching variant:
+The art in `Assets/Art/Sprite/Enemy/` ships as sliced sprite sheets (Multiple sprite mode,
+100 px per unit) and is wired as a flipbook on the matching variant:
 
 | Variant | Art folder | Clips |
 | --- | --- | --- |
-| `EnemyMelee` | `Cacing/` | `Idle/1–4` · `Walk/1–4` · `Attack/g1–g5` |
-| `EnemyRanged` | `Kelinci/` | `Idle/1–5` · `Walk/1–5` · `Attack/1–5` |
-| `EnemyTanker` | `Lele/` | `Idle/Idle 1–4` · `Walk/walk 1–4` · `Attack/Atatck 1–4` |
-| Boss visual (`Resources/Boss/BossVisual.prefab`) | `Kura Kura/` | `Idle/Idle 1–4` · `Walk/J1–J5` · `Attack/attack 1–3` |
+| `EnemyMelee` | `Dog/` | `Idle_0–7` · `Walk_0–7` · `Attack_0–7` |
+| `EnemyRanged` | `Rabbit/` | `Idle_0–7` · `Walk_0–7` · `Attack_0–7` |
+| `EnemyTanker` | `Beetle/` | `Idle_0–3` · `Walk_0–7` · `Attack_0–7` |
+| Boss visual (`Resources/Boss/BossVisual.prefab`) | `Turtle/` | `Idle_0–3` · `Walk_0–7` · `Attack_0–7` |
 
 - `EnemySpriteAnimator` sits on the variant root (not on `Visual`) for the minions; the boss
   keeps its copy on the `Visual` child prefab and the animator reads the parent
@@ -67,18 +68,18 @@ flipbook on the matching variant:
   `Rigidbody2D` speed, so roaming (still `EnemyState.Idle`) plays the walk clip. Attack is
   one-shot and holds its last frame; there is no death art, so `Die` freezes the current
   frame until `deathDestroyDelay` removes the object.
-- The art is 100 px per unit, so the minion variants scale `Visual` to `0.28` (about 1.3
-  units tall next to the 1-unit player square). `FirePoint` sits at local `(1.9, 0, 0)` under
+- The art is 100 px per unit, so the minion variants scale `Visual` to `0.55` (about 1.3
+  units tall next to the 1-unit player square). `FirePoint` sits at local `(1, 0, 0)` under
   `Visual`, which puts the muzzle at the front edge of the sprite. The tanker uses scale
-  `0.35` (Lele is ~5 units wide at import) so the tanker reads bigger than Cacing/Kelinci.
-  The boss visual uses scale `0.42` (its art is ~419×540 px) so the Warden reads bigger than
-  a minion.
+  `0.68` (Beetle is close to the old tanker's on-screen size) so the tanker reads bigger than
+  Dog/Rabbit. The boss visual uses scale `0.59` (its art is ~355×387 px) so the Warden
+  reads bigger than a minion.
 - Every shipped archetype now carries an `EnemySpriteAnimator`; only `EnemyBase.prefab`
   itself keeps the color-tint placeholder used by the installer.
 - Hit feedback lives in `EnemyBase`, so every archetype (art or placeholder) flashes
   `hitFlashColor` for `hitFlashDuration` (0.1 s) and pops `Visual` to `hitScale` (1.2×) for
   `hitScaleDuration` (0.15 s) on every `TakeDamage`. The pop restores the captured
-  `Visual` scale, so variant scales like `0.28`, `0.35` and `0.42` survive. The same per-frame
+  `Visual` scale, so variant scales like `0.55`, `0.68` and `0.59` survive. The same per-frame
   write animates squash & stretch: Walk bobs (`walkSquash` 0.08 at 6 Hz), Idle breathes
   (`idleBreath` 0.02 at 1.2 Hz), and the attack wind-up stretches by `attackStretch` (0.15)
   over `attackStretchDuration` (0.2 s).
@@ -124,8 +125,8 @@ actually changes.
   after `deathDestroyDelay`.
 
 **Attack wind-up / animation frames.** `StartAttack()` consumes the cooldown and runs the
-shared `attackWindUp` (0.25 s by default; the Cacing and Kelinci variants use 0.42 s so one
-5-frame attack clip at 12 fps lands its last frame on the hit) while `IsAttacking` keeps the
+shared `attackWindUp` (0.25 s by default; the Dog and Rabbit variants use 0.66 s so one
+8-frame attack clip at 12 fps lands its last frame on the hit) while `IsAttacking` keeps the
 enemy stopped; then `PerformAttack()` runs. `EnemyVisualState` (`Idle`/`Walk`/`Attack`/`Die`)
 drives `EnemySpriteAnimator` when the enemy has one, and falls back to the color tint for
 archetypes without art. When you add an Animation Event on the attack clip's hit frame
@@ -248,11 +249,12 @@ applies `attackDamage` through the cached `IDamageable` and plays `AttackSound` 
 High-health/low-speed stats plus a committed slam:
 
 - `windUpDuration` 0.7 s — stops, keeps turning at `windUpTurnSpeed` (540°/s).
-- `slamRadius` 2.2 — non-allocating `Physics2D.OverlapCircle`, de-duplicated with a reused `HashSet`.
+- `slamRadius` 2.2 — non-allocating `Physics2D.OverlapCircle` over all layers, de-duplicated with a reused `HashSet`.
 - Damage every distinct damageable once; `EnemyBase` allies are always skipped.
 - `knockbackDistance` 2.5 over `knockbackDuration` 0.18 s — uses
   `PlayerTopDownMovement.ApplyKnockback`, with a dynamic-`Rigidbody2D` impulse fallback.
-- `slamTargetMask` empty = all layers (still enemy-filtered).
+- `slamTargetMask` filters other damageables only; the player is always accepted even when
+  its collider is not on the `Player` layer (empty mask = all layers).
 - Keep the SO `attackCooldown` (for example 2.8 s) above the wind-up.
 - Implements `IProjectileBlocker`: a player bullet still damages it but never pierces
   through to enemies behind it, whatever the charge tier.
@@ -291,7 +293,7 @@ Ranged-only boss used by `Level_10`. It never melees and never roams:
   `preferredRange - rangeTolerance`, otherwise a steady orbit
   (`strafeSpeedMultiplier` 0.75). The orbit direction flips only every
   `strafeFlipInterval` 6 s.
-- Visuals are the Kura Kura flipbook: idle 4 frames, walk 5, attack 3, played by
+- Visuals are the Turtle pirate flipbook: idle 4 frames, walk 8, attack 8, played by
   `EnemySpriteAnimator` from `Resources/Boss/BossVisual.prefab`. The encounter scales the
   instance 1.2×. The old purple state tints survive only as the fallback used when that
   prefab is missing.
@@ -304,7 +306,7 @@ Ranged-only boss used by `Level_10`. It never melees and never roams:
   the encounter calls `EnemyStatsSO.CreateRuntime(...)` (health 500, speed 3.4,
   detection 30, deaggro 70, range 8.5, damage 6, cooldown 0.55, mass 3, resistance 0.45)
   and `BossEnemy.Configure(...)` while the object is inactive. The body visual is the
-  `Resources/Boss/BossVisual.prefab` child (scale 0.42 × 1.2 ≈ 0.5), collider radius 1.05,
+  `Resources/Boss/BossVisual.prefab` child (scale 0.59 × 1.2 ≈ 0.7), collider radius 1.05,
   and the standard auto health bar still applies; `BossEncounter` additionally shows the
   large HUD boss bar.
 
@@ -427,9 +429,9 @@ create another by hand: right-click `EnemyBase.prefab` → **Create > Prefab Var
 
 | Variant | Add component | Assign |
 | --- | --- | --- |
-| `EnemyMelee` | `EnemyMelee` (+ `EnemySpriteAnimator` for Cacing) | Stats = Melee SO |
-| `EnemyRanged` | `EnemyRanged` (+ `EnemySpriteAnimator` for Kelinci) | Stats = Ranged SO, Projectile = EnemyProjectile prefab (`Projectile Hit Mask` = Player + Obstacle) |
-| `EnemyTanker` | `EnemyTanker` (+ `EnemySpriteAnimator` for Lele) | Stats = Tanker SO; tune slam fields |
+| `EnemyMelee` | `EnemyMelee` (+ `EnemySpriteAnimator` for Dog) | Stats = Melee SO |
+| `EnemyRanged` | `EnemyRanged` (+ `EnemySpriteAnimator` for Rabbit) | Stats = Ranged SO, Projectile = EnemyProjectile prefab (`Projectile Hit Mask` = Player + Obstacle) |
+| `EnemyTanker` | `EnemyTanker` (+ `EnemySpriteAnimator` for Beetle) | Stats = Tanker SO; tune slam fields |
 
 On every variant set:
 
@@ -439,8 +441,8 @@ On every variant set:
 - `Player Target` = empty (auto-finds `PlayerStats`).
 - `Visual Root` = the `Visual` child (or leave empty for auto-find).
 
-For **EnemyRanged**, add `FirePoint` under `Visual` at local position `(1.9, 0, 0)` (the
-`Visual` scale of `0.28` makes that the front edge of the Kelinci art) and assign it. The
+For **EnemyRanged**, add `FirePoint` under `Visual` at local position `(1, 0, 0)` (the
+`Visual` scale of `0.55` makes that the front edge of the Rabbit art) and assign it. The
 visual turns toward the player, so the muzzle stays at the front.
 
 For the art variants, add `EnemySpriteAnimator` to the variant root (or to a `Visual`
@@ -449,7 +451,7 @@ child for a runtime-built boss, as `Resources/Boss/BossVisual.prefab` does) and 
 
 For **EnemyTanker**, the defaults are 0.7 s wind-up, 2.2 slam radius, 2.5 knockback over
 0.18 s. `Slam Target Mask` can stay empty (all layers, enemies filtered) or be set to
-`Player`.
+`Player`; the player is always accepted even when its collider sits on another layer.
 
 ### 5. Enemy projectile prefab (already included)
 
@@ -474,7 +476,7 @@ For **EnemyTanker**, the defaults are 0.7 s wind-up, 2.2 slam radius, 2.5 knockb
 
 - [ ] Leave an enemy alone: it wanders inside the green roam gizmo, pauses, and picks a new
       point without walking into walls.
-- [ ] Cacing, Kelinci and Lele (tanker) show their art, not the colored square: idle frames
+- [ ] Dog, Rabbit and Beetle (tanker) show their art, not the colored square: idle frames
       loop while standing, walk frames play while roaming/chasing, the attack clip plays once
       per swing, and the sprite freezes on the last frame when killed.
 - [ ] Walk into a melee enemy's yellow gizmo → it stops, turns, shows `!` **once**, holds for
@@ -508,7 +510,7 @@ For **EnemyTanker**, the defaults are 0.7 s wind-up, 2.2 slam radius, 2.5 knockb
 | --- | --- |
 | No `!` icon | TMP Essentials imported; camera tagged `MainCamera`; `EnemyAlertUI` present on the variant |
 | Enemy is still a colored square | `EnemySpriteAnimator` missing on the variant root (or on the boss's `Visual`), or its `idleFrames`/`walkFrames`/`attackFrames` arrays are empty |
-| Enemy art is huge or tiny | `Visual` local scale (`0.28` for the Cacing/Kelinci art at 100 px per unit, `0.35` for Lele) |
+| Enemy art is huge or tiny | `Visual` local scale (`0.55` for the Dog/Rabbit art at 100 px per unit, `0.68` for Beetle) |
 | `!` replays every time the player moves in and out of range | A custom archetype is calling `SetState(EnemyState.Standby)` or `EnterStandby()` from `UpdateAttack`, or calling `Show`-equivalent logic itself. Only `Idle → Standby` should enter standby |
 | Enemy never leaves Standby | `EnemyAlertUI.popDuration` is very long, or a custom UI never calls `OnAlertIndicatorShown`; `alertIndicatorDuration` is the safety fallback |
 | Enemies never notice | Active `PlayerStats` in the scene, or assign `playerTarget`; detection radius; `Obstacle Layer Mask` must not include the player |
